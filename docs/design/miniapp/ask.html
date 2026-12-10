@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小程序 · 问问这个博客</title>
+<link rel="stylesheet" href="miniapp.css">
+<style>
+  .ai-bar {
+    padding: 10px 14px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 8px;
+    font-family: var(--mono); font-size: 10px; color: var(--muted);
+  }
+  .ai-bar i {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--green); box-shadow: 0 0 8px var(--green);
+  }
+  .ai-msgs {
+    flex: 1; overflow-y: auto; padding: 14px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .ai-msgs::-webkit-scrollbar { display: none; }
+  .msg {
+    max-width: 88%; padding: 9px 12px; border-radius: 10px;
+    font-size: 13px; line-height: 1.8;
+  }
+  .msg.a {
+    align-self: flex-start;
+    background: var(--card2); border: 1px solid var(--line);
+    color: color-mix(in srgb, var(--text) 92%, var(--muted));
+  }
+  .msg.q {
+    align-self: flex-end;
+    background: color-mix(in srgb, var(--blue) 16%, var(--card));
+    border: 1px solid color-mix(in srgb, var(--blue) 35%, var(--line));
+  }
+  .msg .cite {
+    display: flex; align-items: center; gap: 6px;
+    margin-top: 8px; padding: 7px 10px;
+    border: 1px solid color-mix(in srgb, var(--purple) 35%, var(--line));
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--purple) 8%, transparent);
+    font-family: var(--mono); font-size: 10px;
+  }
+  .msg .cite a { color: var(--purple); border-bottom: 1px dashed var(--purple); }
+  .msg .cite .tagref { margin-left: auto; color: var(--muted); font-size: 9px; }
+  .cursor {
+    display: inline-block; width: .55em; height: 1em;
+    background: var(--green); vertical-align: -2px;
+    animation: blink 1s steps(1) infinite;
+  }
+  .ai-suggest {
+    display: flex; gap: 6px; flex-wrap: wrap;
+    padding: 8px 14px; border-top: 1px solid var(--line);
+  }
+  .ai-suggest button {
+    font-family: var(--mono); font-size: 10px; padding: 4px 10px;
+    border: 1px solid var(--line); border-radius: 99px;
+    background: var(--bg); color: var(--muted); cursor: pointer;
+  }
+  .ai-suggest button:active { color: var(--purple); border-color: var(--purple); }
+  .ai-input {
+    display: flex; gap: 8px; padding: 10px 14px;
+    border-top: 1px solid var(--line); background: var(--card);
+  }
+  .ai-input input {
+    flex: 1; padding: 9px 12px; border-radius: 99px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--text);
+    font-family: var(--sans); font-size: 13px; outline: none;
+  }
+  .ai-input input:focus { border-color: var(--blue); }
+  .ai-input button {
+    padding: 0 16px; border: none; border-radius: 99px;
+    background: var(--green); color: #fff;
+    font-family: var(--mono); font-size: 12px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="mock-label">MINI APP · ASK THIS BLOG</div>
+
+<div class="phone">
+  <div class="phone-screen">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="notch"></div>
+      <div class="status-icons">
+        <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4.5" y="5" width="3" height="6" rx="0.5"/><rect x="9" y="2.5" width="3" height="8.5" rx="0.5"/><rect x="13" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 3.5c1.8 0 3.4.7 4.6 1.9l1-1A8 8 0 0 0 7.5 1.5 8 8 0 0 0 1.9 4.4l1 1A6.5 6.5 0 0 1 7.5 3.5Z"/><path d="M7.5 6.5c1 0 2 .4 2.7 1.1l1-1A5 5 0 0 0 7.5 5a5 5 0 0 0-3.7 1.6l1 1c.7-.7 1.7-1.1 2.7-1.1Z"/><circle cx="7.5" cy="9.5" r="1.5"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="0.5" width="21" height="11" rx="2.5" stroke="currentColor" opacity="0.4"/><rect x="2" y="2" width="18" height="8" rx="1.5" fill="currentColor"/><path d="M23 4v4a2 2 0 0 0 0-4Z" fill="currentColor" opacity="0.4"/></svg>
+      </div>
+    </div>
+
+    <div class="nav-bar">
+      <div class="title" style="font-size:14px">✦ 问问这个博客</div>
+      <div class="back">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg>
+      </div>
+    </div>
+
+    <div class="ai-bar"><i></i>tom's notes AI · 基于 35 篇文章 · RAG 检索</div>
+
+    <div class="content ai-msgs" id="aiMsgs">
+      <div class="msg a">你好 👋 我读过站内全部文章，可以问我前端 / 后端 / AI 相关的问题，回答会附上出处。</div>
+      <div class="msg q">流式输出为什么不用 EventSource？</div>
+      <div class="msg a">
+        EventSource 只支持 GET，不能带请求体和 Authorization 头，而大模型接口基本都是 POST。所以要用 fetch 自己读 ReadableStream 流，再手动解析 data: 事件。
+        <div class="cite">📄 <a href="detail.html">流式 AI 对话组件</a><span class="tagref">引用</span></div>
+      </div>
+    </div>
+
+    <div class="ai-suggest" id="aiSuggest">
+      <button>node:sqlite 和 better-sqlite3 区别？</button>
+      <button>JWT 放哪最安全？</button>
+      <button>RSC 迁移有哪些坑？</button>
+    </div>
+
+    <div class="ai-input">
+      <input id="aiQ" placeholder="问问这个博客…">
+      <button id="aiSend">发送</button>
+    </div>
+    <div class="home-indicator"></div>
+  </div>
+</div>
+
+<script>
+  const CANNED = {
+    'node:sqlite 和 better-sqlite3 区别？': {
+      a: 'API 几乎一样，都是同步风格。区别在于 node:sqlite 是 Node 22 内置模块，零依赖；better-sqlite3 是原生扩展，生态更成熟。个人博客用内置的就够。',
+      cite: { t: 'node:sqlite 初体验', href: 'detail.html' },
+    },
+    'JWT 放哪最安全？': {
+      a: '没有绝对安全，只有取舍：localStorage 简单但怕 XSS；httpOnly Cookie 防 XSS 但要处理 CSRF；内存最安全但刷新即失。个人项目我选 Cookie + CSRF token。',
+      cite: { t: 'JWT 鉴权实践', href: 'detail.html' },
+    },
+    'RSC 迁移有哪些坑？': {
+      a: '三类：服务端组件拆分不干净、Suspense 边界切不好、水合不匹配报错。迁移前先量 LCP。',
+      cite: { t: 'React 19 RSC 实战', href: 'detail.html' },
+    },
+  };
+  const FALLBACK = {
+    a: '我在站内检索了相关内容，核心结论是——按官方文档实践、留意边界条件，动手跑一遍最靠谱。下面是相关度最高的一篇。',
+    cite: { t: 'Express 5 入手', href: 'detail.html' },
+  };
+
+  const msgs = document.getElementById('aiMsgs');
+
+  function ask(q) {
+    q = q.trim();
+    if (!q) return;
+    document.getElementById('aiQ').value = '';
+    const user = document.createElement('div');
+    user.className = 'msg q';
+    user.textContent = q;
+    msgs.appendChild(user);
+
+    const data = CANNED[q] || FALLBACK;
+    const ans = document.createElement('div');
+    ans.className = 'msg a';
+    msgs.appendChild(ans);
+
+    let i = 0;
+    const text = data.a;
+    const timer = setInterval(() => {
+      i = Math.min(text.length, i + 2);
+      ans.innerHTML = text.slice(0, i) + (i < text.length ? '<span class="cursor"></span>' : '');
+      msgs.scrollTop = msgs.scrollHeight;
+      if (i >= text.length) {
+        clearInterval(timer);
+        if (data.cite) {
+          ans.insertAdjacentHTML('beforeend',
+            `<div class="cite">📄 <a href="${data.cite.href}">${data.cite.t}</a><span class="tagref">引用</span></div>`);
+        }
+      }
+    }, 20);
+  }
+
+  document.getElementById('aiSend').onclick = () => ask(document.getElementById('aiQ').value);
+  document.getElementById('aiQ').addEventListener('keydown', e => {
+    if (e.key === 'Enter') ask(document.getElementById('aiQ').value);
+  });
+  document.querySelectorAll('#aiSuggest button').forEach(b => b.onclick = () => ask(b.textContent));
+  document.querySelector('.nav-bar .back').onclick = () => location.href = 'home.html';
+</script>
+</body>
+</html>

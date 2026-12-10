@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>登录 · ~/tom</title>
+<link rel="stylesheet" href="web.css">
+<style>
+  body { min-height: 100vh; display: flex; flex-direction: column;
+    background-image: radial-gradient(var(--line) 1px, transparent 1px); background-size: 24px 24px; }
+
+  .auth-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: 64px 24px; }
+  .auth-layout { display: grid; grid-template-columns: 1fr 420px; gap: 56px; max-width: 1020px; width: 100%; align-items: center; }
+
+  .auth-aside .badge { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; color: var(--green);
+    border: 1px solid color-mix(in srgb, var(--green) 40%, transparent); background: color-mix(in srgb, var(--green) 10%, transparent);
+    padding: 4px 12px; border-radius: 99px; margin-bottom: 20px; }
+  .auth-aside .badge i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .auth-aside h1 { font-size: clamp(28px, 3.6vw, 42px); line-height: 1.3; font-weight: 800; letter-spacing: -.4px; }
+  .grad { background: linear-gradient(90deg, var(--blue), var(--purple), var(--pink));
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .auth-aside p { color: var(--muted); margin-top: 18px; font-size: 15.5px; max-width: 440px; line-height: 1.9; }
+  .stats { display: flex; gap: 32px; margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--line); }
+  .stats .v { font-family: var(--mono); font-size: 24px; font-weight: 700; color: var(--text); }
+  .stats .k { font-family: var(--mono); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
+
+  .auth-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, .35); }
+  .auth-card .term-bar { display: flex; gap: 7px; padding: 12px 14px; background: var(--card2); border-bottom: 1px solid var(--line); align-items: center; }
+  .auth-card .term-bar span { width: 12px; height: 12px; border-radius: 50%; }
+  .auth-card .term-bar small { margin-left: 10px; font-family: var(--mono); color: var(--muted); font-size: 12px; }
+  .auth-body { padding: 30px 32px 34px; }
+  .auth-body h2 { font-family: var(--mono); font-size: 18px; margin-bottom: 6px; }
+  .auth-body h2::before { content: "$ "; color: var(--green); }
+  .auth-body .sub { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-bottom: 22px; }
+
+  .tabs { display: flex; border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; margin-bottom: 24px; }
+  .tabs button { flex: 1; padding: 10px 0; font-family: var(--mono); font-size: 13px; background: var(--card); color: var(--muted); border: none; }
+  .tabs button.active { background: color-mix(in srgb, var(--blue) 12%, transparent); color: var(--blue); }
+
+  .btn-block { width: 100%; height: 46px; justify-content: center; margin-top: 24px; }
+  .auth-foot { text-align: center; font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 18px; }
+  .auth-foot a { color: var(--blue); border-bottom: 1px dashed var(--blue); }
+
+  @media (max-width: 900px) { .auth-layout { grid-template-columns: 1fr; gap: 36px; } .stats { display: none; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="logo" href="index.html"><span class="g">~/</span>tom<span class="c"></span></a>
+      <div class="menu">
+        <a href="index.html">posts</a><a href="series.html">series</a><a href="projects.html">projects</a><a href="til.html">til</a><a href="about.html">about</a>
+        <button class="icon-btn" id="toggle">☀ light</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<div class="auth-wrap">
+  <div class="auth-layout">
+    <div class="auth-aside">
+      <div class="badge mono"><i></i>auth service · JWT · bcrypt</div>
+      <h1>登录后即可<br><span class="grad">写文章</span>与管理。</h1>
+      <p>tom's notes是个人独立编辑的全栈技术笔记站点，前端 / 后端 / AI 都写。注册后可发布与修改自己的文章、参与讨论。不设广告，不作推送，唯愿文字被认真对待。</p>
+      <div class="stats">
+        <div><div class="v">12</div><div class="k">posts</div></div>
+        <div><div class="v">1.2k</div><div class="k">views</div></div>
+        <div><div class="v">328</div><div class="k">commits</div></div>
+      </div>
+    </div>
+
+    <div class="auth-card">
+      <div class="term-bar">
+        <span style="background:#ff5f56"></span><span style="background:#ffbd2e"></span><span style="background:#27c93f"></span>
+        <small>auth.sh</small>
+      </div>
+      <div class="auth-body">
+        <h2 id="authTitle">login --token</h2>
+        <div class="sub" id="authSub">POST /api/auth/login · 200 OK</div>
+
+        <div class="tabs" id="authTabs">
+          <button class="active" data-f="login">登录</button>
+          <button data-f="reg">注册</button>
+        </div>
+
+        <form id="loginForm">
+          <label class="form-label">USERNAME</label>
+          <input class="form-input" type="text" placeholder="请输入用户名" value="tom">
+
+          <label class="form-label">PASSWORD</label>
+          <input class="form-input" type="password" placeholder="请输入密码" value="••••••">
+          <div class="form-error">ERR · 用户名或密码错误</div>
+
+          <button class="btn primary btn-block" type="submit">$ sign in</button>
+        </form>
+
+        <form id="regForm" style="display:none">
+          <label class="form-label">USERNAME</label>
+          <input class="form-input" type="text" placeholder="2-20 个字符，注册后不可修改">
+
+          <label class="form-label">PASSWORD</label>
+          <input class="form-input" type="password" placeholder="至少 8 位">
+
+          <label class="form-label">CONFIRM PASSWORD</label>
+          <input class="form-input" type="password" placeholder="再输入一次密码">
+          <div class="form-error" style="color:var(--muted)">HINT · 注册成功后自动登录</div>
+
+          <button class="btn primary btn-block" type="submit">$ sign up</button>
+        </form>
+
+        <div class="auth-foot" id="authFoot">NO ACCOUNT? <a href="#" id="authFlip">SIGN UP →</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer><div class="wrap"><span>© 2026 tom's notes · MIT License</span><span>Built with Express 5 + SQLite</span></div></footer>
+
+<script>
+  // 登录 / 注册 表单切换
+  const setForm = f => {
+    const isLogin = f === 'login';
+    document.getElementById('loginForm').style.display = isLogin ? '' : 'none';
+    document.getElementById('regForm').style.display = isLogin ? 'none' : '';
+    document.getElementById('authTitle').textContent = isLogin ? 'login --token' : 'sign up --new';
+    document.getElementById('authSub').textContent = isLogin ? 'POST /api/auth/login · 200 OK' : 'POST /api/auth/register · 201 Created';
+    document.getElementById('authFoot').innerHTML = isLogin
+      ? 'NO ACCOUNT? <a href="#" id="authFlip">SIGN UP →</a>'
+      : '已有账号？<a href="#" id="authFlip">← 去登录</a>';
+    document.getElementById('authFlip').onclick = e => { e.preventDefault(); setForm(isLogin ? 'reg' : 'login'); };
+    document.querySelectorAll('#authTabs button').forEach(x =>
+      x.classList.toggle('active', x.dataset.f === f));
+  };
+  document.querySelectorAll('#authTabs button').forEach(b => b.onclick = () => setForm(b.dataset.f));
+  setForm('login');
+
+  // 提交（demo 提示）
+  const toast = t => {
+    let el = document.querySelector('.toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'toast';
+      document.body.appendChild(el);
+    }
+    el.textContent = t;
+    el.classList.add('on');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('on'), 1800);
+  };
+  ['loginForm', 'regForm'].forEach(id => document.getElementById(id).onsubmit = e => {
+    e.preventDefault();
+    toast(id === 'loginForm' ? '✓ 登录成功（demo，未连后端）' : '✓ 注册成功，已自动登录（demo）');
+  });
+
+  const t = document.getElementById('toggle');
+  t.onclick = () => {
+    const l = document.documentElement.dataset.theme === 'light';
+    document.documentElement.dataset.theme = l ? '' : 'light';
+    t.textContent = l ? '☀ light' : '☾ dark';
+  };
+</script>
+</body>
+</html>

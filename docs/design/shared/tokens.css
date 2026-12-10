@@ -1,0 +1,48 @@
+/* ============================================
+   拾光博客 · 设计令牌 Design Tokens
+   方向：GitHub 开发者风格 Dev Notes
+   暗色默认 + 亮色可切换（data-theme="light"）
+   ============================================ */
+
+:root {
+  /* ---- 暗色（默认） ---- */
+  --bg: #0d1117;
+  --card: #161b22;
+  --card2: #1c232d;
+  --text: #e6edf3;
+  --muted: #8b949e;
+  --line: #30363d;
+
+  --green: #3fb950;
+  --blue: #58a6ff;
+  --purple: #bc8cff;
+  --orange: #f0883e;
+  --pink: #ff7b72;
+  --yellow: #d29922;
+
+  --mono: "JetBrains Mono", "Fira Code", Consolas, "Courier New", monospace;
+  --sans: -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 99px;
+
+  --container: 1240px;
+}
+
+[data-theme="light"] {
+  --bg: #f6f8fa;
+  --card: #ffffff;
+  --card2: #f0f3f6;
+  --text: #1f2328;
+  --muted: #59636e;
+  --line: #d1d9e0;
+
+  --green: #1a7f37;
+  --blue: #0969da;
+  --purple: #8250df;
+  --orange: #bc4c00;
+  --pink: #cf222e;
+  --yellow: #9a6700;
+}

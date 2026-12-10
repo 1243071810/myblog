@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小程序 · 文章详情</title>
+<link rel="stylesheet" href="miniapp.css">
+<style>
+  /* 移动端阅读进度 */
+  #progress{position:absolute;top:0;left:0;height:3px;width:62%;z-index:20;
+    background:linear-gradient(90deg,var(--blue),var(--purple),var(--pink))}
+</style>
+</head>
+<body>
+
+<div class="mock-label">MINI APP · ARTICLE</div>
+
+<div class="phone">
+  <div class="phone-screen">
+    <div id="progress"></div>
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="notch"></div>
+      <div class="status-icons">
+        <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4.5" y="5" width="3" height="6" rx="0.5"/><rect x="9" y="2.5" width="3" height="8.5" rx="0.5"/><rect x="13" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 3.5c1.8 0 3.4.7 4.6 1.9l1-1A8 8 0 0 0 7.5 1.5 8 8 0 0 0 1.9 4.4l1 1A6.5 6.5 0 0 1 7.5 3.5Z"/><path d="M7.5 6.5c1 0 2 .4 2.7 1.1l1-1A5 5 0 0 0 7.5 5a5 5 0 0 0-3.7 1.6l1 1c.7-.7 1.7-1.1 2.7-1.1Z"/><circle cx="7.5" cy="9.5" r="1.5"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="0.5" width="21" height="11" rx="2.5" stroke="currentColor" opacity="0.4"/><rect x="2" y="2" width="18" height="8" rx="1.5" fill="currentColor"/><path d="M23 4v4a2 2 0 0 0 0-4Z" fill="currentColor" opacity="0.4"/></svg>
+      </div>
+    </div>
+
+    <div class="nav-bar">
+      <div class="title" style="font-size:13px">~/posts</div>
+      <div class="back">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg>
+      </div>
+      <div class="action">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="mp-article">
+        <div class="crumb"><a href="home.html">~/posts</a> <span>/</span> express5 <span>/</span> build-blog-api.md</div>
+        <h1>Express 5 入手：从零搭建一个博客后端</h1>
+        <div class="meta">
+          <div class="avatar">T</div><b>tom</b>
+          <span>📅 2026-12-04</span><span>⏱ 8 min</span><span>👁 4.6k</span>
+        </div>
+        <div class="chips-row" style="padding:0 0 6px">
+          <span class="chip node">Node.js</span>
+          <span class="chip express">Express</span>
+          <span class="chip jwt">JWT</span>
+        </div>
+
+        <div class="series-box">
+          <span>📚 <b>Express 5 实战</b> · 第 1 / 4 篇</span>
+          <div class="series-dots"><i class="done"></i><i></i><i></i><i></i></div>
+        </div>
+
+        <div class="body">
+          <p>学后端最快的方式不是刷教程，而是<strong>真的把一个能用的服务跑起来</strong>。博客后端刚好：有用户系统、有 CRUD、有鉴权，规模又小到一个人能 hold 住。</p>
+
+          <div class="callout tip"><div class="h">💡 TIP</div>数据保存在项目根目录的 <code>blog.db</code> 里，首次启动自动建表，Node.js ≥ 22.13 即可。</div>
+
+          <h2><span class="no">01 /</span>整体架构与数据流</h2>
+          <p>一次请求经过四层：路由接收参数 → 中间件校验鉴权 → 数据库读写 → 统一格式返回。</p>
+
+          <h2><span class="no">02 /</span>核心实现</h2>
+          <p>node:sqlite 的 API 和 better-sqlite3 很像，都是同步风格：</p>
+          <pre>const { DatabaseSync } = require('node:sqlite');
+const db = new DatabaseSync('./blog.db');
+
+db.exec(`CREATE TABLE IF NOT EXISTS posts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  content TEXT NOT NULL
+)`);</pre>
+
+          <div class="callout warn"><div class="h">⚠ WARNING</div>默认的 <code>JWT_SECRET</code> 上线前必须换成随机长字符串，否则等于没加密。</div>
+
+          <h2><span class="no">03 /</span>踩过的坑</h2>
+          <p>Windows 路径写进 SQLite 路径时注意反斜杠转义；文章列表记得加索引；Express 5 的异步错误会自动进入错误中间件。</p>
+
+          <p>下一步打算加上文章状态、分类标签和全文搜索，欢迎追更。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="action-bar">
+      <div class="input-fake">write a comment…</div>
+      <div class="icon-btn on">♥<span>128</span></div>
+      <div class="icon-btn">★<span>42</span></div>
+      <a class="icon-btn" href="ask.html" title="问问这个博客">✦<span>问AI</span></a>
+    </div>
+    <div class="home-indicator"></div>
+  </div>
+</div>
+
+
+<script>
+  // TabBar 跳转
+  document.querySelectorAll('.tab-bar .tab').forEach((t, i) => {
+    t.style.cursor = 'pointer';
+    t.onclick = () => location.href = ['home.html', 'publish.html', 'profile.html'][i];
+  });
+  // 返回
+  document.querySelectorAll('.nav-bar .back').forEach(b => {
+    b.style.cursor = 'pointer';
+    b.onclick = () => location.href = 'home.html';
+  });
+</script>
+
+<script>
+  // 点赞
+  const likeBtn = document.querySelector('.action-bar .icon-btn');
+  if (likeBtn) likeBtn.onclick = () => {
+    const n = likeBtn.querySelector('span');
+    const on = likeBtn.classList.toggle('on');
+    n.textContent = +n.textContent + (on ? 1 : -1);
+  };
+  // 阅读进度
+  const content = document.querySelector('.content'), bar = document.getElementById('progress');
+  if (content && bar) {
+    const sync = () => {
+      const max = content.scrollHeight - content.clientHeight;
+      bar.style.width = (max > 0 ? content.scrollTop / max * 100 : 0) + '%';
+    };
+    content.addEventListener('scroll', sync, { passive: true });
+    sync();
+  }
+</script>
+</body>
+</html>

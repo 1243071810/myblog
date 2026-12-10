@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>搜索 · ~/tom</title>
+<link rel="stylesheet" href="web.css">
+<style>
+  .page-head { padding: 48px 0 6px; }
+  .page-head h1 {
+    font-family: var(--mono); font-size: 15px; font-weight: 500;
+    color: var(--muted); word-break: break-all;
+  }
+  .page-head h1 b { color: var(--text); font-weight: 700; }
+  .page-head h1 em { font-style: normal; color: var(--orange); }
+  .page-head .sub { font-size: 13.5px; color: var(--muted); margin-top: 8px; }
+  .results { padding: 16px 0 80px; max-width: 820px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="logo" href="index.html"><span class="g">~/</span>tom<span class="c"></span></a>
+      <div class="menu">
+        <a href="index.html">posts</a><a href="series.html">series</a><a href="projects.html">projects</a><a href="til.html">til</a><a href="about.html">about</a>
+        <div class="search"><input id="navSearch" placeholder="搜索文章…"><kbd>Ctrl K</kbd></div>
+        <button class="icon-btn ai-entry" title="问问这个博客">✦ AI</button>
+        <button class="icon-btn" id="toggle">☀ light</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="page-head">
+    <h1 id="head">$ grep -r <em id="qText">…</em> ./posts <b id="count"></b></h1>
+    <p class="sub">在文章与 TIL 里全文检索。找不到？可以直接问 AI。</p>
+    <div class="filters" style="margin-top:16px">
+      <button class="on">all</button><button>posts</button><button>til</button>
+    </div>
+  </div>
+  <div class="results" id="results"></div>
+</div>
+
+<footer><div class="wrap"><span>© 2026 tom's notes · MIT License</span><span>Built with Express 5 + SQLite</span></div></footer>
+
+<script src="ai-overlay.js"></script>
+<script>
+  const q = new URLSearchParams(location.search).get('q') || '';
+  document.getElementById('qText').textContent = '"' + (q || '…') + '"';
+  document.title = (q ? q + ' · 搜索' : '搜索') + " · ~/tom";
+  const box = document.getElementById('results');
+  const navI = document.querySelector('.search input');
+  if (navI) navI.value = q;
+
+  // 骨架屏
+  box.innerHTML = Array.from({ length: 3 }, () => `
+    <div class="skeleton">
+      <div class="sk-line w40"></div>
+      <div class="sk-line tall w60"></div>
+      <div class="sk-line w90"></div>
+      <div class="sk-line w80"></div>
+    </div>`).join('');
+
+  const CORPUS = [
+    { t: 'Express 5 入手：从零搭建一个博客后端', d: '2026-12-04', k: 'express node sqlite jwt 后端 博客 中间件', x: '用 Express 5 + node:sqlite + JWT 从零搭建博客后端的完整过程，包括建表、鉴权和统一错误处理。', h: 'post.html', ty: 'post' },
+    { t: '从零实现流式 AI 对话组件：SSE、Markdown 增量渲染与打字机效果', d: '2026-11-30', k: 'react typescript llm sse 流式 ai chat', x: '用 React + TypeScript 手写 ChatGPT 式的流式对话 UI，解决增量 Markdown 闪烁、代码块未闭合等 6 个真实问题。', h: 'post.html', ty: 'post' },
+    { t: 'JWT 鉴权实践：Token 该存在哪里？', d: '2026-10-29', k: 'jwt 安全 token cookie 鉴权', x: 'localStorage、Cookie、还是内存？三种方案的 XSS / CSRF 风险对比，以及个人项目里最终的取舍。', h: '#', ty: 'post' },
+    { t: 'node:sqlite 初体验：不用装数据库也能做持久化', d: '2026-11-28', k: 'node sqlite 数据库 better-sqlite3', x: 'Node 22 内置的嵌入式数据库，零依赖。对比 better-sqlite3，实测建表、事务和 API 风格。', h: '#', ty: 'post' },
+    { t: 'text-wrap: balance 让标题换行更好看', d: '2026-12-08', k: 'css text-wrap 前端 标题', x: '多行标题不再出现最后一行只剩一个字的情况，Chrome 114+ / Safari 17.5+ 都支持。', h: 'til.html', ty: 'til' },
+    { t: '小程序里也能流式输出', d: '2026-11-20', k: '小程序 流式 llm ai wx.request', x: 'wx.request 开启 enableChunked，监听 onChunkReceived 即可，需基础库 2.20.2+。', h: 'til.html', ty: 'til' },
+    { t: 'React 19 Server Components 实战：首屏 LCP 从 3.2s 降到 0.9s', d: '2026-11-06', k: 'react rsc next 性能 前端', x: '一次真实项目的 RSC 迁移复盘：哪些组件该放服务端、Suspense 边界怎么切、踩过的水合坑。', h: '#', ty: 'post' },
+  ];
+
+  function esc(s) { return s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
+  function hl(text, term) {
+    if (!term) return esc(text);
+    const i = text.toLowerCase().indexOf(term.toLowerCase());
+    if (i < 0) return esc(text);
+    return esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + term.length)) + '</mark>' + esc(text.slice(i + term.length));
+  }
+
+  setTimeout(() => {
+    const term = q.trim().toLowerCase();
+    const hits = CORPUS.filter(r =>
+      !term || r.t.toLowerCase().includes(term) || r.k.includes(term) || r.x.toLowerCase().includes(term));
+    document.getElementById('count').textContent = hits.length ? '· ' + hits.length + ' 条结果' : '';
+
+    if (!hits.length) {
+      box.innerHTML = `
+        <div class="empty-state">
+          <div class="big">404</div>
+          <h3>没有找到与「${esc(q)}」相关的内容</h3>
+          <p>换个关键词试试？或者直接问 AI —— 它读过站内全部 ${CORPUS.length} 篇文章，回答会附上出处。</p>
+          <div class="acts">
+            <button class="btn primary" onclick="openAI('${esc(q).replace(/'/g, '')}')">✦ 问问这个博客</button>
+            <a class="btn" href="index.html">回首页</a>
+          </div>
+        </div>`;
+      return;
+    }
+
+    box.innerHTML = hits.map(r => `
+      <a class="result-item" href="${r.h}">
+        <div class="meta"><span>${r.ty === 'til' ? '⚡ TIL' : '📄 POST'}</span><span>${r.d}</span></div>
+        <h3>${hl(r.t, q.trim())}</h3>
+        <p>${hl(r.x, q.trim())}</p>
+      </a>`).join('');
+  }, 700);
+
+  // 筛选按钮
+  document.querySelectorAll('.filters button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('.filters button').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+  });
+
+  const t = document.getElementById('toggle');
+  t.onclick = () => {
+    const l = document.documentElement.dataset.theme === 'light';
+    document.documentElement.dataset.theme = l ? '' : 'light';
+    t.textContent = l ? '☀ light' : '☾ dark';
+  };
+</script>
+</body>
+</html>

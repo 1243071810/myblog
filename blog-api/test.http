@@ -1,0 +1,39 @@
+@base = http://localhost:3000/api
+
+### 注册
+POST {{base}}/auth/register
+Content-Type: application/json
+
+{"username":"tom","password":"123456"}
+
+### 登录
+# @name login
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{"username":"tom","password":"123456"}
+
+### 发布文章
+# @name create
+POST {{base}}/posts
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{"title":"第一篇","content":"Hello"}
+
+### 文章列表
+GET {{base}}/posts?page=1&size=10
+
+### 文章详情
+GET {{base}}/posts/{{create.response.body.id}}
+
+### 修改文章
+PUT {{base}}/posts/{{create.response.body.id}}
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{"title":"改标题"}
+
+### 删除文章
+DELETE {{base}}/posts/{{create.response.body.id}}
+Authorization: Bearer {{login.response.body.token}}

@@ -1,0 +1,156 @@
+# xxx(用户名)博客 · 开发路线图
+
+> 技术栈定稿（2026-12-09）：
+> 网页端 **React + Vite + TypeScript + TanStack Query + shadcn/ui + Tailwind CSS**；
+> 小程序端 **Taro**（React 语法）；
+> 后端先用现有 **Express 5 + SQLite + JWT**，进阶章节用 NestJS + PostgreSQL 重写。
+> 工程组织：总项目 `myblog`（myBlog，Git 仓库根）下三目录并列（blog-api / blog-web / blog-miniapp），后期可迁 monorepo。
+>
+> 求职定位：全栈 + AI 差异化。TypeScript 全程；每个阶段的产出都是博客素材。
+
+## 总览
+
+```
+① 阅读主线      ② 账号+写作台      ③ 内容体系      ④ AI 问答      ⑤ 小程序+发布
+(3-5天)          (4-6天)           (5-8天)         (5-7天)        (5-8天)
+   │                │                │               │              │
+现有接口就够      现有接口就够      补后端接口       补 AI 接口     复用全部接口
+   └────────────────┴────────────────┴───────────────┴──────────────┘
+                              主线：blog-web（React）
+
+        进阶 A：NestJS + PostgreSQL 重写（3-5天）→ 进阶 B：Redis 可选（1天）
+```
+
+---
+
+## 阶段① 工程骨架 + 文章阅读（3–5 天）
+
+**目标**：跑通「React + 取数 + 渲染」主干，看到真实数据。
+
+**做什么**：
+
+- [ ] 建 `blog-web`：Vite + React + TS + Tailwind + shadcn/ui，目录结构（`src/pages`、`src/components`、`src/api`、`src/hooks`）
+- [ ] 设计稿 `tokens.css` 色板 → Tailwind 主题（暗色默认、亮色切换）
+- [ ] 封装 API 层（fetch + TanStack Query），Vite 代理打通后端
+- [ ] 首页（对应 `index.html`）：文章列表、分页、置顶卡、技术标签胶囊、侧栏
+- [ ] 详情页（对应 `post.html`）：正文渲染、代码高亮、阅读进度条、自动目录、相关文章
+- [ ] 明暗切换 + 响应式布局 + 404 页
+
+**练 React**：组件拆分、props、列表渲染、useState/useEffect/useMemo、路由参数、TanStack Query（useQuery 加载态/缓存）
+
+**顺手做**：
+
+- [ ] 修后端 bug：畸形 JSON / 缺字段返回 500 → 400
+- [ ] posts 表加 `summary`、`reading_minutes` 字段
+
+**验收**：真实文章渲染成 GitHub 风格列表，分页能翻，详情代码块高亮，明暗主题切换正常
+
+---
+
+## 阶段② 账号 + 写作台（4–6 天）
+
+**目标**：闭环「写文章」全流程，练表单和登录态。
+
+**做什么**：
+
+- [ ] 登录/注册页（对应 `login.html`）：表单校验、错误提示
+- [ ] 写作台（对应 `write.html`）：Markdown 编辑 + 实时预览、发布/存草稿
+- [ ] token 存取（localStorage）、请求头自动带 Bearer、路由守卫（未登录跳登录页）
+- [ ] 我的文章管理：改（PUT）/删（DELETE）自己的文章
+- [ ] 退出登录、登录态全局管理
+
+**练 React**：受控表单、Context/轻量状态库管登录态、路由守卫、useRef、防抖（预览联动）
+
+**后端**：现有接口全够（register / login / posts CRUD）
+
+**验收**：注册 → 登录 → 写一篇 → 发布 → 列表可见 → 改/删自己的文章，全流程通
+
+---
+
+## 阶段③ 内容体系补齐（5–8 天）
+
+**目标**：把设计稿剩下的内容页立起来，这一阶段开始补后端。
+
+**做什么**：
+
+- [ ] TIL 页（`til.html`）：瀑布流/时间线/紧凑三种排版切换、标签筛选、连续记录热力图
+- [ ] 系列专栏（`series.html`）：系列大卡、进度格、系列内目录
+- [ ] 项目集（`projects.html`）：项目卡、状态徽章、技术标签
+- [ ] 搜索页（`search.html`）：关键词搜索
+- [ ] 关于页（`about.html`）：时间线、侧栏统计
+- [ ] 后端新接口：`tags` / `tils` / `series` / `projects` 四组 CRUD + `GET /api/til/heatmap`（按天计数）+ `GET /api/search`（SQLite FTS5 全文搜索）
+
+**练 React**：组件复用与组合、自定义 hooks、URL 参数与筛选状态同步、缓存失效策略
+
+**验收**：TIL 三排版切换顺滑、热力图按记录点亮、系列进度格正确、搜索能出结果
+
+---
+
+## 阶段④ AI 问答（5–7 天）⭐ 简历亮点
+
+**目标**：「问问这个博客」RAG 问答做成真功能。
+
+**做什么**：
+
+- [ ] 后端：`POST /api/ai/ask` 流式接口（SSE）；RAG 检索层——先用 FTS5 关键词检索做「引用来源」，预留向量检索接口（进阶 A 换 PG 后升级）
+- [ ] 前端浮层（对应 `ai-overlay.js` 设计）：流式打字机回答、引用来源卡片（可跳原文）、推荐问题
+- [ ] 文章尾部「读完可以问」预设问题
+- [ ] 中断请求（AbortController）、Markdown 流式渲染
+
+**练 React**：流式状态更新、复杂交互组件、动画性能、错误/加载态设计
+
+**验收**：提问 → 流式回答逐字出现 → 引用来源可点击跳到文章对应位置
+
+---
+
+## 阶段⑤ Taro 小程序 + 发布（5–8 天）
+
+**目标**：React 语法迁小程序，走通完整微信发布链路。
+
+**做什么**：
+
+- [ ] 注册微信小程序账号（个人主体）→ 拿 AppID → 装微信开发者工具
+- [ ] 建 `blog-miniapp`（Taro + React + TS），五个页面对着 `miniapp/` 设计稿做：home / detail / publish / profile / ask
+- [ ] 复用 API 层和 TS 类型定义（顺手把共享类型抽进公共包，为 monorepo 做铺垫）
+- [ ] 发布链路：Taro 构建 → 开发者工具导入 → 真机预览 → 上传体验版 → 提交审核 → 发布；体验版勾「不校验合法域名」联调
+
+**练 React**：同一套语法跨端、条件编译、小程序生命周期差异
+
+**验收**：真机扫码能用，体验版发给朋友，审核提交流程走通
+
+> 注：小程序正式发布要求接口域名 HTTPS + 已备案；开发/体验版不受限。想上线需准备备案域名。
+
+---
+
+## 进阶 A：NestJS + PostgreSQL 重写（3–5 天，主线完成后）
+
+- [ ] 学 NestJS 三件套（模块/依赖注入/装饰器）+ Prisma 或 TypeORM
+- [ ] 后端整体重写，SQLite → PostgreSQL，**对外接口保持不变**（前端零改动）
+- [ ] 顺手升级：搜索 FTS5 → PG 全文检索，RAG 可升级 pgvector 向量检索
+- [ ] 产出：博客系列「Express → NestJS 迁移记」
+
+## 进阶 B（可选，1 天）
+
+- [ ] Redis 阅读量计数器，或写「为什么这个项目不上 Redis」——面试聊起来更专业
+
+## 进阶 C（远期）：Java/Spring 补课
+
+> 背景：公司是 Java 后端 + Vue 前端。定案「先 Node 出作品、后补 Java」——REST/JWT/SQL 内功可迁移，转 Spring 只是换框架语法。
+
+- [ ] Spring Boot 把 blog-api 用 Java 重写一遍（接口不变，前端零改动）
+- [ ] 对应技术栈：Spring Boot + MyBatis/JPA + MySQL + Flyway（迁移「两本账」概念原样套用）
+- [ ] 产出：博客系列「Node → Spring 同一个 API 的两种写法」
+
+---
+
+## 贯穿全程
+
+| 事项 | 说明 |
+|---|---|
+| TypeScript | 全程，前端/小程序/进阶后端都是 |
+| 博客素材 | 每个阶段至少一篇文章——项目做完，博客内容也有了 |
+| Git | 中文 Conventional Commits 提交 |
+| README | 每阶段更新架构图和接口文档 |
+| 简历节奏 | 阶段④结束后可开始投递——「全栈 + AI 问答」的故事已成立 |
+
+**总工期估计**：主线 ①–⑤ 约 22–34 个工作日（每天 1–2 小时约 4–6 周）；进阶 A/B 再加 1–2 周。

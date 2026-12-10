@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>404 · ~/tom</title>
+<link rel="stylesheet" href="web.css">
+<style>
+  .nf-wrap {
+    min-height: calc(100vh - 200px);
+    display: flex; align-items: center; justify-content: center; padding: 60px 0;
+  }
+  .nf {
+    max-width: 640px; width: 100%;
+  }
+  .nf-term {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius-lg); overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, .35); margin-bottom: 28px;
+  }
+  .nf-term .bar {
+    display: flex; gap: 7px; padding: 12px 14px;
+    background: var(--card2); border-bottom: 1px solid var(--line); align-items: center;
+  }
+  .nf-term .bar span { width: 12px; height: 12px; border-radius: 50%; }
+  .nf-term .bar small { margin-left: 10px; font-family: var(--mono); color: var(--muted); font-size: 12px; }
+  .nf-term pre {
+    font-family: var(--mono); font-size: 13.5px; line-height: 1.9;
+    padding: 22px 24px; color: var(--muted);
+  }
+  .nf-term pre .err { color: var(--pink); }
+  .nf-term pre .cmd { color: var(--green); }
+  .nf-term pre .str { color: var(--orange); }
+  .nf h1 {
+    font-family: var(--mono); font-size: 84px; font-weight: 700;
+    color: transparent; -webkit-text-stroke: 1.5px var(--muted);
+    line-height: 1; margin-bottom: 10px;
+  }
+  .nf h2 { font-size: 21px; font-weight: 700; margin-bottom: 10px; }
+  .nf p { font-size: 14px; color: var(--muted); line-height: 1.95; margin-bottom: 22px; }
+  .nf .acts { display: flex; gap: 12px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="logo" href="index.html"><span class="g">~/</span>tom<span class="c"></span></a>
+      <div class="menu">
+        <a href="index.html">posts</a><a href="series.html">series</a><a href="projects.html">projects</a><a href="til.html">til</a><a href="about.html">about</a>
+        <div class="search"><input id="navSearch" placeholder="搜索文章…"><kbd>Ctrl K</kbd></div>
+        <button class="icon-btn ai-entry" title="问问这个博客">✦ AI</button>
+        <button class="icon-btn" id="toggle">☀ light</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="nf-wrap">
+    <div class="nf">
+      <div class="nf-term">
+        <div class="bar">
+          <span style="background:#ff5f56"></span><span style="background:#ffbd2e"></span><span style="background:#27c93f"></span>
+          <small>404.sh</small>
+        </div>
+        <pre><span class="cmd">$</span> curl <span class="str">"https://tom.dev/the-page"</span>
+HTTP/1.1 <span class="err">404 Not Found</span>
+<span class="cmd">$</span> find ./ -name "the-page"
+<span class="err"># nothing here. the page moved or never existed.</span></pre>
+      </div>
+      <h1>404</h1>
+      <h2>这页跑丢了</h2>
+      <p>链接可能写错了、文章搬家了，或者它还没被写出来。回首页看看最新内容，或者搜搜你想要的。</p>
+      <div class="acts">
+        <a class="btn primary" href="index.html">$ cd /home</a>
+        <a class="btn" href="search.html">🔍 搜索一下</a>
+        <button class="btn ai-entry-btn" onclick="openAI('我刚才想找一篇关于…的文章')">✦ 问问 AI</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer><div class="wrap"><span>© 2026 tom's notes · MIT License</span><span>Built with Express 5 + SQLite</span></div></footer>
+
+<script src="ai-overlay.js"></script>
+<script>
+  const t = document.getElementById('toggle');
+  t.onclick = () => {
+    const l = document.documentElement.dataset.theme === 'light';
+    document.documentElement.dataset.theme = l ? '' : 'light';
+    t.textContent = l ? '☀ light' : '☾ dark';
+  };
+</script>
+</body>
+</html>

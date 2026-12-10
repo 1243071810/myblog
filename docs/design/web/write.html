@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>写文章 · ~/tom</title>
+<link rel="stylesheet" href="web.css">
+<style>
+  html { height: 100%; }
+  body { height: 100%; overflow: hidden; display: flex; flex-direction: column; }
+
+  .mode-seg { display: flex; border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; flex-shrink: 0; }
+  .mode-seg button {
+    border: none; background: var(--card); color: var(--muted);
+    padding: 5px 12px; font-family: var(--mono); font-size: 11px; letter-spacing: .1em;
+  }
+  .mode-seg button + button { border-left: 1px solid var(--line); }
+  .mode-seg button.on { background: var(--blue); color: #fff; }
+
+  .til-bar {
+    display: none; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 8px 24px; border-bottom: 1px solid var(--line); background: var(--card);
+    font-family: var(--mono); font-size: 11px; color: var(--muted);
+  }
+  .til-bar .lb { letter-spacing: .16em; }
+  .til-bar .tchip {
+    font-family: var(--mono); font-size: 11px; padding: 2px 10px; border-radius: 99px;
+    border: 1px solid var(--line); color: var(--muted); cursor: pointer; background: none;
+  }
+  .til-bar .tchip.on {
+    color: var(--purple); border-color: var(--purple);
+    background: color-mix(in srgb, var(--purple) 12%, transparent);
+  }
+  .til-bar .cchip {
+    font-family: var(--mono); font-size: 11px; padding: 2px 10px; border-radius: 99px;
+    border: 1px solid var(--line); color: var(--muted); cursor: pointer; background: none;
+  }
+  .til-bar .cchip.on {
+    color: var(--blue); border-color: var(--blue);
+    background: color-mix(in srgb, var(--blue) 12%, transparent);
+  }
+  .til-bar .sep { width: 1px; height: 16px; background: var(--line); margin: 0 4px; }
+  .til-bar input[type="text"] {
+    flex: 1; min-width: 200px; background: var(--bg); border: 1px solid var(--line);
+    border-radius: var(--radius-sm); padding: 5px 10px; color: var(--text);
+    font-family: var(--mono); font-size: 11px; outline: none;
+  }
+  .til-bar input[type="text"]:focus { border-color: var(--blue); }
+  .til-bar label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+
+  .editor-top {
+    display: flex; align-items: center; gap: 16px;
+    padding: 12px 24px; border-bottom: 1px solid var(--line); background: var(--card);
+  }
+  .editor-top .title-input {
+    flex: 1; background: none; border: none; outline: none;
+    font-family: var(--sans); font-size: 19px; font-weight: 700; color: var(--text);
+  }
+  .editor-top .title-input::placeholder { color: var(--muted); font-weight: 400; }
+  .draft-tag {
+    font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--green); border: 1px solid color-mix(in srgb, var(--green) 45%, transparent);
+    background: color-mix(in srgb, var(--green) 10%, transparent);
+    padding: 4px 10px; border-radius: var(--radius-full); flex-shrink: 0;
+  }
+
+  .editor-main { display: grid; grid-template-columns: 1fr 1fr; flex: 1; min-height: 0; }
+
+  .pane { display: flex; flex-direction: column; min-width: 0; }
+  .pane:first-child { border-right: 1px solid var(--line); }
+  .pane-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 14px; background: var(--card2); border-bottom: 1px solid var(--line);
+    font-family: var(--mono); font-size: 12px; color: var(--muted);
+  }
+  .pane-head .dots { display: flex; gap: 6px; align-items: center; }
+  .pane-head .dots i { width: 10px; height: 10px; border-radius: 50%; }
+  .pane-head .live { display: flex; align-items: center; gap: 6px; color: var(--green); }
+  .pane-head .live i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+  .editor-pane textarea {
+    flex: 1; width: 100%; border: none; outline: none; resize: none;
+    background: var(--bg); color: var(--text);
+    font-family: var(--mono); font-size: 13.5px; line-height: 1.9; padding: 20px 22px;
+    background-image: radial-gradient(var(--line) 1px, transparent 1px); background-size: 24px 24px;
+  }
+  .preview-pane { overflow-y: auto; background: var(--bg); padding: 22px 28px; }
+
+  /* 预览正文 */
+  .preview-pane article { font-size: 15.5px; }
+  .preview-pane h2 { font-size: 21px; margin: 30px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  .preview-pane h2 .no { font-family: var(--mono); font-size: 12px; color: var(--green); margin-right: 8px; }
+  .preview-pane p { margin: 10px 0; color: color-mix(in srgb, var(--text) 90%, var(--muted)); line-height: 1.85; }
+  .preview-pane :not(pre)>code { font-family: var(--mono); font-size: .87em; padding: 2px 6px; border-radius: 5px;
+    background: color-mix(in srgb, var(--pink) 12%, transparent); color: var(--pink); }
+  .preview-pane pre { background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+    padding: 14px 16px; overflow-x: auto; font-family: var(--mono); font-size: 12.5px; line-height: 1.75; margin: 12px 0; }
+  .preview-pane blockquote { margin: 12px 0; padding: 4px 16px; border-left: 3px solid var(--muted); color: var(--muted); font-style: italic; }
+  .preview-pane ul { margin: 10px 0 10px 22px; }
+  .preview-pane li { margin: 4px 0; }
+
+  .editor-foot {
+    height: 52px; border-top: 1px solid var(--line); background: var(--card);
+    display: flex; align-items: center; padding: 0 24px; gap: 16px;
+    font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
+  }
+  .toolbar { display: flex; border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; }
+  .toolbar button {
+    width: 34px; height: 32px; background: var(--card); color: var(--muted);
+    border: none; border-right: 1px solid var(--line); font-family: var(--mono); font-size: 12px;
+  }
+  .toolbar button:last-child { border-right: none; }
+  .toolbar button:hover { background: var(--blue); color: #fff; }
+
+  @media (max-width: 880px) { .editor-main { grid-template-columns: 1fr; } .pane:first-child { display: none; } }
+</style>
+</head>
+<body>
+
+<div class="editor-top">
+  <a class="logo" href="index.html" style="font-size:15px"><span class="g">~/</span>tom<span class="c"></span></a>
+  <div class="mode-seg" id="modeSeg">
+    <button class="on" data-mode="post">📝 文章</button>
+    <button data-mode="til">⚡ TIL</button>
+  </div>
+  <input class="title-input" type="text" placeholder="输入文章标题…" value="Express 5 入手：从零搭建一个博客后端">
+  <span class="draft-tag">● draft saved 14:32</span>
+  <button class="btn">预览</button>
+  <button class="btn primary" id="pubTop">$ publish</button>
+</div>
+
+<div class="til-bar" id="postBar" style="display:flex" data-max="3">
+  <span class="lb">分类</span>
+  <button class="cchip">frontend</button>
+  <button class="cchip on">backend</button>
+  <button class="cchip">ai</button>
+  <button class="cchip">engineering</button>
+  <span class="sep"></span>
+  <span class="lb">标签</span>
+  <button class="tchip on">#Express</button>
+  <button class="tchip">#Node.js</button>
+  <button class="tchip">#JWT</button>
+  <button class="tchip">#React</button>
+  <button class="tchip">#LLM</button>
+  <span style="margin-left:auto;color:var(--muted)">分类用于筛选与归档 · 标签最多 3 个</span>
+</div>
+
+<div class="til-bar" id="tilBar" data-max="2">
+  <span class="lb">TAGS</span>
+  <button class="tchip on">#CSS</button>
+  <button class="tchip">#JS</button>
+  <button class="tchip">#React</button>
+  <button class="tchip">#LLM</button>
+  <button class="tchip">#AI</button>
+  <input type="text" placeholder="🔗 来源链接（可选）：MDN、推文、文档…">
+  <span style="margin-left:auto;color:var(--muted)">⚡ TIL · 建议 280 字以内，写长了就该写成文章 · 发布即双端可见</span>
+</div>
+
+<div class="editor-main">
+  <div class="pane editor-pane">
+    <div class="pane-head">
+      <div class="dots"><i style="background:#ff5f56"></i><i style="background:#ffbd2e"></i><i style="background:#27c93f"></i>
+        <span style="margin-left:8px">draft.md</span></div>
+      <span class="mono">markdown</span>
+    </div>
+    <textarea spellcheck="false">Express 5 终于在 2024 年正式发布了。相比 4.x，它带来了原生 Promise 错误处理、更现代的路由匹配，以及对 Node.js 新特性的更好支持。
+
+## 01 / 为什么选 Express 5
+
+如果你写过 Express 4，一定踩过「异步错误不进错误中间件」的坑——必须手动包 try/catch 或者用 express-async-errors。Express 5 里，异步路由抛出的 Promise rejection 会自动进入错误中间件，省心很多。
+
+> 框架的升级，本质上是把过去的经验固化成默认行为。
+
+## 02 / 项目结构
+
+```js
+const { DatabaseSync } = require('node:sqlite');
+const db = new DatabaseSync('./blog.db');
+```
+
+## 03 / 踩过的坑
+
+- Windows 路径写进 SQLite 路径时注意反斜杠转义
+- 默认 JWT 密钥上线前必须换成随机长字符串
+- 文章列表记得加索引</textarea>
+  </div>
+
+  <div class="pane preview-pane">
+    <div class="pane-head" style="margin:-22px -28px 18px;border-radius:0">
+      <div class="dots"><i style="background:#ff5f56"></i><i style="background:#ffbd2e"></i><i style="background:#27c93f"></i>
+        <span style="margin-left:8px">preview</span></div>
+      <span class="live" id="pvLabel"><i></i>live preview</span>
+    </div>
+    <article id="pvBody">
+      <p>Express 5 终于在 2024 年正式发布了。相比 4.x，它带来了原生 Promise 错误处理、更现代的路由匹配，以及对 Node.js 新特性的更好支持。</p>
+      <h2><span class="no">01 /</span>为什么选 Express 5</h2>
+      <p>如果你写过 Express 4，一定踩过「异步错误不进错误中间件」的坑——必须手动包 try/catch 或者用 express-async-errors。Express 5 里，异步路由抛出的 Promise rejection 会自动进入错误中间件，省心很多。</p>
+      <blockquote>框架的升级，本质上是把过去的经验固化成默认行为。</blockquote>
+      <h2><span class="no">02 /</span>项目结构</h2>
+      <pre>const { DatabaseSync } = require('node:sqlite');
+const db = new DatabaseSync('./blog.db');</pre>
+      <h2><span class="no">03 /</span>踩过的坑</h2>
+      <ul>
+        <li>Windows 路径写进 SQLite 路径时注意反斜杠转义</li>
+        <li>默认 JWT 密钥上线前必须换成随机长字符串</li>
+        <li>文章列表记得加索引</li>
+      </ul>
+    </article>
+  </div>
+</div>
+
+<div class="editor-foot">
+  <div class="toolbar">
+    <button title="加粗"><b>B</b></button>
+    <button title="斜体"><i>I</i></button>
+    <button title="标题">H</button>
+    <button title="引用">❯</button>
+    <button title="代码">{ }</button>
+    <button title="图片">img</button>
+    <button title="列表">≡</button>
+    <button title="链接">⌘</button>
+  </div>
+  <span id="wordStat">486 words</span><span>·</span><span>~2 min read</span><span>·</span><span>auto-saved 14:32</span>
+  <div style="margin-left:auto;display:flex;gap:8px">
+    <button class="btn" style="padding:6px 14px;font-size:12px">存草稿</button>
+    <button class="btn primary" style="padding:6px 14px;font-size:12px" id="pubFoot">$ publish</button>
+  </div>
+</div>
+
+<script>
+  const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
+  const titleInput = $('.title-input');
+
+  // 文章 / TIL 双模式
+  $$('#modeSeg button').forEach(b => b.onclick = () => {
+    $$('#modeSeg button').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    const isTil = b.dataset.mode === 'til';
+    $('#tilBar').style.display = isTil ? 'flex' : 'none';
+    $('#postBar').style.display = isTil ? 'none' : 'flex';
+    titleInput.placeholder = isTil ? '一句话标题，例如：CSS 也能做 if 判断了' : '输入文章标题…';
+    $('#pvLabel').innerHTML = isTil
+      ? '<i></i>til card preview'
+      : '<i></i>live preview';
+    $('#wordStat').textContent = isTil ? '136 / 280 chars' : '486 words';
+    $('#pubTop').textContent = isTil ? '发布 TIL' : '$ publish';
+    $('#pubFoot').textContent = isTil ? '发布 TIL' : '$ publish';
+  });
+
+  // 分类：单选
+  $$('#postBar .cchip').forEach(b => b.onclick = () => {
+    $$('#postBar .cchip').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+  });
+
+  // 标签多选（文章最多 3 个，TIL 最多 2 个）
+  $$('.til-bar .tchip').forEach(b => b.onclick = () => {
+    const bar = b.closest('.til-bar');
+    const max = +bar.dataset.max || 2;
+    const on = [...bar.querySelectorAll('.tchip.on')];
+    if (!b.classList.contains('on') && on.length >= max) return;
+    b.classList.toggle('on');
+  });
+</script>
+
+<script>
+  // 实时预览（迷你 Markdown 渲染）
+  const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  function mdRender(src) {
+    const blocks = [];
+    src = src.replace(/```(\w*)\n?([\s\S]*?)(```|$)/g, (m, lang, code) => {
+      blocks.push(code.replace(/\n$/, ''));
+      return '\n%%B' + (blocks.length - 1) + '%%\n';
+    });
+    return src.split(/\n{2,}/).map(p => {
+      p = p.trim();
+      if (!p) return '';
+      const bm = p.match(/^%%B(\d+)%%$/);
+      if (bm) return '<pre><code>' + esc(blocks[+bm[1]]) + '</code></pre>';
+      if (/^## /.test(p)) return '<h2>' + esc(p.slice(3)) + '</h2>';
+      if (/^> /.test(p)) return '<blockquote><p>' + esc(p.replace(/^> ?/, '')).replace(/\n/g, '<br>') + '</p></blockquote>';
+      return '<p>' + esc(p).replace(/\n/g, '<br>')
+        .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+        .replace(/`([^`]+)`/g, '<code>$1</code>') + '</p>';
+    }).join('');
+  }
+
+  const ta = document.querySelector('.editor-pane textarea');
+  const pvBody = document.getElementById('pvBody');
+
+  function refresh() {
+    const isTil = document.querySelector('#modeSeg button.on').dataset.mode === 'til';
+    pvBody.innerHTML = mdRender(ta.value) ||
+      '<p style="color:var(--muted)">在左侧输入内容，这里实时预览。</p>';
+    const len = ta.value.length;
+    document.getElementById('wordStat').textContent = isTil ? len + ' / 280 chars' : len + ' chars';
+  }
+  ta.addEventListener('input', refresh);
+  titleInput.addEventListener('input', refresh);
+  $$('#modeSeg button').forEach(b => b.addEventListener('click', () => setTimeout(refresh, 0)));
+
+  // 工具栏：Markdown 插入
+  function wrap(before, after, ph) {
+    const s = ta.selectionStart, e = ta.selectionEnd;
+    const txt = ta.value.slice(s, e) || ph;
+    ta.setRangeText(before + txt + after, s, e, 'select');
+    ta.focus();
+    refresh();
+  }
+  const toolMap = {
+    '加粗': () => wrap('**', '**', '加粗文字'),
+    '斜体': () => wrap('*', '*', '斜体文字'),
+    '标题': () => wrap('\n## ', '\n', '小节标题'),
+    '引用': () => wrap('\n> ', '\n', '引文'),
+    '代码': () => wrap('\n```js\n', '\n```\n', '// 代码'),
+    '图片': () => wrap('![', '](https://)', '图片说明'),
+    '列表': () => wrap('\n- ', '\n', '列表项'),
+    '链接': () => wrap('[', '](https://)', '链接文字'),
+  };
+  document.querySelectorAll('.toolbar button').forEach(b => {
+    if (toolMap[b.title]) b.onclick = toolMap[b.title];
+  });
+
+  refresh();
+</script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>~/tom · projects</title>
+<link rel="stylesheet" href="web.css">
+<style>
+  .page-head { padding: 48px 0 8px; }
+  .page-head h1 { font-family: var(--mono); font-size: 15px; font-weight: 500; color: var(--muted); }
+  .page-head h1 b { color: var(--text); font-weight: 700; }
+  .page-head .sub { font-size: 14px; color: var(--muted); margin-top: 8px; }
+
+  .grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 18px;
+    padding: 18px 0 80px;
+  }
+  .proj {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg);
+    padding: 22px 24px; display: flex; flex-direction: column; gap: 12px;
+    transition: border-color .2s, transform .2s;
+  }
+  .proj:hover { border-color: var(--blue); transform: translateY(-2px); }
+  .proj .top { display: flex; align-items: center; gap: 10px; }
+  .proj .ico {
+    width: 38px; height: 38px; border-radius: var(--radius-md);
+    background: var(--card2); border: 1px solid var(--line);
+    display: grid; place-items: center; font-family: var(--mono); font-size: 16px;
+  }
+  .proj h3 { font-family: var(--mono); font-size: 16px; font-weight: 700; }
+  .proj h3 a:hover { color: var(--blue); }
+  .proj .status {
+    margin-left: auto; font-family: var(--mono); font-size: 10px;
+    letter-spacing: .12em; text-transform: uppercase;
+    padding: 2px 10px; border-radius: 99px;
+  }
+  .status.live { color: var(--green); border: 1px solid color-mix(in srgb, var(--green) 40%, transparent); }
+  .status.wip { color: var(--orange); border: 1px solid color-mix(in srgb, var(--orange) 40%, transparent); }
+  .status.lab { color: var(--purple); border: 1px solid color-mix(in srgb, var(--purple) 40%, transparent); }
+  .proj p { font-size: 13.5px; color: var(--muted); line-height: 1.8; flex: 1; }
+  .proj .links {
+    display: flex; gap: 14px; padding-top: 10px; border-top: 1px dashed var(--line);
+    font-family: var(--mono); font-size: 11.5px;
+  }
+  .proj .links a { color: var(--blue); border-bottom: 1px dashed var(--blue); }
+  .proj .links .stars { margin-left: auto; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="logo" href="index.html"><span class="g">~/</span>tom<span class="c"></span></a>
+      <div class="menu">
+        <a href="index.html">posts</a><a href="series.html">series</a><a class="active" href="projects.html">projects</a><a href="til.html">til</a><a href="about.html">about</a>
+        <div class="search"><input id="navSearch" placeholder="搜索文章…"><kbd>Ctrl K</kbd></div>
+        <button class="icon-btn ai-entry" title="问问这个博客">✦ AI</button>
+        <button class="icon-btn" id="toggle">☀ light</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="page-head">
+    <h1>$ ls ./projects <b>· 4 个项目</b></h1>
+    <p class="sub">自己写的、自己在用的。每个项目都对应一个系列或一批笔记。</p>
+  </div>
+
+  <div class="grid">
+
+    <div class="proj">
+      <div class="top">
+        <div class="ico">📝</div>
+        <h3><a href="#">blog-api</a></h3>
+        <span class="status live">maintained</span>
+      </div>
+      <div class="chips"><span class="chip node">Node.js</span><span class="chip express">Express</span><span class="chip db">SQLite</span><span class="chip jwt">JWT</span></div>
+      <p>本站的后端。Express 5 + node:sqlite + JWT，零外部数据库依赖，一个 blog.db 文件跑起来。支持文章 CRUD、分页与作者权限校验。</p>
+      <div class="links">
+        <a href="#">code</a><a href="#">docs</a><a href="#">demo</a>
+        <span class="stars">★ 12 · updated 12-04</span>
+      </div>
+    </div>
+
+    <div class="proj">
+      <div class="top">
+        <div class="ico">💬</div>
+        <h3><a href="#">stream-chat</a></h3>
+        <span class="status live">maintained</span>
+      </div>
+      <div class="chips"><span class="chip react">React</span><span class="chip ts">TypeScript</span><span class="chip ai">LLM</span><span class="chip">SSE</span></div>
+      <p>流式 AI 对话组件：SSE 解析、Markdown 增量渲染、打字机光标、中断与重试。不依赖 AI SDK，纯 fetch + ReadableStream 实现。</p>
+      <div class="links">
+        <a href="#">code</a><a href="#">demo</a><a href="#">article</a>
+        <span class="stars">★ 38 · updated 12-01</span>
+      </div>
+    </div>
+
+    <div class="proj">
+      <div class="top">
+        <div class="ico">⚡</div>
+        <h3><a href="#">til-notes</a></h3>
+        <span class="status wip">wip</span>
+      </div>
+      <div class="chips"><span class="chip node">Node.js</span><span class="chip express">Express</span></div>
+      <p>短笔记（TIL）的记录与展示系统：快速记录、标签归档、瀑布流/时间线排版，发布即双端可见。就是你现在看到的 /til。</p>
+      <div class="links">
+        <a href="#">code</a><a href="til.html">live</a>
+        <span class="stars">★ 7 · updated 12-08</span>
+      </div>
+    </div>
+
+    <div class="proj">
+      <div class="top">
+        <div class="ico">🧪</div>
+        <h3><a href="#">webgpu-summary</a></h3>
+        <span class="status lab">lab</span>
+      </div>
+      <div class="chips"><span class="chip ai">WebGPU</span><span class="chip ts">Transformers.js</span><span class="chip">on-device</span></div>
+      <p>浏览器本地跑小模型做文本摘要：不调 API、不上服务器。实测首 token 延迟、显存占用与模型缓存策略的实验仓库。</p>
+      <div class="links">
+        <a href="#">code</a><a href="#">notes</a>
+        <span class="stars">★ 21 · updated 11-27</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<footer><div class="wrap"><span>© 2026 tom's notes · MIT License</span><span>Built with Express 5 + SQLite</span></div></footer>
+
+<script>
+  const t = document.getElementById('toggle');
+  t.onclick = () => {
+    const l = document.documentElement.dataset.theme === 'light';
+    document.documentElement.dataset.theme = l ? '' : 'light';
+    t.textContent = l ? '☀ light' : '☾ dark';
+  };
+</script>
+
+<script src="ai-overlay.js"></script>
+</body>
+</html>

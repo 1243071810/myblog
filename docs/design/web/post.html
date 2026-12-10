@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Express 5 入手 · ~/tom</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" id="hl-dark">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" id="hl-light" disabled>
+<link rel="stylesheet" href="web.css">
+<style>
+  /* 阅读进度条 */
+  #progress{position:fixed;top:0;left:0;height:3px;width:0;z-index:20;
+    background:linear-gradient(90deg,var(--blue),var(--purple),var(--pink))}
+
+  /* 布局：左操作栏 / 正文 / 右目录 */
+  .layout{display:grid;grid-template-columns:56px minmax(0,760px) 260px;gap:48px;justify-content:center;padding:40px 0 80px}
+
+  .actions{position:sticky;top:110px;align-self:start;display:flex;flex-direction:column;align-items:center;gap:14px}
+  .actions .act{display:flex;flex-direction:column;align-items:center;gap:3px}
+  .actions button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);
+    color:var(--muted);cursor:pointer;display:grid;place-items:center;transition:all .2s}
+  .actions button svg{display:block}
+  .actions button:hover{color:var(--text);border-color:var(--muted)}
+  .actions button.on{color:var(--pink);border-color:var(--pink)}
+  .actions button.on svg{fill:currentColor}
+  .actions small{display:block;text-align:center;font-family:var(--mono);font-size:11px;color:var(--muted);line-height:1;width:44px}
+
+  /* 文章头 */
+  .crumb{font-family:var(--mono);font-size:13px;color:var(--muted);margin-bottom:18px}
+  .crumb a:hover{color:var(--blue)}
+  .crumb span{color:var(--green)}
+  h1.title{font-size:clamp(28px,4vw,40px);line-height:1.35;font-weight:800;letter-spacing:-.3px}
+  .post-meta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:20px 0 14px;font-family:var(--mono);font-size:13px;color:var(--muted)}
+  .avatar{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--blue),var(--purple));
+    display:grid;place-items:center;font-weight:700;color:#fff;font-size:13px}
+  .post-meta b{color:var(--text);font-weight:600}
+  .series-box{margin:26px 0 8px;padding:14px 18px;border:1px solid var(--line);border-radius:10px;background:var(--card);
+    font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .series-box b{color:var(--purple);font-family:var(--mono);font-weight:500}
+  .series-dots{display:flex;gap:5px}
+  .series-dots i{width:22px;height:5px;border-radius:3px;background:var(--line)}
+  .series-dots i.done{background:var(--purple)}
+
+  /* 正文排版 */
+  article{font-size:16.5px}
+  article h2{font-size:25px;margin:52px 0 16px;padding-bottom:10px;border-bottom:1px solid var(--line);position:relative}
+  article h3{font-size:19px;margin:34px 0 12px;position:relative}
+  article h2 .anchor,article h3 .anchor{position:absolute;left:-24px;color:var(--muted);opacity:0;font-weight:400;transition:opacity .2s}
+  article h2:hover .anchor,article h3:hover .anchor{opacity:1}
+  article p{margin:14px 0;color:color-mix(in srgb,var(--text) 90%,var(--muted))}
+  article a.link{color:var(--blue);border-bottom:1px dashed var(--blue)}
+  article ul,article ol{margin:14px 0 14px 24px}
+  article li{margin:6px 0}
+  article strong{color:var(--text)}
+  article :not(pre)>code{font-family:var(--mono);font-size:.88em;padding:2px 7px;border-radius:6px;
+    background:color-mix(in srgb,var(--pink) 12%,transparent);color:var(--pink)}
+  article blockquote{margin:18px 0;padding:6px 18px;border-left:3px solid var(--muted);color:var(--muted);font-style:italic}
+
+  /* 文末 */
+  .end{margin-top:56px;padding-top:24px;border-top:1px solid var(--line)}
+  .license{font-size:13px;color:var(--muted);padding:14px 18px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+  .license b{color:var(--text)}
+  .pager{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:24px}
+  .pager a{padding:18px;border:1px solid var(--line);border-radius:10px;background:var(--card);transition:border-color .2s}
+  .pager a:hover{border-color:var(--blue)}
+  .pager small{font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .pager div{font-weight:600;margin-top:4px}
+  .pager a:last-child{text-align:right}
+
+  /* 右侧目录 */
+  .toc-wrap{position:sticky;top:96px;align-self:start;max-height:calc(100vh - 120px);overflow:auto}
+  .toc-title{font-family:var(--mono);font-size:13px;color:var(--muted);margin-bottom:12px;display:flex;justify-content:space-between}
+  .toc-title::before{content:"// 目录";color:var(--muted)}
+  .toc-title span{color:var(--green)}
+  .toc{list-style:none;border-left:1px solid var(--line)}
+  .toc li a{display:block;font-size:13.5px;line-height:1.5;padding:6px 0 6px 14px;margin-left:-1px;color:var(--muted);
+    border-left:2px solid transparent;transition:all .15s}
+  .toc li.h3 a{padding-left:28px;font-size:13px}
+  .toc li a:hover{color:var(--text)}
+  .toc li a.active{color:var(--blue);border-left-color:var(--blue);background:linear-gradient(90deg,color-mix(in srgb,var(--blue) 10%,transparent),transparent)}
+  .side-card{margin-top:24px;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:13px}
+  .side-card h5{font-family:var(--mono);font-size:12px;color:var(--muted);font-weight:500;margin-bottom:8px}
+  .side-card a{display:block;padding:5px 0;color:var(--text)} .side-card a:hover{color:var(--blue)}
+
+  #top{position:fixed;right:24px;bottom:24px;width:42px;height:42px;border-radius:10px;border:1px solid var(--line);
+    background:var(--card);color:var(--text);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .3s;font-size:16px}
+  #top.show{opacity:1;pointer-events:auto}
+
+  @media(max-width:1150px){.layout{grid-template-columns:minmax(0,760px) 240px;gap:36px}.actions{display:none}}
+  @media(max-width:880px){.layout{grid-template-columns:minmax(0,1fr)}.toc-wrap{display:none}.menu a{display:none}
+    article h2 .anchor,article h3 .anchor{display:none}.pager{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="logo" href="index.html"><span class="g">~/</span>tom<span class="c"></span></a>
+      <div class="menu">
+        <a class="active" href="index.html">posts</a><a href="series.html">series</a><a href="projects.html">projects</a><a href="til.html">til</a><a href="about.html">about</a>
+        <button class="icon-btn ai-entry" title="问问这个博客">✦ AI</button>
+        <button class="icon-btn" id="toggle">☀ light</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="layout">
+    <!-- 左侧操作 -->
+    <div class="actions">
+      <div class="act">
+        <button id="like" title="点赞"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></button>
+        <small id="likeN">128</small>
+      </div>
+      <div class="act">
+        <button title="收藏"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></button>
+        <small>42</small>
+      </div>
+      <div class="act">
+        <button title="评论"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>
+        <small>16</small>
+      </div>
+      <div class="act">
+        <button id="share" title="复制链接"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button>
+      </div>
+    </div>
+
+    <!-- 正文 -->
+    <main>
+      <div class="crumb"><a href="index.html">~/posts</a> <span>/</span> express5 <span>/</span> build-blog-api.md</div>
+      <h1 class="title">Express 5 入手：从零搭建一个博客后端</h1>
+      <div class="post-meta">
+        <div class="avatar">T</div><b>tom</b>
+        <span>📅 2026-12-04</span><span>⏱ 8 min read</span><span>👁 4,628</span><span>✎ 更新于 12-06</span>
+      </div>
+      <div class="chips"><span class="chip node">Node.js</span><span class="chip express">Express</span><span class="chip jwt">JWT</span></div>
+
+      <div class="series-box">
+        <span>📚 系列 <b>Express 5 实战</b> · 第 1 / 4 篇</span>
+        <div class="series-dots"><i class="done"></i><i></i><i></i><i></i></div>
+      </div>
+
+      <div class="author-bar">
+        <b>✦ AUTHOR · 你的文章</b>
+        <span>这篇文章由你发布，可编辑或删除</span>
+        <span class="sp"></span>
+        <button class="btn btn-line" style="height:28px;padding:0 12px;font-size:11px" onclick="toast('demo · 打开编辑器')">✎ 编辑</button>
+        <button class="btn" id="delBtn" style="height:28px;padding:0 12px;font-size:11px;color:var(--pink);border-color:var(--pink)">删除</button>
+      </div>
+
+      <article id="article">
+        <h2 id="intro">为什么要自己搭一个博客后端</h2>
+        <p>学后端最快的方式不是刷教程，而是<strong>真的把一个能用的服务跑起来</strong>。博客后端刚好：有用户系统、有 CRUD、有鉴权，规模又小到一个人能 hold 住。</p>
+        <p>这篇文章记录我用 Express 5 + node:sqlite + JWT 从零搭建博客后端的完整过程，以及踩过的坑。完整代码在 <a class="link" href="#">github.com/tom/blog-api</a>。</p>
+        <div class="callout tip"><div class="h">💡 TIP</div>本项目不需要另外安装数据库，数据保存在项目根目录的 <code>blog.db</code> 文件里，首次启动时会自动建表。Node.js ≥ 22.13 即可（需要内置的 <code>node:sqlite</code> 模块）。</div>
+
+        <h2 id="arch">整体架构与数据流</h2>
+        <p>一次请求经过四层：路由接收参数 → 中间件校验鉴权 → 数据库读写 → 统一格式返回。刻意保持扁平，不做过度分层：</p>
+        <div class="diagram">
+          <span class="node f">routes</span>
+          <span class="arrow">鉴权 / 参数<b>→</b></span>
+          <span class="node c">middleware</span>
+          <span class="arrow">SQL<b>→</b></span>
+          <span class="node l">node:sqlite</span>
+          <span class="arrow">JSON<b>→</b>响应</span>
+        </div>
+
+        <h3 id="struct">项目结构</h3>
+        <p>路由、中间件、数据库各司其职。对于个人博客这种规模，三四个文件就是最好的架构：</p>
+        <div class="code" data-lang="bash" data-file="tree"><pre><code class="language-bash">blog-api/
+├── src/
+│   ├── app.js            # 入口：服务 + 中间件 + 路由
+│   ├── db.js             # SQLite 连接与建表
+│   ├── middleware/
+│   │   └── auth.js       # JWT 校验
+│   └── routes/
+│       ├── auth.js       # 注册 / 登录
+│       └── posts.js      # 文章 CRUD
+├── test.http             # 接口测试
+└── package.json</code></pre></div>
+
+        <h3 id="schema">数据表设计</h3>
+        <p>只有两张表：<code>users</code> 和 <code>posts</code>。<code>author_id</code> 关联用户，删除文章时只允许作者本人操作：</p>
+        <div class="code" data-lang="sql" data-file="src/db.ts"><pre><code class="language-sql">CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  username TEXT NOT NULL UNIQUE,
+  password TEXT NOT NULL,            -- bcrypt 加密后
+  created_at TEXT DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE TABLE IF NOT EXISTS posts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  content TEXT NOT NULL,
+  author_id INTEGER NOT NULL,
+  created_at TEXT DEFAULT (datetime('now', 'localtime')),
+  updated_at TEXT DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_posts_author ON posts(author_id);</code></pre></div>
+
+        <h2 id="core">核心实现</h2>
+        <h3 id="db">node:sqlite 建表</h3>
+        <p>node:sqlite 的 API 和 better-sqlite3 很像，都是同步风格，不用 await。零依赖就能拥有一个嵌入式数据库：</p>
+        <div class="code" data-lang="ts" data-file="src/db.ts"><pre><code class="language-typescript">const { DatabaseSync } = require('node:sqlite');
+const db = new DatabaseSync('./blog.db');
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS posts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    content TEXT NOT NULL,
+    author_id INTEGER NOT NULL,
+    created_at TEXT DEFAULT (datetime('now', 'localtime'))
+  )
+`);</code></pre></div>
+
+        <h3 id="auth">JWT 鉴权中间件</h3>
+        <p>登录成功后签发 7 天有效期的 Token，放在请求头 <code>Authorization: Bearer &lt;token&gt;</code> 里。校验失败返回 401：</p>
+        <div class="code" data-lang="ts" data-file="src/middleware/auth.ts"><pre><code class="language-typescript">function auth(req, res, next) {
+  const token = req.headers.authorization?.replace('Bearer ', '');
+  if (!token) return res.status(401).json({ message: '未登录' });
+  try {
+    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    next();
+  } catch {
+    res.status(401).json({ message: 'token 无效或已过期' });
+  }
+}</code></pre></div>
+        <div class="callout warn"><div class="h">⚠ WARNING</div>默认的 <code>JWT_SECRET</code> 上线前必须换成随机长字符串，否则等于没加密。最好在启动时检查环境变量，没有配置就直接拒绝启动。</div>
+
+        <h2 id="pitfalls">踩过的坑</h2>
+        <h3 id="pit1">坑 1：Windows 路径写进 SQLite</h3>
+        <div class="callout bug"><div class="h">🐞 BUG</div>直接把 <code>'B:\project\blog.db'</code> 传给 <code>DatabaseSync</code> 时，反斜杠会被当转义符，路径直接坏掉。用 <code>path.join(__dirname, '../blog.db')</code> 生成跨平台路径。</div>
+
+        <h3 id="pit2">坑 2 ~ 3：索引与错误处理</h3>
+        <ul>
+          <li><strong>列表查询变慢</strong>：文章多了以后按 <code>author_id</code> 查询明显变卡，加上索引立刻恢复。建表时顺手把索引建好。</li>
+          <li><strong>异步错误直接崩服务</strong>：Express 5 的一大改进是异步路由抛出的 Promise rejection 会<strong>自动进入错误中间件</strong>，再也不用手动包 try/catch。</li>
+        </ul>
+
+        <h2 id="test">接口自测</h2>
+        <p>用 VS Code 的 REST Client 插件把接口都跑一遍，token 会自动带进后续请求：</p>
+        <div class="code" data-lang="bash" data-file="test.http"><pre><code class="language-bash">### 注册
+POST http://localhost:3000/api/auth/register
+Content-Type: application/json
+
+{ "username": "tom", "password": "123456" }
+
+### 登录（自动保存 token）
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{ "username": "tom", "password": "123456" }</code></pre></div>
+        <p>主要接口的预期状态码一览：</p>
+        <div class="table-wrap"><table>
+          <tr><th>接口</th><th>方法</th><th>成功</th><th>失败</th></tr>
+          <tr><td><code>/auth/register</code></td><td>POST</td><td><code>201</code></td><td><code>409</code> 用户名已存在</td></tr>
+          <tr><td><code>/auth/login</code></td><td>POST</td><td><code>200</code></td><td><code>401</code> 密码错误</td></tr>
+          <tr><td><code>/posts/:id</code></td><td>PUT</td><td><code>200</code></td><td><code>403</code> 非作者本人</td></tr>
+          <tr><td><code>/posts/:id</code></td><td>DELETE</td><td><code>200</code></td><td><code>404</code> 文章不存在</td></tr>
+        </table></div>
+
+        <h2 id="summary">总结</h2>
+        <blockquote>"框架的升级，本质上是把过去的经验固化成默认行为。"</blockquote>
+        <p>Express 5 的每个变化几乎都能对应到 4.x 社区的长期痛点。下一步打算加上文章状态（草稿 / 发布）、分类标签和全文搜索，欢迎追更。</p>
+      </article>
+
+      <div class="end">
+        <div class="license">📄 <b>版权声明</b>：本文采用 CC BY-NC-SA 4.0 协议，转载请注明出处。</div>
+        <div class="pager">
+          <a href="#"><small>← 上一篇</small><div>bcrypt 加密密码的正确姿势</div></a>
+          <a href="#"><small>下一篇 →</small><div>node:sqlite 初体验：不用装数据库也能做持久化</div></a>
+        </div>
+      </div>
+
+      <div class="ai-ask">
+        <div class="k">✦ 读完可以问 · ask this blog</div>
+        <p>没看明白？问问这个博客 —— 回答基于站内文章生成，并附上引用出处。</p>
+        <div class="ai-ask-btns">
+          <button onclick="openAI('这篇文章的核心代码做了什么？')">这篇文章的核心代码做了什么？</button>
+          <button onclick="openAI('流式输出为什么不用 EventSource？')">流式输出为什么不用 EventSource？</button>
+          <button onclick="openAI('博客后端为什么选 node:sqlite？')">博客后端为什么选 node:sqlite？</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- 右侧目录 -->
+    <aside class="toc-wrap">
+      <div class="toc-title"><span id="pct">0%</span></div>
+      <ul class="toc" id="toc"></ul>
+      <div class="side-card">
+        <h5>// 相关文章</h5>
+        <a href="#">node:sqlite 初体验</a>
+        <a href="#">JWT 鉴权实践：Token 该存在哪里？</a>
+        <a href="#">写给初学者的中间件</a>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<button id="top" title="回到顶部">↑</button>
+<footer><div class="wrap"><span>© 2026 tom's notes · MIT License</span><span>Built with Express 5 + SQLite</span></div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+  // 代码块：标题栏、行号、复制按钮、高亮
+  document.querySelectorAll('.code').forEach(box => {
+    const code = box.querySelector('code');
+    const raw = code.textContent;
+    const head = document.createElement('div');
+    head.className = 'code-head';
+    head.innerHTML = `<div class="dots"><i style="background:#ff5f56"></i><i style="background:#ffbd2e"></i><i style="background:#27c93f"></i>
+      <span style="margin-left:8px">${box.dataset.file || ''}</span></div>
+      <div><span class="lang">${box.dataset.lang}</span><button class="copy">copy</button></div>`;
+    box.prepend(head);
+    const lines = raw.split('\n').length;
+    const ln = document.createElement('div'); ln.className = 'ln';
+    ln.innerHTML = Array.from({ length: lines }, (_, i) => `<span>${i + 1}</span>`).join('');
+    box.querySelector('pre').prepend(ln);
+    head.querySelector('.copy').onclick = e => {
+      const b = e.target;
+      const done = () => { b.textContent = '✓ copied'; b.classList.add('ok'); setTimeout(() => { b.textContent = 'copy'; b.classList.remove('ok') }, 1500) };
+      if (navigator.clipboard) { navigator.clipboard.writeText(raw).then(done, done) } else done();
+    };
+  });
+  if (window.hljs) { hljs.highlightAll() } else { document.querySelectorAll('pre code').forEach(c => c.classList.add('hljs')) }
+
+  // 生成目录 + 标题锚点
+  const toc = document.getElementById('toc');
+  const heads = [...document.querySelectorAll('#article h2,#article h3')];
+  heads.forEach(h => {
+    h.insertAdjacentHTML('afterbegin', `<a class="anchor" href="#${h.id}">#</a>`);
+    const li = document.createElement('li'); li.className = h.tagName.toLowerCase();
+    li.innerHTML = `<a href="#${h.id}">${h.textContent.replace(/^#/, '')}</a>`;
+    toc.appendChild(li);
+  });
+  const links = [...toc.querySelectorAll('a')];
+
+  // 滚动：进度条、目录高亮、回到顶部
+  const bar = document.getElementById('progress'), pct = document.getElementById('pct'), topBtn = document.getElementById('top');
+  function onScroll() {
+    const h = document.documentElement, max = h.scrollHeight - h.clientHeight;
+    const p = Math.min(100, Math.round(h.scrollTop / max * 100));
+    bar.style.width = p + '%'; pct.textContent = p + '%';
+    topBtn.classList.toggle('show', h.scrollTop > 600);
+    let cur = 0; heads.forEach((el, i) => { if (el.getBoundingClientRect().top < innerHeight * 0.3) cur = i });
+    links.forEach((a, i) => a.classList.toggle('active', i === cur));
+  }
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  topBtn.onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
+
+  // 点赞 / 分享
+  const like = document.getElementById('like'), likeN = document.getElementById('likeN');
+  like.onclick = () => { const on = like.classList.toggle('on'); likeN.textContent = +likeN.textContent + (on ? 1 : -1) };
+  document.getElementById('share').onclick = e => { navigator.clipboard && navigator.clipboard.writeText(location.href); e.currentTarget.textContent = '✓'; };
+
+  // 主题切换（同步代码高亮主题）
+  const t = document.getElementById('toggle');
+  t.onclick = () => {
+    const l = document.documentElement.dataset.theme === 'light';
+    document.documentElement.dataset.theme = l ? '' : 'light';
+    t.textContent = l ? '☀ light' : '☾ dark';
+    document.getElementById('hl-dark').disabled = !l;
+    document.getElementById('hl-light').disabled = l;
+  };
+</script>
+
+<script src="ai-overlay.js"></script>
+
+<div class="confirm-mask" id="delMask">
+  <div class="confirm-box">
+    <h3>⚠ 删除文章</h3>
+    <p>确定删除《Express 5 入手：从零搭建一个博客后端》吗？删除后不可恢复，关联的引用也会失效。</p>
+    <div class="acts">
+      <button class="btn btn-line" id="delCancel">取消</button>
+      <button class="btn btn-danger" id="delOk">确认删除</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+  // toast
+  const toastEl = document.getElementById('toast');
+  window.toast = t => {
+    toastEl.textContent = t;
+    toastEl.classList.add('on');
+    clearTimeout(toastEl._t);
+    toastEl._t = setTimeout(() => toastEl.classList.remove('on'), 1800);
+  };
+  // 删除确认
+  const delMask = document.getElementById('delMask');
+  document.getElementById('delBtn').onclick = () => delMask.classList.add('on');
+  document.getElementById('delCancel').onclick = () => delMask.classList.remove('on');
+  delMask.onclick = e => { if (e.target === delMask) delMask.classList.remove('on'); };
+  document.getElementById('delOk').onclick = () => {
+    delMask.classList.remove('on');
+    toast('✓ 已删除（demo，未连后端）');
+  };
+</script>
+</body>
+</html>

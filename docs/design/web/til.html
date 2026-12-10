@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>~/tom · TIL</title>
+<link rel="stylesheet" href="web.css">
+<style>
+  .page-head {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    gap: 12px; flex-wrap: wrap; padding: 48px 0 18px;
+  }
+  .page-head h1 { font-family: var(--mono); font-size: 15px; font-weight: 500; color: var(--muted); }
+  .page-head h1 b { color: var(--text); font-weight: 700; }
+  .page-head .sub { font-size: 13.5px; color: var(--muted); margin-top: 6px; max-width: 520px; line-height: 1.8; }
+  .layout-seg {
+    display: flex; border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden;
+  }
+  .layout-seg button {
+    border: none; background: var(--card); color: var(--muted);
+    padding: 6px 12px; font-family: var(--font-mono, var(--mono)); font-size: 11.5px;
+  }
+  .layout-seg button + button { border-left: 1px solid var(--line); }
+  .layout-seg button.on { background: var(--blue); color: #fff; }
+
+  .til-layout {
+    display: grid; grid-template-columns: 1fr 290px; gap: 36px; padding-bottom: 80px;
+  }
+
+  /* 三种排版 */
+  .feed.timeline { border-left: 2px solid var(--line); margin-left: 70px; padding-left: 22px; }
+  .feed.timeline .til-card { margin-bottom: 16px; }
+  .feed.timeline .til-card::before {
+    content: attr(data-date); position: absolute; left: -102px; top: 18px; width: 66px;
+    text-align: right; font-family: var(--mono); font-size: 11px; color: var(--muted);
+  }
+  .feed.timeline .til-card::after {
+    content: ""; position: absolute; left: -30px; top: 21px;
+    width: 11px; height: 11px; border-radius: 50%;
+    background: var(--bg); border: 2px solid var(--green);
+  }
+  .feed.compact {
+    border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; background: var(--card);
+  }
+  .feed.compact .til-card {
+    border: none; border-radius: 0; border-bottom: 1px solid var(--line);
+    margin: 0; padding: 12px 18px; display: grid;
+    grid-template-columns: 58px 1fr auto; gap: 14px; align-items: center;
+  }
+  .feed.compact .til-card:last-child { border-bottom: none; }
+  .feed.compact .til-card .body,
+  .feed.compact .til-card .src,
+  .feed.compact .til-card .foot { display: none; }
+  .feed.compact .til-card h3 { margin: 0; font-size: 14px; }
+  .feed.compact .til-card .meta { display: contents; }
+  .feed.compact .til-card .meta .tags { order: 0; }
+
+  .aside-box .streak-num {
+    font-family: var(--mono); font-size: 26px; font-weight: 700; color: var(--orange);
+  }
+  .heat { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; margin-top: 10px; }
+  .heat i { aspect-ratio: 1; border-radius: 2px; background: var(--card2); }
+  .heat i.l1 { background: #0e4429; }
+  .heat i.l2 { background: #006d32; }
+  .heat i.l3 { background: #26a641; }
+  .heat i.l4 { background: #39d353; }
+  [data-theme="light"] .heat i.l1 { background: #9be9a8; }
+  [data-theme="light"] .heat i.l2 { background: #40c463; }
+  [data-theme="light"] .heat i.l3 { background: #30a14e; }
+  [data-theme="light"] .heat i.l4 { background: #216e39; }
+
+  .write-cta {
+    display: flex; align-items: center; justify-content: space-between;
+    border: 1px dashed var(--line); border-radius: var(--radius-lg);
+    padding: 16px 20px; margin-bottom: 18px;
+  }
+  .write-cta .txt { font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+  .write-cta .txt b { color: var(--text); }
+
+  @media (max-width: 920px) { .til-layout { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="logo" href="index.html"><span class="g">~/</span>tom<span class="c"></span></a>
+      <div class="menu">
+        <a href="index.html">posts</a><a href="series.html">series</a><a href="projects.html">projects</a><a class="active" href="til.html">til</a><a href="about.html">about</a>
+        <div class="search"><input id="navSearch" placeholder="搜索文章…"><kbd>Ctrl K</kbd></div>
+        <button class="icon-btn ai-entry" title="问问这个博客">✦ AI</button>
+        <button class="icon-btn" id="toggle">☀ light</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="page-head">
+    <div>
+      <h1>$ ls ./til <b>· 23 条</b></h1>
+      <p class="sub">Today I Learned —— 一两句话 + 一段代码的小笔记。学到什么记什么，写长了就该写成文章。</p>
+    </div>
+    <div class="layout-seg" id="layoutSeg">
+      <button class="on" data-l="">▦ 瀑布流</button>
+      <button data-l="timeline">┃ 时间线</button>
+      <button data-l="compact">☰ 紧凑</button>
+    </div>
+  </div>
+
+  <div class="filters">
+    <button class="on">all</button><button>css</button><button>js</button><button>react</button><button>llm</button><button>ai</button><button>devtools</button>
+    <span class="count">23 NOTES · 本月 9 条</span>
+  </div>
+
+  <div class="til-layout">
+    <div>
+      <div class="write-cta">
+        <span class="txt"><b>⚡ 今天学到了什么？</b> 记一条 TIL，写完自动同步小程序</span>
+        <a class="btn primary" href="write.html" style="padding:8px 16px;height:auto;font-size:12.5px">$ write til</a>
+      </div>
+
+      <div class="feed" id="feed">
+
+        <div class="til-card" data-date="12-08">
+          <div class="meta">
+            <span class="tags"><b>#CSS</b></span>
+            <span>📌 12-08</span>
+          </div>
+          <h3>text-wrap: balance 让标题换行更好看</h3>
+          <div class="body">
+            <p>多行标题不再出现最后一行只剩一个字的情况，Chrome 114+ / Safari 17.5+ 都支持。</p>
+            <pre>h1, h2 { text-wrap: balance; }</pre>
+          </div>
+          <div class="foot"><span>♡ 42</span><span>💬 6</span><span>↗ 分享</span></div>
+        </div>
+
+        <div class="til-card" data-date="12-06">
+          <div class="meta">
+            <span class="tags"><b>#JS</b></span>
+            <span>12-06</span>
+          </div>
+          <h3>Promise.withResolvers()</h3>
+          <div class="body">
+            <p>不用再在外面声明 <code>resolve</code> 变量了，ES2024 已全面可用。</p>
+            <pre>const { promise, resolve } = Promise.withResolvers();</pre>
+          </div>
+          <div class="src">🔗 来源：<a href="#">MDN</a></div>
+          <div class="foot"><span>♡ 31</span><span>💬 4</span><span>↗ 分享</span></div>
+        </div>
+
+        <div class="til-card" data-date="12-04">
+          <div class="meta">
+            <span class="tags"><b>#LLM</b></span>
+            <span>12-04</span>
+          </div>
+          <h3>让模型稳定输出 JSON 的小技巧</h3>
+          <div class="body">
+            <p>开启 <strong>Structured Outputs</strong> 并传 JSON Schema，比在 Prompt 里写「请输出 JSON」可靠得多，解析失败率从约 3% 降到 0。</p>
+          </div>
+          <div class="foot"><span>♡ 56</span><span>💬 8</span><span>↗ 分享</span></div>
+        </div>
+
+        <div class="til-card" data-date="12-02">
+          <div class="meta">
+            <span class="tags"><b>#React</b></span>
+            <span>12-02</span>
+          </div>
+          <h3>useDeferredValue 做搜索防抖</h3>
+          <div class="body">
+            <p>比 setTimeout 防抖更自然：输入不卡，列表延后渲染。</p>
+            <pre>const dq = useDeferredValue(query);
+const list = useMemo(() => filter(dq), [dq]);</pre>
+          </div>
+          <div class="foot"><span>♡ 27</span><span>💬 3</span><span>↗ 分享</span></div>
+        </div>
+
+        <div class="til-card" data-date="11-30">
+          <div class="meta">
+            <span class="tags"><b>#DevTools</b></span>
+            <span>11-30</span>
+          </div>
+          <h3>Chrome 可以直接覆盖接口响应</h3>
+          <div class="body">
+            <p>Network 面板右键 → <strong>Override content</strong>，不用改后端就能 mock 数据，刷新后依然生效。</p>
+          </div>
+          <div class="foot"><span>♡ 64</span><span>💬 9</span><span>↗ 分享</span></div>
+        </div>
+
+        <div class="til-card" data-date="11-28">
+          <div class="meta">
+            <span class="tags"><b>#CSS</b><b>#JS</b></span>
+            <span>11-28</span>
+          </div>
+          <h3>View Transitions 做页面切换动画</h3>
+          <div class="body">
+            <p>一行代码实现 SPA 页面切换的淡入淡出。</p>
+            <pre>document.startViewTransition(() => render());</pre>
+          </div>
+          <div class="foot"><span>♡ 38</span><span>💬 5</span><span>↗ 分享</span></div>
+        </div>
+
+        <div class="til-card" data-date="11-25">
+          <div class="meta">
+            <span class="tags"><b>#AI</b></span>
+            <span>11-25</span>
+          </div>
+          <h3>Token 计数别用字符数估算</h3>
+          <div class="body">
+            <p>中文 1 个字大约 1～2 个 token，用 <code>tiktoken</code> 的 WASM 版在前端精确计算，避免超出上下文窗口。</p>
+          </div>
+          <div class="foot"><span>♡ 22</span><span>💬 2</span><span>↗ 分享</span></div>
+        </div>
+
+        <div class="til-card" data-date="11-20">
+          <div class="meta">
+            <span class="tags"><b>#小程序</b><b>#LLM</b></span>
+            <span>11-20</span>
+          </div>
+          <h3>小程序里也能流式输出</h3>
+          <div class="body">
+            <p><code>wx.request</code> 开启 <code>enableChunked</code>，监听 <code>onChunkReceived</code> 即可，需基础库 2.20.2+。</p>
+          </div>
+          <div class="foot"><span>♡ 19</span><span>💬 1</span><span>↗ 分享</span></div>
+        </div>
+
+      </div>
+    </div>
+
+    <aside>
+      <div class="box">
+        <div class="kicker left">— STREAK · 连续记录 —</div>
+        <div><span class="streak-num">🔥 15</span> <span class="mono" style="font-size:12px;color:var(--muted)">天</span></div>
+        <div class="heat" id="heat"></div>
+        <p class="mono" style="font-size:11px;color:var(--muted);margin-top:8px">本月 9 条 · 平均 2 分钟/条</p>
+      </div>
+      <div class="box">
+        <div class="kicker left">— TAGS · 标签 —</div>
+        <div class="tag-cloud">
+          <a href="#">CSS</a><a href="#">JS</a><a href="#">React</a><a href="#">LLM</a>
+          <a href="#">AI</a><a href="#">DevTools</a><a href="#">小程序</a><a href="#">性能</a>
+        </div>
+      </div>
+      <div class="box">
+        <div class="kicker left">— LATEST POSTS · 长文 —</div>
+        <ul class="series">
+          <li><a href="post.html">Express 5 入手：从零搭建博客后端</a></li>
+          <li><a href="#">从零实现流式 AI 对话组件</a></li>
+          <li><a href="#">Function Calling 前端 Agent</a></li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<footer><div class="wrap"><span>© 2026 tom's notes · MIT License</span><span>Built with Express 5 + SQLite</span></div></footer>
+
+<script>
+  // 热力图
+  const heat = document.getElementById('heat');
+  for (let k = 0; k < 12 * 5; k++) {
+    const r = Math.random();
+    const c = r > .8 ? 'l4' : r > .6 ? 'l3' : r > .4 ? 'l2' : r > .25 ? 'l1' : '';
+    heat.insertAdjacentHTML('beforeend', `<i class="${c}"></i>`);
+  }
+
+  // 排版切换
+  document.querySelectorAll('#layoutSeg button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#layoutSeg button').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    document.getElementById('feed').className = 'feed ' + b.dataset.l;
+  });
+
+  // 筛选
+  document.querySelectorAll('.filters button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('.filters button').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+  });
+
+  // 主题
+  const t = document.getElementById('toggle');
+  t.onclick = () => {
+    const l = document.documentElement.dataset.theme === 'light';
+    document.documentElement.dataset.theme = l ? '' : 'light';
+    t.textContent = l ? '☀ light' : '☾ dark';
+  };
+</script>
+
+<script>
+  // TIL 点赞
+  document.querySelectorAll('.til-card .foot span:first-child').forEach(s => s.onclick = () => {
+    const m = s.textContent.match(/(\d+)/);
+    if (!m) return;
+    const on = s.classList.toggle('liked');
+    const n = +m[1] + (on ? 1 : -1);
+    s.textContent = (on ? '♥ ' : '♡ ') + n;
+    s.style.color = on ? 'var(--pink)' : '';
+  });
+</script>
+
+<script src="ai-overlay.js"></script>
+</body>
+</html>

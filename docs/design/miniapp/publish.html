@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小程序 · 写文章</title>
+<link rel="stylesheet" href="miniapp.css">
+</head>
+<body>
+
+<div class="mock-label">MINI APP · WRITE</div>
+
+<div class="phone">
+  <div class="phone-screen">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="notch"></div>
+      <div class="status-icons">
+        <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4.5" y="5" width="3" height="6" rx="0.5"/><rect x="9" y="2.5" width="3" height="8.5" rx="0.5"/><rect x="13" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 3.5c1.8 0 3.4.7 4.6 1.9l1-1A8 8 0 0 0 7.5 1.5 8 8 0 0 0 1.9 4.4l1 1A6.5 6.5 0 0 1 7.5 3.5Z"/><path d="M7.5 6.5c1 0 2 .4 2.7 1.1l1-1A5 5 0 0 0 7.5 5a5 5 0 0 0-3.7 1.6l1 1c.7-.7 1.7-1.1 2.7-1.1Z"/><circle cx="7.5" cy="9.5" r="1.5"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="0.5" width="21" height="11" rx="2.5" stroke="currentColor" opacity="0.4"/><rect x="2" y="2" width="18" height="8" rx="1.5" fill="currentColor"/><path d="M23 4v4a2 2 0 0 0 0-4Z" fill="currentColor" opacity="0.4"/></svg>
+      </div>
+    </div>
+
+    <div class="nav-bar">
+      <div class="title" style="font-size:14px">new post</div>
+      <div class="back">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </div>
+      <div class="action">draft</div>
+    </div>
+
+    <div class="content">
+      <div class="chips-row" style="padding:14px 16px 4px">
+        <div class="chip">📝 长文</div>
+        <div class="chip on">⚡ TIL 短笔记</div>
+        <div class="chip" style="border-style:dashed">建议 280 字内</div>
+      </div>
+      <div class="mp-form">
+        <div class="field">
+          <label>title · 一句话标题</label>
+          <div class="fake-input">text-wrap: balance 让标题换行更好看</div>
+        </div>
+
+        <div class="field">
+          <label>content · markdown</label>
+          <textarea spellcheck="false">多行标题不再出现最后一行只剩一个字的情况，Chrome 114+ / Safari 17.5+ 都支持。
+
+```css
+h1, h2 { text-wrap: balance; }
+```</textarea>
+        </div>
+
+        <div class="field">
+          <label>cover · 封面图（选填）</label>
+          <div class="cover-uploader">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect width="18" height="18" x="3" y="3" rx="0"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>
+            upload
+          </div>
+        </div>
+
+        <div class="field" style="display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <label style="margin-bottom:2px">category · 分类</label>
+            <div class="fake-input" style="font-size:14px">express</div>
+          </div>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+        </div>
+
+        <div class="field">
+          <label>tags · 标签</label>
+          <div class="chips-row" style="padding:0">
+            <span class="chip express on">Express</span>
+            <span class="chip on">Backend</span>
+            <span class="chip">+ add</span>
+          </div>
+        </div>
+
+        <div class="field" style="display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <label style="margin-bottom:2px">status · 发布状态</label>
+            <div style="font-size:14px;color:var(--text)">立即发布</div>
+          </div>
+          <div class="sw"><div class="toggle"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <button class="publish-cta">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9z"/></svg>
+      $ publish til
+    </button>
+    <div class="home-indicator"></div>
+  </div>
+</div>
+
+
+<script>
+  // TabBar 跳转
+  document.querySelectorAll('.tab-bar .tab').forEach((t, i) => {
+    t.style.cursor = 'pointer';
+    t.onclick = () => location.href = ['home.html', 'publish.html', 'profile.html'][i];
+  });
+  // 返回
+  document.querySelectorAll('.nav-bar .back').forEach(b => {
+    b.style.cursor = 'pointer';
+    b.onclick = () => location.href = 'home.html';
+  });
+</script>
+
+<script>
+  // 长文 / TIL 模式
+  const modes = document.querySelectorAll('.chips-row .chip');
+  modes.forEach(m => m.onclick = () => {
+    if (m.textContent.includes('280')) return;
+    modes.forEach(x => x.classList.remove('on'));
+    m.classList.add('on');
+  });
+  // 发布状态开关
+  const sw = document.querySelector('.field .toggle');
+  if (sw) sw.parentElement.onclick = () => sw.style.opacity = sw.style.opacity === '0.45' ? '1' : '0.45';
+</script>
+</body>
+</html>

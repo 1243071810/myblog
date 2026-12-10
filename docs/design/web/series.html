@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>~/tom · series</title>
+<link rel="stylesheet" href="web.css">
+<style>
+  .page-head { padding: 48px 0 8px; }
+  .page-head h1 { font-family: var(--mono); font-size: 15px; font-weight: 500; color: var(--muted); }
+  .page-head h1 b { color: var(--text); font-weight: 700; }
+  .page-head .sub { font-size: 14px; color: var(--muted); margin-top: 8px; }
+
+  .series-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg);
+    margin: 18px 0; overflow: hidden; transition: border-color .2s;
+  }
+  .series-card:hover { border-color: color-mix(in srgb, var(--blue) 50%, var(--line)); }
+  .sc-head {
+    display: flex; gap: 18px; align-items: flex-start;
+    padding: 22px 24px 18px; border-bottom: 1px solid var(--line);
+  }
+  .sc-no {
+    font-family: var(--mono); font-size: 30px; font-weight: 700;
+    color: transparent; -webkit-text-stroke: 1px var(--muted); line-height: 1; flex-shrink: 0;
+  }
+  .sc-head h2 { font-size: 21px; font-weight: 700; margin-bottom: 6px; }
+  .sc-head p { font-size: 13.5px; color: var(--muted); line-height: 1.8; max-width: 640px; }
+  .sc-meta {
+    display: flex; align-items: center; gap: 12px; margin-left: auto; flex-shrink: 0;
+    font-family: var(--mono); font-size: 11px; color: var(--muted); text-transform: uppercase;
+  }
+  .sc-progress { display: flex; gap: 4px; margin-top: 8px; }
+  .sc-progress i { width: 22px; height: 5px; border-radius: 3px; background: var(--card2); }
+  .sc-progress i.done { background: var(--purple); }
+  .badge-done {
+    color: var(--green); border: 1px solid color-mix(in srgb, var(--green) 40%, transparent);
+    border-radius: 99px; padding: 1px 10px;
+  }
+  .badge-live {
+    color: var(--blue); border: 1px solid color-mix(in srgb, var(--blue) 40%, transparent);
+    border-radius: 99px; padding: 1px 10px;
+  }
+  .sc-list a {
+    display: flex; align-items: center; gap: 14px;
+    padding: 11px 24px 11px 64px; border-bottom: 1px solid var(--rule-soft);
+    font-size: 14px; transition: background .15s;
+  }
+  .sc-list a:last-child { border-bottom: none; }
+  .sc-list a:hover { background: var(--card2); color: var(--blue); }
+  .sc-list .d { font-family: var(--mono); font-size: 11px; color: var(--muted); width: 68px; flex-shrink: 0; }
+  .sc-list .t { flex: 1; }
+  .sc-list .m { font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+  .sc-foot {
+    padding: 12px 24px 12px 64px;
+    font-family: var(--mono); font-size: 11px;
+  }
+  .sc-foot a { color: var(--blue); border-bottom: 1px dashed var(--blue); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="logo" href="index.html"><span class="g">~/</span>tom<span class="c"></span></a>
+      <div class="menu">
+        <a href="index.html">posts</a><a class="active" href="series.html">series</a><a href="projects.html">projects</a><a href="til.html">til</a><a href="about.html">about</a>
+        <div class="search"><input id="navSearch" placeholder="搜索文章…"><kbd>Ctrl K</kbd></div>
+        <button class="icon-btn ai-entry" title="问问这个博客">✦ AI</button>
+        <button class="icon-btn" id="toggle">☀ light</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="page-head">
+    <h1>$ ls ./series <b>· 3 个系列</b></h1>
+    <p class="sub">成套更新，按顺序读体验最佳。写完一篇点亮一格。</p>
+  </div>
+
+  <div class="series-card">
+    <div class="sc-head">
+      <div class="sc-no">01</div>
+      <div style="flex:1">
+        <h2>AI 应用前端工程</h2>
+        <p>从流式对话 UI 到 Function Calling Agent，把大模型接进真实前端产品要解决的工程问题。</p>
+        <div class="sc-progress"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="sc-meta">
+        <span class="badge-live">连载中</span>
+        <span>4 / 8 篇</span>
+        <span>更新于 12-04</span>
+      </div>
+    </div>
+    <div class="sc-list">
+      <a href="post.html"><span class="d">12-04</span><span class="t">从零实现流式 AI 对话组件：SSE、Markdown 增量渲染与打字机效果</span><span class="m">16 min</span></a>
+      <a href="#"><span class="d">11-18</span><span class="t">用 Function Calling 让 AI 操作你的页面：前端 Agent 设计模式</span><span class="m">12 min</span></a>
+      <a href="#"><span class="d">11-06</span><span class="t">Prompt 也要工程化：前端如何管理提示词模板</span><span class="m">9 min</span></a>
+      <a href="#"><span class="d">10-28</span><span class="t">AI 应用的加载态、错误态与重试设计</span><span class="m">8 min</span></a>
+    </div>
+    <div class="sc-foot">下一篇预告：流式输出的 Token 计数与成本控制 · <a href="#">查看全部 8 篇 →</a></div>
+  </div>
+
+  <div class="series-card">
+    <div class="sc-head">
+      <div class="sc-no">02</div>
+      <div style="flex:1">
+        <h2>Express 5 实战</h2>
+        <p>用一个博客后端串起 Express 5 的全部新特性：路由、鉴权、数据库、部署，边做边学。</p>
+        <div class="sc-progress"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i></div>
+      </div>
+      <div class="sc-meta">
+        <span class="badge-done">已完结</span>
+        <span>4 / 4 篇</span>
+        <span>更新于 12-04</span>
+      </div>
+    </div>
+    <div class="sc-list">
+      <a href="post.html"><span class="d">12-04</span><span class="t">Express 5 入手：从零搭建一个博客后端</span><span class="m">8 min</span></a>
+      <a href="#"><span class="d">11-28</span><span class="t">node:sqlite 初体验：不用装数据库也能做持久化</span><span class="m">6 min</span></a>
+      <a href="#"><span class="d">11-15</span><span class="t">JWT 鉴权实践：Token 该存在哪里？</span><span class="m">7 min</span></a>
+      <a href="#"><span class="d">11-02</span><span class="t">写给初学者的中间件：Express 中间件到底是什么</span><span class="m">5 min</span></a>
+    </div>
+    <div class="sc-foot">系列完结 ✓ · <a href="#">从第一篇开始读 →</a></div>
+  </div>
+
+  <div class="series-card">
+    <div class="sc-head">
+      <div class="sc-no">03</div>
+      <div style="flex:1">
+        <h2>React 实战</h2>
+        <p>渲染性能、状态管理、Server Components —— 用真实项目里遇到的问题驱动学习。</p>
+        <div class="sc-progress"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i></div>
+      </div>
+      <div class="sc-meta">
+        <span class="badge-done">已完结</span>
+        <span>5 / 5 篇</span>
+        <span>更新于 11-06</span>
+      </div>
+    </div>
+    <div class="sc-list">
+      <a href="#"><span class="d">11-06</span><span class="t">React 19 Server Components 实战：首屏 LCP 从 3.2s 降到 0.9s</span><span class="m">10 min</span></a>
+      <a href="#"><span class="d">10-22</span><span class="t">useDeferredValue 做搜索防抖的正确姿势</span><span class="m">6 min</span></a>
+      <a href="#"><span class="d">10-10</span><span class="t">列表虚拟化：从 10000 行表格说起</span><span class="m">11 min</span></a>
+    </div>
+    <div class="sc-foot">系列完结 ✓ · <a href="#">从第一篇开始读 →</a></div>
+  </div>
+</div>
+
+<footer><div class="wrap"><span>© 2026 tom's notes · MIT License</span><span>Built with Express 5 + SQLite</span></div></footer>
+
+<script>
+  const t = document.getElementById('toggle');
+  t.onclick = () => {
+    const l = document.documentElement.dataset.theme === 'light';
+    document.documentElement.dataset.theme = l ? '' : 'light';
+    t.textContent = l ? '☀ light' : '☾ dark';
+  };
+</script>
+
+<script src="ai-overlay.js"></script>
+</body>
+</html>

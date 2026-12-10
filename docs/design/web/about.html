@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>~/tom · about</title>
+<link rel="stylesheet" href="web.css">
+<style>
+  .about-layout {
+    display: grid; grid-template-columns: 1fr 310px; gap: 40px;
+    padding: 48px 0 80px;
+  }
+  .about-main h1 {
+    font-family: var(--mono); font-size: 15px; font-weight: 500;
+    color: var(--muted); margin-bottom: 18px;
+  }
+  .about-main h1 b { color: var(--text); font-weight: 700; }
+  .about-main h2 {
+    font-size: 20px; font-weight: 700; margin: 36px 0 12px;
+    padding-bottom: 8px; border-bottom: 1px solid var(--line);
+  }
+  .about-main h2 .no { font-family: var(--mono); font-size: 12px; color: var(--green); margin-right: 8px; }
+  .about-main p {
+    font-size: 15px; line-height: 1.95; margin: 10px 0;
+    color: color-mix(in srgb, var(--text) 88%, var(--muted));
+  }
+  .about-main a.link { color: var(--blue); border-bottom: 1px dashed var(--blue); }
+
+  .now-list { list-style: none; margin: 8px 0; }
+  .now-list li {
+    display: flex; gap: 12px; padding: 9px 0;
+    border-bottom: 1px dashed var(--line); font-size: 14px;
+  }
+  .now-list li:last-child { border-bottom: none; }
+  .now-list .ic { font-family: var(--mono); color: var(--green); }
+
+  .tl { list-style: none; margin: 8px 0 4px; border-left: 2px solid var(--line); padding-left: 22px; }
+  .tl li { position: relative; padding: 8px 0 14px; font-size: 14px; line-height: 1.8; }
+  .tl li::before {
+    content: ""; position: absolute; left: -28px; top: 15px;
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--bg); border: 2px solid var(--green);
+  }
+  .tl .d {
+    font-family: var(--mono); font-size: 11px; color: var(--muted);
+    letter-spacing: .1em; display: block; margin-bottom: 2px;
+  }
+
+  .contact {
+    display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px;
+  }
+  .contact a {
+    font-family: var(--mono); font-size: 12px; padding: 8px 16px;
+    border: 1px solid var(--line); border-radius: var(--radius-md);
+    color: var(--text); display: inline-flex; gap: 8px;
+  }
+  .contact a:hover { border-color: var(--blue); color: var(--blue); }
+
+  .side-num {
+    font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--text);
+  }
+  .side-num small { font-size: 11px; color: var(--muted); font-weight: 400; margin-left: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="logo" href="index.html"><span class="g">~/</span>tom<span class="c"></span></a>
+      <div class="menu">
+        <a href="index.html">posts</a><a href="series.html">series</a><a href="projects.html">projects</a><a href="til.html">til</a><a class="active" href="about.html">about</a>
+        <div class="search"><input id="navSearch" placeholder="搜索文章…"><kbd>Ctrl K</kbd></div>
+        <button class="icon-btn ai-entry" title="问问这个博客">✦ AI</button>
+        <button class="icon-btn" id="toggle">☀ light</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="about-layout">
+    <main class="about-main">
+      <h1>$ cat about.md <b>· 关于我</b></h1>
+
+      <p>你好，我是 <strong>tom</strong>。一个在读学生 / 全栈学习者，前端、后端与 AI 应用都在写。</p>
+      <p>这个站点是我的公开学习笔记：<strong>只写自己真正跑通过的东西</strong>。写长文（posts）梳理体系，记短笔记（TIL）捕捉灵感，做项目（projects）验证想法。如果你也在学类似的东西，欢迎一起交流。</p>
+
+      <h2><span class="no">01 /</span>现在在学</h2>
+      <ul class="now-list">
+        <li><span class="ic">▸</span>把 blog-api 做成真正能上线的项目（限流、日志、部署）</li>
+        <li><span class="ic">▸</span>大模型应用的前端工程化：流式、Agent、成本控制</li>
+        <li><span class="ic">▸</span>React 19 Server Components 在真实项目里的取舍</li>
+        <li><span class="ic">▸</span>系统补计算机基础（网络、操作系统、数据库）</li>
+      </ul>
+
+      <h2><span class="no">02 /</span>走过的时间线</h2>
+      <ul class="tl">
+        <li><span class="d">2026 · 现在</span>搭建 tom's notes，开始持续输出；blog-api 上线，TIL 系统投入使用</li>
+        <li><span class="d">2026 · 秋</span>系统学习 Express / Node.js 后端，完成 Express 5 实战系列</li>
+        <li><span class="d">2026 · 夏</span>开始接触 AI 应用开发，手写流式对话组件</li>
+        <li><span class="d">2025</span>前端入门，从 React 基础到第一个真实项目</li>
+        <li><span class="d">2024</span>写下第一行代码</li>
+      </ul>
+
+      <h2><span class="no">03 /</span>怎么找我</h2>
+      <p>邮件回得最快；GitHub 上能看到我最近在折腾什么；RSS 适合不想被打扰的读者。</p>
+      <div class="contact">
+        <a href="#">✉ tom@example.com</a>
+        <a href="#">⌥ github.com/tom</a>
+        <a href="#">📡 RSS 订阅</a>
+      </div>
+    </main>
+
+    <aside>
+      <div class="box">
+        <div class="me"><div class="avatar">T</div><div><b>tom</b><small>Full-stack × AI Learner</small></div></div>
+        <p class="bio">用文字对抗遗忘。偶尔给开源项目提 PR。</p>
+        <div class="links"><a href="#">GitHub</a><a href="#">RSS</a><a href="#">Email</a></div>
+      </div>
+      <div class="box">
+        <h4>numbers</h4>
+        <div style="display:grid;gap:10px">
+          <div class="side-num">12 <small>posts · 长文</small></div>
+          <div class="side-num">23 <small>til · 短笔记</small></div>
+          <div class="side-num">4 <small>projects · 项目</small></div>
+          <div class="side-num">328 <small>commits this year</small></div>
+        </div>
+      </div>
+      <div class="box">
+        <h4>tech stack</h4>
+        <div class="stack"><span>TypeScript</span><span>React</span><span>Vue</span><span>Next.js</span><span>Node.js</span><span>Express 5</span><span>node:sqlite</span><span>OpenAI API</span><span>LangChain.js</span><span>Vercel AI SDK</span></div>
+      </div>
+      <div class="box">
+        <h4>本站实现</h4>
+        <p class="mono" style="font-size:11.5px;line-height:2">前端：HTML 设计稿 → 待接框架<br>后端：Express 5 + node:sqlite<br>鉴权：JWT · 密码 bcrypt<br>内容：posts + TIL 双轨</p>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<footer><div class="wrap"><span>© 2026 tom's notes · MIT License</span><span>Built with Express 5 + SQLite</span></div></footer>
+
+<script>
+  const t = document.getElementById('toggle');
+  t.onclick = () => {
+    const l = document.documentElement.dataset.theme === 'light';
+    document.documentElement.dataset.theme = l ? '' : 'light';
+    t.textContent = l ? '☀ light' : '☾ dark';
+  };
+</script>
+
+<script src="ai-overlay.js"></script>
+</body>
+</html>

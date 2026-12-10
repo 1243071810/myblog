@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>~/tom · tom's notes</title>
+<link rel="stylesheet" href="web.css">
+<style>
+  /* hero */
+  .hero{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center;padding:72px 0 56px}
+  .badge{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:var(--green);
+    border:1px solid color-mix(in srgb,var(--green) 40%,transparent);background:color-mix(in srgb,var(--green) 10%,transparent);
+    padding:4px 12px;border-radius:99px;margin-bottom:20px}
+  .badge i{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+  .hero h1{font-size:clamp(32px,4.5vw,50px);line-height:1.25;font-weight:800;letter-spacing:-.5px}
+  .grad{background:linear-gradient(90deg,var(--blue),var(--purple),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{color:var(--muted);margin-top:18px;font-size:16px;max-width:480px}
+  .cta{display:flex;gap:12px;margin-top:28px}
+
+  /* 布局 */
+  .main{display:grid;grid-template-columns:1fr 310px;gap:40px;padding-bottom:80px}
+  .sec-title{font-family:var(--mono);font-size:14px;color:var(--muted);margin-bottom:18px;display:flex;justify-content:space-between}
+  .sec-title b{color:var(--text)}
+
+  @media(max-width:920px){.hero,.main{grid-template-columns:1fr}.menu a,.search{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="logo" href="index.html"><span class="g">~/</span>tom<span class="c"></span></a>
+      <div class="menu">
+        <a class="active" href="index.html">posts</a><a href="series.html">series</a><a href="projects.html">projects</a><a href="til.html">til</a><a href="about.html">about</a>
+        <div class="search"><input id="navSearch" placeholder="搜索文章…"><kbd>Ctrl K</kbd></div>
+        <button class="icon-btn ai-entry" title="问问这个博客">✦ AI</button>
+        <button class="icon-btn" id="toggle">☀ light</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="hero">
+    <div>
+      <div class="badge mono"><i></i>v2026.12 · 本周更新 3 篇 · 新系列《AI 应用前端工程》</div>
+      <h1>Build the Stack,<br><span class="grad">Ship with AI.</span></h1>
+      <p>一个全栈学习者的工程笔记。前端 / 后端 / AI 应用开发 —— React、Express、大模型与 Agent，只写自己真正跑通过的东西。</p>
+      <div class="cta">
+        <a class="btn primary" href="post.html">$ cat latest.md</a>
+        <a class="btn" href="#">★ GitHub</a>
+      </div>
+    </div>
+    <div class="term">
+      <div class="term-bar"><span style="background:#ff5f56"></span><span style="background:#ffbd2e"></span><span style="background:#27c93f"></span><small>whoami.ts</small></div>
+      <pre id="code"></pre>
+    </div>
+  </section>
+
+  <div class="main">
+    <section>
+      <div class="sec-title"><b>$ ls -lt ./posts</b><span>共 12 篇</span></div>
+      <div class="filters">
+        <button class="on">all</button><button>frontend</button><button>backend</button><button>ai</button><button>engineering</button>
+      </div>
+
+      <a class="post" href="post.html">
+        <span class="pin">📌 pinned</span>
+        <div class="meta"><span>2026-12-04</span><span>⏱ 8 min</span><span>👁 4.6k</span></div>
+        <h3>Express 5 入手：从零搭建一个博客后端</h3>
+        <p>Express 5 带来了原生 Promise 错误处理和更现代的路由匹配。用 Express 5 + node:sqlite + JWT 从零搭建博客后端的完整过程，包括建表、鉴权和统一错误处理。</p>
+        <div class="chips"><span class="chip node">Node.js</span><span class="chip express">Express</span><span class="chip jwt">JWT</span></div>
+      </a>
+      <a class="til-mini" href="til.html">
+        <span class="bolt">⚡</span>
+        <div class="t-main">
+          <div class="meta"><b>#CSS</b><span>12-08</span><span>♡ 42</span></div>
+          <h4>TIL · text-wrap: balance 让标题换行更好看</h4>
+          <p>多行标题不再出现最后一行只剩一个字的情况，Chrome 114+ / Safari 17.5+ 都支持。</p>
+        </div>
+        <span class="go">TIL →</span>
+      </a>
+      <a class="post" href="#">
+        <div class="meta"><span>2026-11-30</span><span>⏱ 16 min</span><span>👁 5.2k</span></div>
+        <h3>从零实现一个流式 AI 对话组件：SSE、Markdown 增量渲染与打字机效果</h3>
+        <p>用 React + TypeScript 手写 ChatGPT 式的流式对话 UI，解决增量 Markdown 闪烁、代码块未闭合、自动滚动、中断请求等 6 个真实问题。</p>
+        <div class="chips"><span class="chip react">React</span><span class="chip ts">TypeScript</span><span class="chip ai">LLM</span></div>
+      </a>
+      <a class="post" href="#">
+        <div class="meta"><span>2026-11-18</span><span>⏱ 12 min</span><span>👁 3.1k</span></div>
+        <h3>用 Function Calling 让 AI 操作你的页面：前端 Agent 设计模式</h3>
+        <p>把表单填写、页面跳转、组件状态暴露成 tools，让大模型帮用户"点按钮"。附权限控制与操作回滚方案。</p>
+        <div class="chips"><span class="chip ai">Agent</span><span class="chip react">React</span><span class="chip ts">TypeScript</span></div>
+      </a>
+      <a class="post" href="#">
+        <div class="meta"><span>2026-11-06</span><span>⏱ 10 min</span><span>👁 2.4k</span></div>
+        <h3>React 19 Server Components 实战：首屏 LCP 从 3.2s 降到 0.9s</h3>
+        <p>一次真实项目的 RSC 迁移复盘：哪些组件该放服务端、Suspense 边界怎么切、踩过的水合（hydration）坑。</p>
+        <div class="chips"><span class="chip react">React 19</span><span class="chip ts">Next.js</span></div>
+      </a>
+      <a class="post" href="#">
+        <div class="meta"><span>2026-10-29</span><span>⏱ 7 min</span><span>👁 2.1k</span></div>
+        <h3>JWT 鉴权实践：Token 该存在哪里？</h3>
+        <p>localStorage、Cookie、还是内存？三种方案的 XSS / CSRF 风险对比，以及个人项目里最终的取舍。附刷新 Token 的简单实现。</p>
+        <div class="chips"><span class="chip sec">Security</span><span class="chip jwt">JWT</span><span class="chip express">Express</span></div>
+      </a>
+
+      <div class="pagination">
+        <button disabled>‹ PREV</button>
+        <button class="active">01</button>
+        <button>02</button>
+        <button>03</button>
+        <button>NEXT ›</button>
+      </div>
+    </section>
+
+    <aside>
+      <div class="box">
+        <div class="me"><div class="avatar">T</div><div><b>tom</b><small>Full-stack × AI Learner</small></div></div>
+        <p class="bio">在读学生 / 全栈学习者，前端、后端与 AI 应用都在写。用文字对抗遗忘，偶尔给开源项目提 PR。</p>
+        <div class="links"><a href="#">GitHub</a><a href="#">RSS</a><a href="#">Email</a></div>
+      </div>
+      <div class="box">
+        <h4>commits · 最近 18 周</h4>
+        <div class="heat" id="heat"></div>
+        <div class="heat-foot">本年 328 次提交 · 连续写作 21 天</div>
+      </div>
+      <div class="box">
+        <h4>latest til</h4>
+        <ul class="series">
+          <li><a href="til.html">⚡ text-wrap: balance</a><small>#CSS</small></li>
+          <li><a href="til.html">⚡ Promise.withResolvers()</a><small>#JS</small></li>
+          <li><a href="til.html">⚡ 稳定输出 JSON 小技巧</a><small>#LLM</small></li>
+        </ul>
+        <a class="btn" href="til.html" style="width:100%;height:34px;justify-content:center;margin-top:12px;font-size:12px">view all →</a>
+      </div>
+      <div class="box">
+        <h4>tech stack</h4>
+        <div class="stack"><span>TypeScript</span><span>React</span><span>Vue</span><span>Next.js</span><span>Node.js</span><span>Express 5</span><span>node:sqlite</span><span>OpenAI API</span><span>LangChain.js</span><span>Vercel AI SDK</span></div>
+      </div>
+      <div class="box">
+        <h4>series</h4>
+        <ul class="series">
+          <li>AI 应用前端工程<small>8 篇</small></li>
+          <li>Express 5 实战<small>4 篇</small></li>
+          <li>React 实战<small>5 篇</small></li>
+        </ul>
+      </div>
+      <div class="box">
+        <h4>subscribe</h4>
+        <div class="rss"><input placeholder="you@example.com"><button>订阅</button></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<footer><div class="wrap"><span>© 2026 tom's notes · MIT License</span><span>Built with Express 5 + SQLite</span></div></footer>
+
+<script>
+  // 打字机效果代码块
+  const html = `<span class="k">const</span> <span class="b">me</span> = {
+  name: <span class="s">"tom"</span>,
+  role: <span class="s">"Full-stack × AI"</span>,
+  stack: [<span class="s">"React"</span>, <span class="s">"Express"</span>, <span class="s">"LLM"</span>],
+  years: <span class="n">1</span>,
+  <span class="k">async</span> *<span class="f">write</span>() {
+    <span class="cm">// 流式输出，边学边写</span>
+    <span class="k">yield</span> <span class="s">"Build the Stack."</span>;
+    <span class="k">yield</span> <span class="s">"Ship with AI."</span>;
+  },
+};
+
+<span class="k">for await</span> (<span class="k">const</span> t <span class="k">of</span> me.<span class="f">write</span>()) <span class="b">console</span>.<span class="f">log</span>(t);`;
+  const el = document.getElementById('code');
+  let i = 0, out = '';
+  (function type() {
+    if (i >= html.length) { el.innerHTML = out; return; }
+    if (html[i] === '<') { const j = html.indexOf('>', i); out += html.slice(i, j + 1); i = j + 1; }
+    else { out += html[i++]; }
+    el.innerHTML = out + '<span style="background:var(--green)">&nbsp;</span>';
+    setTimeout(type, 18);
+  })();
+
+  // 提交热力图
+  const heat = document.getElementById('heat');
+  for (let k = 0; k < 18 * 7; k++) {
+    const r = Math.random();
+    const c = r > .85 ? 'l4' : r > .65 ? 'l3' : r > .45 ? 'l2' : r > .3 ? 'l1' : '';
+    heat.insertAdjacentHTML('beforeend', `<i class="${c}"></i>`);
+  }
+
+  // 筛选按钮
+  document.querySelectorAll('.filters button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('.filters button').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+  });
+
+  // 主题切换
+  const t = document.getElementById('toggle');
+  t.onclick = () => {
+    const l = document.documentElement.dataset.theme === 'light';
+    document.documentElement.dataset.theme = l ? '' : 'light';
+    t.textContent = l ? '☀ light' : '☾ dark';
+  };
+</script>
+
+<script>
+  // 分页切换
+  document.querySelectorAll('.pagination button').forEach(b => b.onclick = () => {
+    if (b.disabled || !/^\d+$/.test(b.textContent.trim())) return;
+    document.querySelectorAll('.pagination button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+  });
+  // Ctrl+K 聚焦搜索
+  addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      const i = document.querySelector('.search input');
+      if (i) i.focus();
+    }
+  });
+</script>
+
+<script src="ai-overlay.js"></script>
+</body>
+</html>

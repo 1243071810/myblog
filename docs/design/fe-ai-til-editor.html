@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TIL 写作后台 · ~/dev-notes</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+<style>
+  :root{
+    --bg:#0d1117; --card:#161b22; --card2:#1c232d; --text:#e6edf3; --muted:#8b949e;
+    --line:#30363d; --green:#3fb950; --blue:#58a6ff; --purple:#bc8cff; --orange:#f0883e; --pink:#ff7b72; --yellow:#d29922;
+    --mono:"JetBrains Mono","Fira Code",Consolas,"Courier New",monospace;
+  }
+  [data-theme="light"]{
+    --bg:#f6f8fa; --card:#ffffff; --card2:#f0f3f6; --text:#1f2328; --muted:#59636e; --line:#d1d9e0;
+    --green:#1a7f37; --blue:#0969da; --purple:#8250df; --orange:#bc4c00; --pink:#cf222e; --yellow:#9a6700;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.7;
+    background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:24px 24px}
+  a{color:inherit;text-decoration:none}
+  button{font-family:inherit;cursor:pointer}
+  .mono{font-family:var(--mono)}
+  kbd{border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:11px;font-family:var(--mono);background:var(--card2)}
+
+  header{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  nav{display:flex;align-items:center;justify-content:space-between;height:58px;padding:0 24px}
+  .logo{font-family:var(--mono);font-weight:700;font-size:17px}
+  .logo .g{color:var(--green)} .logo small{font-size:11px;color:var(--orange);border:1px solid color-mix(in srgb,var(--orange) 40%,transparent);padding:1px 7px;border-radius:5px;margin-left:8px;font-weight:500}
+  .nav-r{display:flex;gap:14px;align-items:center;font-family:var(--mono);font-size:13px}
+  .nav-r a{color:var(--muted)} .nav-r a:hover{color:var(--blue)}
+  .btn-s{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:5px 11px;font-family:var(--mono);font-size:12.5px}
+
+  .top-tabs{display:flex;gap:6px;padding:14px 24px 0;border-bottom:1px solid var(--line);background:var(--bg)}
+  .top-tabs button{font-family:var(--mono);font-size:13px;padding:8px 14px;border:none;background:none;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+  .top-tabs button.on{color:var(--text);border-bottom-color:var(--orange)}
+  .view{display:none}.view.on{display:block}
+
+  /* ===== 后台三栏布局 ===== */
+  .admin{display:grid;grid-template-columns:210px minmax(0,1fr) 340px;min-height:calc(100vh - 110px)}
+  .side{border-right:1px solid var(--line);padding:18px 12px;background:color-mix(in srgb,var(--card) 60%,transparent)}
+  .side .grp{font-family:var(--mono);font-size:11px;color:var(--muted);margin:14px 10px 6px}
+  .side a{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:8px;font-size:14px;color:var(--muted)}
+  .side a:hover{background:var(--card2);color:var(--text)}
+  .side a.on{background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue)}
+  .side a small{font-family:var(--mono);font-size:11px}
+  .side .new{width:100%;margin-bottom:6px;padding:9px;border:none;border-radius:8px;background:var(--green);color:#fff;font-size:13.5px;font-weight:600}
+  .streak{margin:18px 6px 0;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+  .streak b{font-family:var(--mono);font-size:22px;color:var(--orange)}
+  .streak p{font-size:12px;color:var(--muted)}
+  .heat{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;margin-top:8px}
+  .heat i{aspect-ratio:1;border-radius:2px;background:var(--card2)}
+  .heat i.l1{background:#0e4429}.heat i.l2{background:#006d32}.heat i.l3{background:#26a641}.heat i.l4{background:#39d353}
+
+  .center{padding:22px 28px 60px;min-width:0}
+  .page-h{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:16px;gap:10px;flex-wrap:wrap}
+  .page-h h1{font-size:22px}
+  .page-h p{font-size:13px;color:var(--muted)}
+
+  /* 输入框 */
+  .composer{border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden;transition:border-color .2s,box-shadow .2s}
+  .composer:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 18%,transparent)}
+  .c-title{width:100%;border:none;background:none;color:var(--text);font-size:17px;font-weight:700;padding:16px 18px 4px;outline:none}
+  .toolbar{display:flex;gap:2px;padding:4px 12px;flex-wrap:wrap}
+  .toolbar button{border:none;background:none;color:var(--muted);padding:4px 9px;border-radius:6px;font-family:var(--mono);font-size:12.5px}
+  .toolbar button:hover{background:var(--card2);color:var(--text)}
+  .toolbar .sep{width:1px;background:var(--line);margin:4px 6px}
+  .c-body{width:100%;min-height:150px;border:none;background:none;color:var(--text);padding:8px 18px 14px;font-size:14.5px;font-family:var(--mono);line-height:1.7;resize:vertical;outline:none}
+  .tag-row{display:flex;gap:6px;flex-wrap:wrap;padding:10px 18px;border-top:1px dashed var(--line);align-items:center}
+  .tag-row .lb{font-family:var(--mono);font-size:12px;color:var(--muted);margin-right:4px}
+  .tag{font-family:var(--mono);font-size:12px;padding:2px 10px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--muted)}
+  .tag.on{color:var(--purple);border-color:var(--purple);background:color-mix(in srgb,var(--purple) 12%,transparent)}
+  .meta-row{display:flex;gap:10px;padding:10px 18px;border-top:1px dashed var(--line);flex-wrap:wrap;align-items:center}
+  .meta-row input{flex:1;min-width:180px;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 10px;color:var(--text);font-size:12.5px;font-family:var(--mono);outline:none}
+  .meta-row label{font-size:12.5px;color:var(--muted);display:flex;gap:6px;align-items:center}
+  .c-foot{display:flex;justify-content:space-between;align-items:center;padding:10px 18px;background:var(--card2);border-top:1px solid var(--line);font-size:12px;color:var(--muted);gap:10px;flex-wrap:wrap}
+  .count{font-family:var(--mono)} .count.over{color:var(--pink)}
+  .ring{width:22px;height:22px;vertical-align:middle;margin-right:6px}
+  .c-foot .acts{display:flex;gap:8px}
+  .btn-draft{padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:13px}
+  .btn-pub{padding:7px 16px;border-radius:8px;border:none;background:var(--green);color:#fff;font-size:13px;font-weight:600}
+  .tpls{display:flex;gap:8px;margin:12px 0 0;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--muted)}
+  .tpls button{font-size:12px;padding:3px 10px;border-radius:6px;border:1px dashed var(--line);background:none;color:var(--muted)}
+  .tpls button:hover{color:var(--blue);border-color:var(--blue)}
+
+  /* 已发布列表 */
+  .list-h{display:flex;justify-content:space-between;align-items:center;margin:30px 0 14px;gap:10px;flex-wrap:wrap}
+  .list-h b{font-family:var(--mono);font-size:14px}
+  .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{border:none;background:var(--card);color:var(--muted);padding:5px 12px;font-size:12.5px;font-family:var(--mono)}
+  .seg button+button{border-left:1px solid var(--line)}
+  .seg button.on{background:var(--blue);color:#fff}
+
+  /* TIL 卡片通用 */
+  .note{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;position:relative;transition:border-color .2s}
+  .note:hover{border-color:color-mix(in srgb,var(--blue) 60%,var(--line))}
+  .note .h{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-bottom:6px;gap:8px}
+  .note .h .tags b{color:var(--purple);font-weight:500;margin-right:6px}
+  .note h4{font-size:15px;margin-bottom:6px;line-height:1.45}
+  .note .md{font-size:13.5px;color:color-mix(in srgb,var(--text) 80%,var(--muted))}
+  .note .md p{margin:4px 0}
+  .note .md code{font-family:var(--mono);font-size:.88em;padding:1px 5px;border-radius:4px;background:color-mix(in srgb,var(--pink) 12%,transparent);color:var(--pink)}
+  .note .md pre{margin:8px 0 2px;border:1px solid var(--line);border-radius:8px;overflow-x:auto;background:var(--bg)}
+  .note .md pre code{display:block;background:none;color:var(--text);padding:10px 12px;font-size:12px;line-height:1.6}
+  .note .md a{color:var(--blue);border-bottom:1px dashed var(--blue)}
+  .note .ft{display:flex;gap:14px;margin-top:10px;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+  .note .ft span{cursor:pointer} .note .ft span.on{color:var(--pink)}
+  .note .src{font-size:11.5px;margin-top:6px;font-family:var(--mono);color:var(--muted)}
+  .note .src a{color:var(--blue)}
+  .note .ops{position:absolute;right:12px;bottom:12px;display:none;gap:6px}
+  .note:hover .ops{display:flex}
+  .note .ops button{font-size:11px;padding:2px 8px;border-radius:5px;border:1px solid var(--line);background:var(--card2);color:var(--muted);font-family:var(--mono)}
+  .note.draft{border-style:dashed;opacity:.85}
+  .note.draft::after{content:"DRAFT";position:absolute;top:-9px;left:14px;font-family:var(--mono);font-size:10px;background:var(--yellow);color:#000;padding:0 6px;border-radius:4px}
+  .note.new{animation:pop .45s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(-10px) scale(.98)}to{opacity:1;transform:none}}
+
+  /* 三种排版 */
+  .feed.masonry{columns:2 260px;column-gap:16px}
+  .feed.masonry .note{break-inside:avoid;margin-bottom:16px}
+  .feed.timeline{border-left:2px solid var(--line);margin-left:70px;padding-left:24px}
+  .feed.timeline .note{margin-bottom:16px}
+  .feed.timeline .note::before{content:attr(data-date);position:absolute;left:-104px;top:16px;width:70px;text-align:right;font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .feed.timeline .dot{position:absolute;left:-32px;top:20px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--green)}
+  .feed:not(.timeline) .dot{display:none}
+  .feed.compact{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+  .feed.compact .note{border:none;border-radius:0;border-bottom:1px solid var(--line);padding:11px 16px;display:grid;grid-template-columns:62px 1fr auto;gap:12px;align-items:center}
+  .feed.compact .note:last-child{border-bottom:none}
+  .feed.compact .note .h{margin:0;order:0}
+  .feed.compact .note .h .tags,.feed.compact .note .md,.feed.compact .note .src,.feed.compact .note .ops{display:none}
+  .feed.compact .note h4{margin:0;font-size:14px;font-weight:600}
+  .feed.compact .note .ft{margin:0}
+  .feed.compact .note .ctag{display:inline}
+  .ctag{display:none;font-family:var(--mono);font-size:11px;color:var(--purple);margin-right:8px;font-weight:500}
+
+  /* 右侧预览 */
+  .preview{border-left:1px solid var(--line);padding:22px 20px;background:color-mix(in srgb,var(--card) 40%,transparent)}
+  .preview .sticky{position:sticky;top:80px}
+  .pv-h{font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:10px;display:flex;justify-content:space-between}
+  .pv-h::before{content:"// 实时预览"}
+  .pv-h span{color:var(--green)}
+  .device-seg{display:flex;gap:6px;margin-bottom:12px}
+  .device-seg button{font-size:12px;padding:3px 10px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-family:var(--mono)}
+  .device-seg button.on{color:var(--blue);border-color:var(--blue)}
+  #pvWrap.mobile{max-width:250px;margin:0 auto;border:8px solid #000;border-radius:26px;padding:12px 8px;background:var(--bg)}
+  .tips{margin-top:20px;border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--card);font-size:12.5px;color:var(--muted)}
+  .tips h5{font-family:var(--mono);font-size:12px;margin-bottom:6px;color:var(--text);font-weight:500}
+  .tips li{list-style:none;padding:3px 0}
+  .tips li b{color:var(--text);font-weight:500}
+
+  /* ===== 视图2：放在博客哪里 ===== */
+  .wrap{max-width:1180px;margin:0 auto;padding:30px 24px 80px}
+  .sec-h{margin:8px 0 18px}
+  .sec-h h2{font-size:22px} .sec-h p{color:var(--muted);font-size:14px}
+  .places{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+  .place{border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}
+  .place .ph{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  .place .ph b{font-size:15px}
+  .place .ph span{font-family:var(--mono);font-size:11px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+  .place .ph span.must{color:var(--green);border-color:color-mix(in srgb,var(--green) 40%,transparent)}
+  .place .pd{padding:14px 16px;font-size:13px;color:var(--muted)}
+  .mock{margin:0 16px 16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px;font-size:11px;font-family:var(--mono);color:var(--muted)}
+  .mock .bar{height:16px;border-radius:4px;background:var(--card2);margin-bottom:8px;display:flex;align-items:center;gap:8px;padding:0 8px;font-size:9.5px}
+  .mock .bar .hl{color:#fff;background:var(--orange);padding:0 5px;border-radius:3px}
+  .mock .row{display:grid;gap:8px}
+  .blk{border-radius:5px;background:var(--card2);min-height:16px;padding:4px 6px;font-size:9.5px}
+  .blk.hl{background:color-mix(in srgb,var(--orange) 22%,transparent);border:1px dashed var(--orange);color:var(--orange)}
+  .mini-note{display:block;padding:4px 6px;margin-top:4px;border-radius:4px;background:var(--card);color:var(--text);font-size:9.5px}
+
+  .layout-cmp{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px}
+  .lc{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--card)}
+  .lc h4{font-size:15px;margin-bottom:4px} .lc p{font-size:12.5px;color:var(--muted)}
+  .lc .good{margin-top:8px;font-size:12px;color:var(--green);font-family:var(--mono)}
+  .lc .vis{height:90px;margin:10px 0;display:grid;gap:4px}
+  .lc .vis i{background:var(--card2);border-radius:4px;border:1px solid var(--line)}
+
+  /* ===== 视图3：文件格式 ===== */
+  .code{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);margin:14px 0}
+  .code .hd{display:flex;justify-content:space-between;padding:8px 14px;background:var(--card2);border-bottom:1px solid var(--line);font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .code pre{margin:0;overflow-x:auto}
+  .code pre code.hljs{background:transparent;padding:14px 16px;font-family:var(--mono);font-size:13px;line-height:1.7}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .tree{font-family:var(--mono);font-size:13px;line-height:1.9;padding:16px;white-space:pre;color:var(--muted)}
+  .tree b{color:var(--orange);font-weight:500} .tree i{color:var(--green);font-style:normal}
+
+  .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);padding:10px 18px;border-radius:10px;font-family:var(--mono);font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:99}
+  .toast.on{opacity:1}
+
+  @media(max-width:1200px){.admin{grid-template-columns:190px minmax(0,1fr)}.preview{display:none}}
+  @media(max-width:860px){.admin{grid-template-columns:1fr}.side{display:none}.places,.layout-cmp,.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><nav>
+  <a class="logo" href="fe-ai-home.html"><span class="g">~/</span>dev-notes<small>admin</small></a>
+  <div class="nav-r"><a href="fe-ai-home.html">↗ 查看博客</a><a href="fe-ai-showcase-v2.html">features</a><a href="fe-ai-miniprogram.html">miniprogram</a><button class="btn-s" id="toggle">☀ light</button></div>
+</nav></header>
+
+<div class="top-tabs">
+  <button class="on" data-v="editor">✍️ 写作后台</button>
+  <button data-v="place">🧭 放在博客哪里</button>
+  <button data-v="format">📄 文件格式与实现</button>
+</div>
+
+<!-- ================= 视图 1：写作后台 ================= -->
+<section class="view on" id="v-editor">
+<div class="admin">
+  <aside class="side">
+    <button class="new" onclick="document.getElementById('cTitle').focus()">⚡ 记一条 TIL</button>
+    <div class="grp">// content</div>
+    <a href="#">📝 文章 <small>72</small></a>
+    <a href="#" class="on">⚡ TIL 短笔记 <small id="sideCount">8</small></a>
+    <a href="#">📁 草稿箱 <small id="draftCount">1</small></a>
+    <a href="#">📚 系列专栏 <small>3</small></a>
+    <div class="grp">// manage</div>
+    <a href="#">🏷 标签 <small>14</small></a>
+    <a href="#">💬 评论 <small>5</small></a>
+    <a href="#">🖼 媒体库</a>
+    <a href="#">⚙️ 设置</a>
+    <div class="streak">
+      <p>连续记录</p><b>🔥 15</b> <span class="mono" style="font-size:12px;color:var(--muted)">天</span>
+      <div class="heat" id="heat"></div>
+      <p style="margin-top:6px">本月 23 条 · 平均 2 分钟/条</p>
+    </div>
+  </aside>
+
+  <main class="center">
+    <div class="page-h">
+      <div><h1>⚡ TIL 短笔记</h1><p>今天学到了什么？一两句话 + 一段代码就够了，不用写成长文。</p></div>
+      <span class="mono" style="font-size:12px;color:var(--muted)"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> 发布　<kbd>Ctrl</kbd> + <kbd>S</kbd> 存草稿</span>
+    </div>
+
+    <div class="composer">
+      <input class="c-title" id="cTitle" placeholder="一句话标题，例如：CSS 也能做 if 判断了" maxlength="60">
+      <div class="toolbar">
+        <button data-md="bold" title="加粗">B</button>
+        <button data-md="code" title="行内代码">`code`</button>
+        <button data-md="block" title="代码块">{ } 代码块</button>
+        <button data-md="link" title="链接">🔗 链接</button>
+        <span class="sep"></span>
+        <button data-md="img" title="图片">🖼 图片</button>
+        <button id="aiBtn" title="AI 帮我润色">✨ AI 润色</button>
+      </div>
+      <textarea class="c-body" id="cBody" placeholder="写点什么… 支持 Markdown：**加粗**、`代码`、```js 代码块```、[链接](url)"></textarea>
+      <div class="tag-row" id="tagRow"><span class="lb">标签</span></div>
+      <div class="meta-row">
+        <input id="cSrc" placeholder="🔗 来源链接（可选）：MDN、推文、文档…">
+        <label><input type="checkbox" id="cSync" checked> 同步到小程序</label>
+        <label><input type="checkbox" id="cPin"> 置顶</label>
+      </div>
+      <div class="c-foot">
+        <span><svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--line)" stroke-width="3"/><circle id="ringC" cx="18" cy="18" r="15" fill="none" stroke="var(--green)" stroke-width="3" stroke-dasharray="94.2" stroke-dashoffset="94.2" transform="rotate(-90 18 18)" stroke-linecap="round"/></svg><span class="count" id="count">0 / 280</span> · 建议 280 字以内，写长了就该写成文章</span>
+        <div class="acts"><button class="btn-draft" id="saveDraft">存草稿</button><button class="btn-pub" id="publish">发布 TIL</button></div>
+      </div>
+    </div>
+    <div class="tpls">快速模板：
+      <button data-tpl="css">🎨 CSS 新特性</button>
+      <button data-tpl="js">🟨 JS API</button>
+      <button data-tpl="llm">🤖 LLM 技巧</button>
+      <button data-tpl="bug">🐞 踩坑记录</button>
+    </div>
+
+    <div class="list-h">
+      <b>$ ls ./til <span style="color:var(--muted);font-weight:400" id="listCount">· 8 条</span></b>
+      <div class="seg" id="layoutSeg">
+        <button class="on" data-l="masonry">▦ 瀑布流</button><button data-l="timeline">┃ 时间线</button><button data-l="compact">☰ 紧凑列表</button>
+      </div>
+    </div>
+    <div class="feed masonry" id="feed"></div>
+  </main>
+
+  <aside class="preview"><div class="sticky">
+    <div class="pv-h"><span id="pvState">● 未保存</span></div>
+    <div class="device-seg"><button class="on" data-d="pc">🖥 网页</button><button data-d="mobile">📱 小程序</button></div>
+    <div id="pvWrap"><div id="pv"></div></div>
+    <div class="tips">
+      <h5>✍️ 一条好 TIL 的结构</h5>
+      <ul>
+        <li><b>标题</b>：一句话说清学到了什么</li>
+        <li><b>正文</b>：1～3 句解释为什么 / 什么时候用</li>
+        <li><b>代码</b>：最小可运行示例，不超过 10 行</li>
+        <li><b>标签</b>：1～2 个，方便归档和筛选</li>
+        <li><b>来源</b>：附上出处，方便以后回查</li>
+      </ul>
+    </div>
+  </div></aside>
+</div>
+</section>
+
+<!-- ================= 视图 2：放在博客哪里 ================= -->
+<section class="view" id="v-place"><div class="wrap">
+  <div class="sec-h"><h2>🧭 TIL 在博客里放在哪</h2><p>建议 4 个位置：一个独立页 + 三个"引流"入口。橙色虚线框就是 TIL 出现的位置。</p></div>
+  <div class="places">
+    <div class="place">
+      <div class="ph"><b>① 独立 TIL 页 /til</b><span class="must">必备</span></div>
+      <div class="pd">导航栏放 <code class="mono">til</code> 入口。页面顶部按标签筛选，下方瀑布流展示全部短笔记，支持按月份归档。</div>
+      <div class="mock">
+        <div class="bar">~/dev-notes　posts　series　<span class="hl">til</span>　about</div>
+        <div class="row" style="grid-template-columns:repeat(3,1fr)">
+          <div class="blk hl" style="height:44px">TIL #CSS</div><div class="blk hl" style="height:30px">TIL #JS</div><div class="blk hl" style="height:52px">TIL #LLM</div>
+          <div class="blk hl" style="height:34px">TIL #React</div><div class="blk hl" style="height:48px">TIL #AI</div><div class="blk hl" style="height:28px">TIL</div>
+        </div>
+      </div>
+    </div>
+    <div class="place">
+      <div class="ph"><b>② 首页侧栏「最新 TIL」</b><span class="must">推荐</span></div>
+      <div class="pd">首页右侧加一个小卡片，展示最近 3 条标题，点"查看全部"进入 TIL 页。让首页看起来一直在更新。</div>
+      <div class="mock">
+        <div class="bar">~/dev-notes</div>
+        <div class="row" style="grid-template-columns:2fr 1fr">
+          <div><div class="blk" style="height:30px;margin-bottom:6px">文章卡片</div><div class="blk" style="height:30px;margin-bottom:6px">文章卡片</div><div class="blk" style="height:30px">文章卡片</div></div>
+          <div><div class="blk" style="height:34px;margin-bottom:6px">作者</div><div class="blk hl">// latest til<span class="mini-note">text-wrap: balance</span><span class="mini-note">withResolvers()</span></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="place">
+      <div class="ph"><b>③ 文章页底部「相关 TIL」</b><span>可选</span></div>
+      <div class="pd">按相同标签自动关联。读完长文后推荐 2～3 条相关小技巧，增加停留时间。</div>
+      <div class="mock">
+        <div class="row" style="grid-template-columns:3fr 1fr">
+          <div><div class="blk" style="height:16px;width:70%;margin-bottom:6px">文章标题</div><div class="blk" style="height:60px;margin-bottom:6px">正文…</div>
+            <div class="blk hl">// 相关 TIL<span class="mini-note">⚡ 小程序里也能流式输出</span><span class="mini-note">⚡ Token 计数别用字符数估算</span></div></div>
+          <div class="blk" style="height:120px">目录</div>
+        </div>
+      </div>
+    </div>
+    <div class="place">
+      <div class="ph"><b>④ 首页文章流里穿插</b><span>可选</span></div>
+      <div class="pd">在文章列表中混排 TIL，用更小的卡片和 ⚡ 图标区分，像"动态"一样。适合更新频率高的博客。</div>
+      <div class="mock">
+        <div class="bar">$ ls -lt ./posts</div>
+        <div class="blk" style="height:26px;margin-bottom:5px">📄 文章：从零实现流式 AI 对话组件</div>
+        <div class="blk hl" style="margin-bottom:5px">⚡ TIL：Promise.withResolvers()</div>
+        <div class="blk" style="height:26px;margin-bottom:5px">📄 文章：WebGPU 本地推理实践</div>
+        <div class="blk hl">⚡ TIL：text-wrap: balance</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-h" style="margin-top:44px"><h2>📐 三种排版怎么选</h2><p>在"写作后台"里可以直接切换这三种排版，看实际效果。</p></div>
+  <div class="layout-cmp">
+    <div class="lc"><h4>▦ 瀑布流</h4><p>卡片高度随内容变化，代码块和文字混排最自然。</p>
+      <div class="vis" style="grid-template-columns:1fr 1fr 1fr;grid-template-rows:repeat(4,1fr)"><i style="grid-row:span 2"></i><i></i><i style="grid-row:span 3"></i><i style="grid-row:span 2"></i><i></i><i></i></div>
+      <div class="good">✓ 推荐用于 /til 独立页</div></div>
+    <div class="lc"><h4>┃ 时间线</h4><p>左侧日期 + 竖线，强调"每天学一点"的连续感。</p>
+      <div class="vis" style="grid-template-columns:20px 1fr"><i style="border:none;background:none;border-left:2px solid var(--line);grid-row:span 3"></i><i></i><i></i><i></i></div>
+      <div class="good">✓ 推荐用于归档页、年度回顾</div></div>
+    <div class="lc"><h4>☰ 紧凑列表</h4><p>只显示日期、标签、标题，一屏能看 15 条以上。</p>
+      <div class="vis" style="grid-template-rows:repeat(5,1fr)"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="good">✓ 推荐用于首页侧栏、搜索结果</div></div>
+  </div>
+</div></section>
+
+<!-- ================= 视图 3：文件格式 ================= -->
+<section class="view" id="v-format"><div class="wrap">
+  <div class="sec-h"><h2>📄 文件格式与实现</h2><p>每条 TIL 就是一个很短的 Markdown 文件，和文章放在同一个仓库里。后台"发布"按钮本质就是生成这个文件并提交。</p></div>
+  <div class="two">
+    <div>
+      <div class="code"><div class="hd"><span>目录结构</span></div>
+<div class="tree"><b>content/</b>
+├── <b>posts/</b>                 <i># 长文章</i>
+│   └── streaming-chat-ui.md
+└── <b>til/</b>                   <i># 短笔记，按日期命名</i>
+    ├── 2026-12-08-text-wrap-balance.md
+    ├── 2026-12-06-promise-with-resolvers.md
+    └── 2026-12-04-llm-json-output.md</div></div>
+      <div class="code"><div class="hd"><span>content/til/2026-12-06-promise-with-resolvers.md</span><span>markdown</span></div>
+<pre><code class="language-markdown">---
+title: Promise.withResolvers()
+date: 2026-12-06
+tags: [JS]
+source: https://developer.mozilla.org/...
+pinned: false
+miniprogram: true   # 是否同步到小程序
+---
+
+不用再在外面声明 resolve 变量了，ES2024 已全面可用。
+
+```js
+const { promise, resolve } = Promise.withResolvers();
+```</code></pre></div>
+    </div>
+    <div>
+      <div class="code"><div class="hd"><span>src/content/config.ts（Astro 内容集合）</span><span>ts</span></div>
+<pre><code class="language-typescript">import { defineCollection, z } from 'astro:content';
+
+const til = defineCollection({
+  type: 'content',
+  schema: z.object({
+    title: z.string().max(60),
+    date: z.coerce.date(),
+    tags: z.array(z.string()).max(2),
+    source: z.string().url().optional(),
+    pinned: z.boolean().default(false),
+    miniprogram: z.boolean().default(true),
+  }),
+});
+
+export const collections = { til };</code></pre></div>
+      <div class="code"><div class="hd"><span>src/pages/til/index.astro</span><span>astro</span></div>
+<pre><code class="language-typescript">---
+import { getCollection } from 'astro:content';
+const notes = (await getCollection('til'))
+  .sort((a, b) =&gt; +b.data.pinned - +a.data.pinned
+                || b.data.date - a.data.date);
+---
+&lt;section class="feed masonry"&gt;
+  {notes.map(n =&gt; &lt;TilCard note={n} /&gt;)}
+&lt;/section&gt;</code></pre></div>
+      <div class="code"><div class="hd"><span>同步到小程序：构建时生成 JSON</span><span>ts</span></div>
+<pre><code class="language-typescript">// src/pages/api/til.json.ts
+export async function GET() {
+  const notes = await getCollection('til', n =&gt; n.data.miniprogram);
+  return Response.json(notes.map(n =&gt; ({
+    id: n.slug, ...n.data, body: n.body,
+  })));
+}</code></pre></div>
+    </div>
+  </div>
+</div></section>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+  const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+  const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1600)};
+
+  // 视图切换
+  $$('.top-tabs button').forEach(b=>b.onclick=()=>{
+    $$('.top-tabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+    $$('.view').forEach(v=>v.classList.remove('on'));$('#v-'+b.dataset.v).classList.add('on');scrollTo(0,0);
+  });
+
+  // 热力图
+  for(let k=0;k<12*5;k++){const r=Math.random();$('#heat').insertAdjacentHTML('beforeend',`<i class="${r>.8?'l4':r>.6?'l3':r>.4?'l2':r>.25?'l1':''}"></i>`)}
+
+  // 迷你 Markdown 渲染
+  const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  function md(src){
+    const blocks=[];
+    src=esc(src).replace(/```(\w*)\n?([\s\S]*?)(```|$)/g,(m,lang,code)=>{blocks.push({lang,code:code.replace(/\n$/,'')});return ` ${blocks.length-1} `});
+    let html=src.split(/\n{2,}/).map(p=>p.trim()?`<p>${p.replace(/\n/g,'<br>')}</p>`:'').join('');
+    html=html.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\[(.+?)\]\((.+?)\)/g,'<a href="$2" target="_blank">$1</a>');
+    html=html.replace(/<p> (\d+) <\/p>| (\d+) /g,(m,a,b)=>{const k=blocks[a??b];return `<pre><code class="language-${k.lang||'plaintext'}">${k.code}</code></pre>`});
+    return html;
+  }
+  const hl=root=>{if(window.hljs)root.querySelectorAll('pre code').forEach(c=>{try{hljs.highlightElement(c)}catch(e){}})};
+
+  // 数据
+  const TAGS=['CSS','JS','TS','React','LLM','AI','DevTools','小程序','性能'];
+  let notes=[
+    {t:'text-wrap: balance 让标题换行更好看',b:'多行标题不再出现最后一行只剩一个字的情况，Chrome 114+ / Safari 17.5+ 都支持。\n\n```css\nh1, h2 { text-wrap: balance; }\n```',tags:['CSS'],d:'12-08',likes:42,pin:true},
+    {t:'Promise.withResolvers()',b:'不用再在外面声明 `resolve` 变量了，ES2024 已全面可用。\n\n```js\nconst { promise, resolve } = Promise.withResolvers();\n```',tags:['JS'],d:'12-06',likes:31,src:'MDN'},
+    {t:'让模型稳定输出 JSON 的小技巧',b:'开启 **Structured Outputs** 并传 JSON Schema，比在 Prompt 里写"请输出 JSON"可靠得多，解析失败率从约 3% 降到 0。',tags:['LLM'],d:'12-04',likes:56},
+    {t:'useDeferredValue 做搜索防抖',b:'比 setTimeout 防抖更自然：输入不卡，列表延后渲染。\n\n```jsx\nconst dq = useDeferredValue(query);\nconst list = useMemo(() => filter(dq), [dq]);\n```',tags:['React'],d:'12-02',likes:27},
+    {t:'Chrome 可以直接覆盖接口响应',b:'Network 面板右键 → **Override content**，不用改后端就能 mock 数据，刷新后依然生效。',tags:['DevTools'],d:'11-30',likes:64},
+    {t:'View Transitions 做页面切换动画',b:'一行代码实现 SPA 页面切换的淡入淡出。\n\n```js\ndocument.startViewTransition(() => render());\n```',tags:['CSS','JS'],d:'11-28',likes:38},
+    {t:'Token 计数别用字符数估算',b:'中文 1 个字大约 1～2 个 token，用 `tiktoken` 的 WASM 版在前端精确计算，避免超出上下文窗口。',tags:['AI'],d:'11-25',likes:22},
+    {t:'小程序里也能流式输出',b:'`wx.request` 开启 `enableChunked`，监听 `onChunkReceived` 即可，需基础库 2.20.2+。',tags:['小程序','LLM'],d:'11-20',likes:19},
+  ];
+  let drafts=[{t:'CSS anchor positioning 做 tooltip',b:'不用 JS 计算位置了……（待补充示例）',tags:['CSS'],d:'草稿',likes:0,draft:true}];
+
+  // 标签选择
+  const sel=new Set(['CSS']);
+  $('#tagRow').insertAdjacentHTML('beforeend',TAGS.map(t=>`<button class="tag${sel.has(t)?' on':''}" data-t="${t}">#${t}</button>`).join(''));
+  $$('#tagRow .tag').forEach(b=>b.onclick=()=>{
+    const t=b.dataset.t;
+    if(sel.has(t)){sel.delete(t);b.classList.remove('on')}
+    else{if(sel.size>=2){toast('最多选 2 个标签');return}sel.add(t);b.classList.add('on')}
+    renderPv();
+  });
+
+  // 卡片 HTML
+  function card(n,i,isNew){
+    return `<div class="note${n.draft?' draft':''}${isNew?' new':''}" data-date="${n.d}"><span class="dot"></span>
+      <div class="h"><span class="tags">${n.tags.map(t=>`<b>#${t}</b>`).join('')}</span><span>${n.pin?'📌 ':''}${n.d}</span></div>
+      <h4><span class="ctag">#${n.tags[0]||''}</span>${esc(n.t||'（无标题）')}</h4>
+      <div class="md">${md(n.b||'')}</div>
+      ${n.src?`<div class="src">🔗 来源：<a href="#">${esc(n.src)}</a></div>`:''}
+      <div class="ft"><span class="lk" data-i="${i}">♡ ${n.likes}</span><span>💬 ${Math.floor(n.likes/7)}</span><span>↗ 分享</span></div>
+      ${i>=0?`<div class="ops"><button data-edit="${i}">编辑</button><button data-del="${i}">删除</button></div>`:''}
+    </div>`;
+  }
+  function renderFeed(newIdx){
+    const all=[...drafts.map(d=>({...d})),...notes];
+    $('#feed').innerHTML=all.map((n,k)=>card(n,n.draft?-1:k-drafts.length,k===newIdx)).join('');
+    hl($('#feed'));
+    $('#listCount').textContent=`· ${notes.length} 条`;$('#sideCount').textContent=notes.length;$('#draftCount').textContent=drafts.length;
+    $$('#feed .lk').forEach(l=>l.onclick=()=>{const n=notes[l.dataset.i];l.classList.toggle('on');n.likes+=l.classList.contains('on')?1:-1;l.textContent=(l.classList.contains('on')?'♥ ':'♡ ')+n.likes});
+    $$('#feed [data-del]').forEach(b=>b.onclick=()=>{notes.splice(+b.dataset.del,1);renderFeed();toast('已删除')});
+    $$('#feed [data-edit]').forEach(b=>b.onclick=()=>{const n=notes[+b.dataset.edit];$('#cTitle').value=n.t;$('#cBody').value=n.b;sel.clear();n.tags.forEach(t=>sel.add(t));
+      $$('#tagRow .tag').forEach(x=>x.classList.toggle('on',sel.has(x.dataset.t)));notes.splice(+b.dataset.edit,1);renderFeed();renderPv();scrollTo({top:0,behavior:'smooth'});toast('已载入编辑器')});
+  }
+  // 预览
+  const today=()=>{const d=new Date();return String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+  function cur(){return{t:$('#cTitle').value.trim(),b:$('#cBody').value,tags:[...sel],d:today(),likes:0,src:$('#cSrc').value.trim(),pin:$('#cPin').checked}}
+  let pvT;
+  function renderPv(){
+    const c=cur(),len=(c.t+c.b).length;
+    $('#count').textContent=`${len} / 280`;$('#count').classList.toggle('over',len>280);
+    $('#ringC').style.strokeDashoffset=94.2*(1-Math.min(len/280,1));$('#ringC').style.stroke=len>280?'var(--pink)':len>220?'var(--yellow)':'var(--green)';
+    $('#pvState').textContent=len?'● 编辑中':'● 未保存';
+    clearTimeout(pvT);pvT=setTimeout(()=>{
+      $('#pv').innerHTML=(c.t||c.b)?card(c,-1):'<div style="color:var(--muted);font-size:13px;text-align:center;padding:30px 0;border:1px dashed var(--line);border-radius:12px">在左侧输入内容<br>这里会实时显示卡片效果</div>';hl($('#pv'));
+    },120);
+  }
+  ['#cTitle','#cBody','#cSrc'].forEach(s=>$(s).addEventListener('input',renderPv));$('#cPin').onchange=renderPv;
+
+  // 工具栏
+  function wrap(before,after,ph){
+    const ta=$('#cBody'),s=ta.selectionStart,e=ta.selectionEnd,txt=ta.value.slice(s,e)||ph;
+    ta.setRangeText(before+txt+after,s,e,'select');ta.focus();renderPv();
+  }
+  $$('.toolbar [data-md]').forEach(b=>b.onclick=()=>{
+    const m=b.dataset.md;
+    if(m==='bold')wrap('**','**','加粗文字');
+    if(m==='code')wrap('`','`','code');
+    if(m==='block')wrap('\n```js\n','\n```\n','// 代码');
+    if(m==='link')wrap('[','](https://)','链接文字');
+    if(m==='img')wrap('![','](https://image.png)','图片说明');
+  });
+  $('#aiBtn').onclick=()=>{
+    const ta=$('#cBody');if(!ta.value.trim()){toast('先写点内容再润色');return}
+    $('#aiBtn').textContent='✨ 润色中…';
+    setTimeout(()=>{ta.value=ta.value.trim().replace(/。?$/,'。')+'\n\n> 适用场景：日常开发中遇到类似问题时可以直接套用。';$('#aiBtn').textContent='✨ AI 润色';renderPv();toast('✨ 已补充适用场景')},900);
+  };
+
+  // 模板
+  const TPL={
+    css:{t:'CSS 新特性：',b:'一句话说明它解决了什么问题。\n\n```css\n.selector {\n  \n}\n```\n\n浏览器支持：Chrome / Safari / Firefox',tags:['CSS']},
+    js:{t:'JS API：',b:'以前要怎么写 → 现在一行搞定。\n\n```js\n\n```',tags:['JS']},
+    llm:{t:'LLM 技巧：',b:'**场景**：\n**做法**：\n**效果**：',tags:['LLM']},
+    bug:{t:'踩坑：',b:'**现象**：\n**原因**：\n**解决**：\n\n```js\n\n```',tags:['性能']},
+  };
+  $$('.tpls [data-tpl]').forEach(b=>b.onclick=()=>{const t=TPL[b.dataset.tpl];$('#cTitle').value=t.t;$('#cBody').value=t.b;sel.clear();t.tags.forEach(x=>sel.add(x));
+    $$('#tagRow .tag').forEach(x=>x.classList.toggle('on',sel.has(x.dataset.t)));renderPv();$('#cTitle').focus()});
+
+  // 发布 / 草稿
+  function clearEditor(){$('#cTitle').value='';$('#cBody').value='';$('#cSrc').value='';$('#cPin').checked=false;renderPv()}
+  function publish(){
+    const c=cur();if(!c.t){toast('⚠ 先写个标题');$('#cTitle').focus();return}
+    if(!c.tags.length){toast('⚠ 至少选 1 个标签');return}
+    notes.unshift(c);clearEditor();renderFeed(drafts.length);
+    toast($('#cSync').checked?'✓ 已发布，并同步到小程序':'✓ 已发布');
+  }
+  function saveDraft(){const c=cur();if(!c.t&&!c.b){toast('没有内容');return}drafts.unshift({...c,d:'草稿',draft:true});clearEditor();renderFeed(0);toast('✓ 已存入草稿箱')}
+  $('#publish').onclick=publish;$('#saveDraft').onclick=saveDraft;
+  addEventListener('keydown',e=>{
+    if(!$('#v-editor').classList.contains('on'))return;
+    if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();publish()}
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveDraft()}
+  });
+
+  // 排版切换
+  $$('#layoutSeg button').forEach(b=>b.onclick=()=>{$$('#layoutSeg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');$('#feed').className='feed '+b.dataset.l});
+  // 预览设备
+  $$('.device-seg button').forEach(b=>b.onclick=()=>{$$('.device-seg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');$('#pvWrap').className=b.dataset.d==='mobile'?'mobile':''});
+
+  // 主题
+  $('#toggle').onclick=()=>{const l=document.documentElement.dataset.theme==='light';document.documentElement.dataset.theme=l?'':'light';$('#toggle').textContent=l?'☀ light':'☾ dark'};
+
+  // 初始化：放一条示例在编辑器里
+  $('#cTitle').value='CSS 也能做 if 判断了';
+  $('#cBody').value='Chrome 137 开始支持 `if()` 函数，可以根据媒体查询或样式条件直接切换属性值。\n\n```css\n.btn {\n  padding: if(media(width < 600px): 8px; else: 14px);\n}\n```';
+  renderFeed();renderPv();
+  if(window.hljs)document.querySelectorAll('#v-format pre code').forEach(c=>hljs.highlightElement(c));
+
+</script>
+</body>
+</html>

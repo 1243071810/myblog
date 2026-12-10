@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小程序 · 首页</title>
+<link rel="stylesheet" href="miniapp.css">
+</head>
+<body>
+
+<div class="mock-label">MINI APP · HOME</div>
+
+<div class="phone">
+  <div class="phone-screen">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="notch"></div>
+      <div class="status-icons">
+        <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4.5" y="5" width="3" height="6" rx="0.5"/><rect x="9" y="2.5" width="3" height="8.5" rx="0.5"/><rect x="13" y="0" width="3" height="11" rx="0.5"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 3.5c1.8 0 3.4.7 4.6 1.9l1-1A8 8 0 0 0 7.5 1.5 8 8 0 0 0 1.9 4.4l1 1A6.5 6.5 0 0 1 7.5 3.5Z"/><path d="M7.5 6.5c1 0 2 .4 2.7 1.1l1-1A5 5 0 0 0 7.5 5a5 5 0 0 0-3.7 1.6l1 1c.7-.7 1.7-1.1 2.7-1.1Z"/><circle cx="7.5" cy="9.5" r="1.5"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="0.5" width="21" height="11" rx="2.5" stroke="currentColor" opacity="0.4"/><rect x="2" y="2" width="18" height="8" rx="1.5" fill="currentColor"/><path d="M23 4v4a2 2 0 0 0 0-4Z" fill="currentColor" opacity="0.4"/></svg>
+      </div>
+    </div>
+
+    <div class="nav-bar">
+      <div class="title"><span class="g">~/</span>tom<span class="c"></span></div>
+    </div>
+
+    <div class="content">
+      <div class="mp-search">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        搜索文章… <kbd>⌘K</kbd><a href="ask.html" style="margin-left:8px;color:var(--purple);font-family:var(--mono);font-size:10px;letter-spacing:.12em;border:1px solid color-mix(in srgb,var(--purple) 45%,transparent);border-radius:99px;padding:2px 8px;white-space:nowrap">✦ AI</a>
+      </div>
+
+      <div class="seg-tabs">
+        <span class="active">all</span>
+        <span>latest</span>
+        <span>hot</span>
+      </div>
+
+      <div class="chips-row">
+        <div class="chip on">all</div>
+        <div class="chip">frontend</div>
+        <div class="chip">backend</div>
+        <div class="chip">ai</div>
+        <div class="chip">engineering</div>
+      </div>
+
+      <a class="mp-post" href="detail.html">
+        <span class="pin">📌 pinned</span>
+        <div class="meta"><span>2026-12-04</span><span>⏱ 8 min</span><span>👁 4.6k</span></div>
+        <h3>Express 5 入手：从零搭建一个博客后端</h3>
+        <p>Express 5 带来了原生 Promise 错误处理和更现代的路由匹配。用 Express 5 + node:sqlite + JWT 从零搭建博客后端的完整过程。</p>
+        <div class="chips"><span class="chip node">Node.js</span><span class="chip express">Express</span><span class="chip jwt">JWT</span></div>
+      </a>
+
+      <a class="mp-til" href="#">
+        <span class="bolt">⚡</span>
+        <div class="t-main">
+          <div class="meta"><b>#CSS</b><span>12-08</span><span>♡ 42</span></div>
+          <h4>text-wrap: balance 让标题换行更好看</h4>
+          <p>多行标题不再出现最后一行只剩一个字的情况…</p>
+        </div>
+        <span class="go">TIL</span>
+      </a>
+
+      <a class="mp-post" href="#">
+        <div class="meta"><span>2026-11-30</span><span>⏱ 16 min</span><span>👁 5.2k</span></div>
+        <h3>从零实现一个流式 AI 对话组件：SSE 与打字机效果</h3>
+        <p>用 React + TypeScript 手写 ChatGPT 式的流式对话 UI，解决增量 Markdown 闪烁、代码块未闭合、自动滚动等真实问题。</p>
+        <div class="chips"><span class="chip react">React</span><span class="chip ts">TypeScript</span><span class="chip ai">LLM</span></div>
+      </a>
+
+      <a class="mp-post" href="#">
+        <div class="meta"><span>2026-11-18</span><span>⏱ 12 min</span><span>👁 3.1k</span></div>
+        <h3>用 Function Calling 让 AI 操作你的页面</h3>
+        <p>把表单填写、页面跳转、组件状态暴露成 tools，让大模型帮用户"点按钮"。附权限控制与操作回滚方案。</p>
+        <div class="chips"><span class="chip ai">Agent</span><span class="chip react">React</span></div>
+      </a>
+
+      <a class="mp-post" href="#">
+        <div class="meta"><span>2026-11-06</span><span>⏱ 10 min</span><span>👁 2.4k</span></div>
+        <h3>React 19 Server Components 实战：LCP 3.2s → 0.9s</h3>
+        <p>一次真实项目的 RSC 迁移复盘：哪些组件该放服务端、Suspense 边界怎么切、踩过的水合坑。</p>
+        <div class="chips"><span class="chip react">React 19</span><span class="chip ts">Next.js</span></div>
+      </a>
+
+      <div style="text-align:center;padding:18px 0 26px;font-family:var(--mono);font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)">
+        — end of list · 已到底部 —
+      </div>
+    </div>
+
+    <div class="tab-bar">
+      <div class="tab active">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
+        <span>home</span>
+      </div>
+      <div class="tab">
+        <div class="plus">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+        </div>
+        <span style="margin-top:2px">write</span>
+      </div>
+      <div class="tab">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>me</span>
+      </div>
+    </div>
+    <div class="home-indicator"></div>
+  </div>
+</div>
+
+
+<script>
+  // TabBar 跳转
+  document.querySelectorAll('.tab-bar .tab').forEach((t, i) => {
+    t.style.cursor = 'pointer';
+    t.onclick = () => location.href = ['home.html', 'publish.html', 'profile.html'][i];
+  });
+  // 返回
+  document.querySelectorAll('.nav-bar .back').forEach(b => {
+    b.style.cursor = 'pointer';
+    b.onclick = () => location.href = 'home.html';
+  });
+</script>
+
+<script>
+  // seg / chips 切换
+  document.querySelectorAll('.seg-tabs span').forEach(s => s.onclick = () => {
+    document.querySelectorAll('.seg-tabs span').forEach(x => x.classList.remove('active'));
+    s.classList.add('active');
+  });
+  document.querySelectorAll('.chips-row .chip').forEach(c => c.onclick = () => {
+    document.querySelectorAll('.chips-row .chip').forEach(x => x.classList.remove('on'));
+    c.classList.add('on');
+  });
+</script>
+</body>
+</html>
