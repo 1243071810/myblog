@@ -1,4 +1,4 @@
-/*fetch 封装：自动拼 /api、统一错误对象（状态码 + 后端 message）*/
+// 【接口】fetch 封装：自动拼 /api 前缀、统一错误对象 ApiError（状态码 + 后端 message）。全站接口的最底层。
 export class ApiError extends Error {
   status: number
 

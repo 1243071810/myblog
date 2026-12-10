@@ -1,4 +1,4 @@
-/*对着后端接口定义 TS 类型（PostListItem / Post / PostListResponse）*/
+// 【类型】后端接口的 TS 类型：PostListItem（列表项）/ Post（详情）/ PostListResponse（分页响应）。
 export interface PostListItem {
   id: number
   title: string

@@ -1,3 +1,4 @@
+// 【组件】页脚：版权与技术栈声明。用在：Layout 底部，全站共用。
 import { site } from '@/config/site'
 
 export default function SiteFooter() {

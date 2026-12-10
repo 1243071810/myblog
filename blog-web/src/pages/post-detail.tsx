@@ -1,3 +1,4 @@
+// 【页面】文章详情页：阅读进度条、文章头（面包屑/标题/元信息/标签）、Markdown 正文、自动目录、上一篇/下一篇。用在：路由 /posts/:id
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { usePost, usePosts } from '@/hooks/use-posts'

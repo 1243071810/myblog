@@ -1,4 +1,5 @@
-// 首页流内穿插的 TIL 迷你卡（演示数据，阶段③接真实 TIL API）
+// 【组件】TIL 迷你卡：首页文章流里穿插的短笔记条（橙色左边框）。用在：首页第 1 页、置顶卡之后。
+// 备注：一条写死的演示数据，阶段③接真实 TIL API。
 export default function TilMini() {
   return (
     <a

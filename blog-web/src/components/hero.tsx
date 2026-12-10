@@ -1,3 +1,5 @@
+// 【组件】Hero 横幅：徽章 + 渐变大标题 + 简介 + CTA 按钮 + whoami.ts 打字机终端。用在：首页顶部。
+// 备注：文案与代码块内容来自 config/site.ts。
 import { useEffect, useState } from 'react'
 import { site } from '@/config/site'
 

@@ -1,3 +1,5 @@
+// 【组件】首页右侧栏：名片、提交热力图、latest til、tech stack、系列、订阅 共 6 个盒。用在：首页右栏。
+// 备注：除 tech stack 来自 site.ts 外，其余多为演示数据，阶段③接真接口。
 import Heatmap from './heatmap'
 import { site } from '@/config/site'
 

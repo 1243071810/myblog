@@ -1,3 +1,4 @@
+// 【组件】顶部吸顶导航：logo、菜单、搜索框（Ctrl+K 聚焦）、✦ AI 按钮、明暗切换（localStorage 记忆）。用在：Layout 顶部，全站共用。
 import { Link, useLocation } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
 import { site } from '@/config/site'

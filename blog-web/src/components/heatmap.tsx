@@ -1,3 +1,5 @@
+// 【组件】提交热力图：18 周 × 7 天的绿格子（GitHub 风）。用在：首页侧栏。
+// 备注：随机演示数据，阶段③接 GET /api/til/heatmap。
 import { useState } from 'react'
 
 // 提交热力图（演示数据，阶段③接 GET /api/til/heatmap）

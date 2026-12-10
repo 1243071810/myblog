@@ -1,3 +1,4 @@
+// 【组件】分页条：‹ PREV / 页码（01 02）/ NEXT ›，首尾禁用。用在：首页文章列表下方。
 interface PaginationProps {
   page: number
   totalPages: number

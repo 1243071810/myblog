@@ -1,3 +1,4 @@
+// 【组件】全站骨架：吸顶导航 + 页面出口（Outlet）+ 页脚。用在：App.tsx 里包住所有路由。
 import { Outlet } from 'react-router-dom'
 import SiteHeader from './site-header'
 import SiteFooter from './site-footer'

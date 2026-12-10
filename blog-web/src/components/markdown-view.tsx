@@ -1,3 +1,4 @@
+// 【组件】Markdown 正文渲染器：标题锚点、行内代码、表格、终端式代码块（行号+copy+语法高亮）、:::tip|warn|bug 提示块。用在：文章详情页。
 import { useState } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'

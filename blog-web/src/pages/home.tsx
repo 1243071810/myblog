@@ -1,3 +1,4 @@
+// 【页面】首页：Hero + 筛选按钮 + 文章列表（置顶卡/TIL 卡/分页）+ 侧栏。用在：路由 /
 import { useState } from 'react'
 import { usePosts } from '@/hooks/use-posts'
 import Hero from '@/components/hero'

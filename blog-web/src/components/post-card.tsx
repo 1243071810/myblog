@@ -1,3 +1,5 @@
+// 【组件】文章卡片：日期/阅读时长、标题、摘要、标签胶囊，整卡可点进详情。用在：首页列表。
+// 备注：pinned 属性显示 📌 置顶角标；tagsOf/TAG_STYLES 导出给详情页复用（标签是关键词推的演示数据）。
 import { Link } from 'react-router-dom'
 import type { PostListItem } from '@/api/types'
 

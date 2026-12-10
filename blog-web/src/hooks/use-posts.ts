@@ -1,4 +1,4 @@
-//TanStack Query 封装：usePosts / usePost，加载态、缓存、错误态全自动
+// 【Hook】TanStack Query 封装：usePosts（列表分页）/ usePost（详情）——加载态、缓存、错误态全自动。
 import { useQuery } from '@tanstack/react-query'
 import { fetchPost, fetchPosts } from '@/api/posts'
 

@@ -1,3 +1,4 @@
+// 【组件】自动目录：从 Markdown 提取 h2/h3 生成右栏目录（滚动高亮跟随）+ 相关文章卡。用在：文章详情页右栏。
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import GithubSlugger from 'github-slugger'

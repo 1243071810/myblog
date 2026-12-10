@@ -1,4 +1,4 @@
-// 站主资料：改这个文件，全站生效（Hero、侧栏名片、导航 logo、页脚、文章头像）
+// 【配置】站主资料：改这个文件，全站生效（Hero、侧栏名片、导航 logo、页脚、文章头像）。
 export const site = {
   name: 'xxx',
   avatar: 'Z',
