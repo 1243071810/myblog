@@ -29,19 +29,19 @@
 
 **做什么**：
 
-- [ ] 建 `blog-web`：Vite + React + TS + Tailwind + shadcn/ui，目录结构（`src/pages`、`src/components`、`src/api`、`src/hooks`）
-- [ ] 设计稿 `tokens.css` 色板 → Tailwind 主题（暗色默认、亮色切换）
-- [ ] 封装 API 层（fetch + TanStack Query），Vite 代理打通后端
-- [ ] 首页（对应 `index.html`）：文章列表、分页、置顶卡、技术标签胶囊、侧栏
-- [ ] 详情页（对应 `post.html`）：正文渲染、代码高亮、阅读进度条、自动目录、相关文章
-- [ ] 明暗切换 + 响应式布局 + 404 页
+- [x] 建 `blog-web`：Vite + React + TS + Tailwind + shadcn/ui，目录结构（`src/pages`、`src/components`、`src/api`、`src/hooks`）
+- [x] 设计稿 `tokens.css` 色板 → Tailwind 主题（暗色默认、亮色切换）
+- [x] 封装 API 层（fetch + TanStack Query），Vite 代理打通后端
+- [x] 首页（对应 `index.html`）：文章列表、分页、置顶卡、技术标签胶囊、侧栏
+- [x] 详情页（对应 `post.html`）：正文渲染、代码高亮、阅读进度条、自动目录、相关文章
+- [x] 明暗切换 + 响应式布局 + 404 页
 
 **练 React**：组件拆分、props、列表渲染、useState/useEffect/useMemo、路由参数、TanStack Query（useQuery 加载态/缓存）
 
 **顺手做**：
 
-- [ ] 修后端 bug：畸形 JSON / 缺字段返回 500 → 400
-- [ ] posts 表加 `summary`、`reading_minutes` 字段
+- [x] 修后端 bug：畸形 JSON / 缺字段返回 500 → 400
+- [x] posts 表加 `summary`、`reading_minutes` 字段
 
 **验收**：真实文章渲染成 GitHub 风格列表，分页能翻，详情代码块高亮，明暗主题切换正常
 
