@@ -86,8 +86,9 @@ export default function PostDetail() {
 
   const list = listData?.list ?? []
   const index = list.findIndex((p) => p.id === postId)
-  const newer = index > 0 ? list[index - 1] : undefined
-  const older = index >= 0 && index < list.length - 1 ? list[index + 1] : undefined
+  // 按首页列表顺序（最新在前）：上一篇 = 列表上一条（更新），下一篇 = 列表下一条（更早，继续读）
+  const prevPost = index > 0 ? list[index - 1] : undefined
+  const nextPost = index >= 0 && index < list.length - 1 ? list[index + 1] : undefined
   const related = list.filter((p) => p.id !== postId).slice(0, 3)
 
   return (
@@ -177,24 +178,24 @@ export default function PostDetail() {
                 </div>
 
                 <div className="mt-6 grid grid-cols-1 gap-4 min-[600px]:grid-cols-2">
-                  {older ? (
+                  {prevPost ? (
                     <Link
-                      to={`/posts/${older.id}`}
+                      to={`/posts/${prevPost.id}`}
                       className="rounded-[10px] border border-line bg-card p-[18px] transition-colors hover:border-blue"
                     >
                       <small className="font-mono text-xs text-muted-foreground">← 上一篇</small>
-                      <div className="mt-1 font-semibold">{older.title}</div>
+                      <div className="mt-1 font-semibold">{prevPost.title}</div>
                     </Link>
                   ) : (
                     <span />
                   )}
-                  {newer && (
+                  {nextPost && (
                     <Link
-                      to={`/posts/${newer.id}`}
+                      to={`/posts/${nextPost.id}`}
                       className="rounded-[10px] border border-line bg-card p-[18px] text-right transition-colors hover:border-blue"
                     >
                       <small className="font-mono text-xs text-muted-foreground">下一篇 →</small>
-                      <div className="mt-1 font-semibold">{newer.title}</div>
+                      <div className="mt-1 font-semibold">{nextPost.title}</div>
                     </Link>
                   )}
                 </div>
