@@ -8,7 +8,7 @@ const router = express.Router();
 
 // 注册
 router.post('/register', (req, res) => {
-    const { username, password } = req.body;
+    const { username, password } = req.body || {};
     if (!username || !password) return res.status(400).json({ message: '用户名和密码不能为空' });
 
     const exists = db.prepare('SELECT id FROM users WHERE username = ?').get(username);
@@ -21,7 +21,8 @@ router.post('/register', (req, res) => {
 
 // 登录
 router.post('/login', (req, res) => {
-    const { username, password } = req.body;
+    const { username, password } = req.body || {};
+    if (!username || !password) return res.status(400).json({ message: '用户名和密码不能为空' });
     const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
     if (!user || !bcrypt.compareSync(password, user.password)) {
         return res.status(401).json({ message: '用户名或密码错误' });
