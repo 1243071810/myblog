@@ -11,4 +11,10 @@ export default defineConfig({
       '@': resolve(import.meta.dirname, 'src'),
     },
   },
+  server: {
+    proxy: {
+      // /api 转给 Express 后端
+      '/api': 'http://localhost:3000',
+    },
+  },
 })
