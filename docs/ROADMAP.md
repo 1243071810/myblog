@@ -58,6 +58,7 @@
 - [ ] token 存取（localStorage）、请求头自动带 Bearer、路由守卫（未登录跳登录页）
 - [ ] 我的文章管理：改（PUT）/删（DELETE）自己的文章
 - [ ] 退出登录、登录态全局管理
+- [ ] 站主资料后台化（C 方案）：把 `blog-web/src/config/site.ts` 里的 Hero/名片资料迁到数据库，加设置页（配合账号鉴权）
 
 **练 React**：受控表单、Context/轻量状态库管登录态、路由守卫、useRef、防抖（预览联动）
 
@@ -79,6 +80,7 @@
 - [ ] 搜索页（`search.html`）：关键词搜索
 - [ ] 关于页（`about.html`）：时间线、侧栏统计
 - [ ] 后端新接口：`tags` / `tils` / `series` / `projects` 四组 CRUD + `GET /api/til/heatmap`（按天计数）+ `GET /api/search`（SQLite FTS5 全文搜索）
+- [ ] 首页"布景"接真数据：标签胶囊、📌 置顶、筛选按钮 ← tags；侧栏热力图 / TIL 卡 ← tils+heatmap 接口（现在是前端写死的演示数据）
 
 **练 React**：组件复用与组合、自定义 hooks、URL 参数与筛选状态同步、缓存失效策略
 
