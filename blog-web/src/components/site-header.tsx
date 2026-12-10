@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
+import { site } from '@/config/site'
 
 const NAV = [
   { label: 'posts', to: '/' },
@@ -49,7 +50,7 @@ export default function SiteHeader() {
     <header className="sticky top-0 z-10 border-b border-line bg-background/85 backdrop-blur-md">
       <nav className="mx-auto flex h-[62px] max-w-[1240px] items-center justify-between px-6">
         <Link to="/" className="font-mono text-lg font-bold">
-          <span className="text-green">~/</span>tom
+          <span className="text-green">~/</span>{site.name}
           <span className="ml-1 inline-block h-[18px] w-[9px] animate-[blink_1s_steps(1)_infinite] bg-green align-[-3px]" />
         </Link>
 

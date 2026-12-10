@@ -1,4 +1,5 @@
 import Heatmap from './heatmap'
+import { site } from '@/config/site'
 
 function BoxTitle({ children }: { children: string }) {
   return (
@@ -8,19 +9,6 @@ function BoxTitle({ children }: { children: string }) {
     </h4>
   )
 }
-
-const TECH_STACK = [
-  'TypeScript',
-  'React',
-  'Vue',
-  'Next.js',
-  'Node.js',
-  'Express 5',
-  'node:sqlite',
-  'OpenAI API',
-  'LangChain.js',
-  'Vercel AI SDK',
-]
 
 const LATEST_TILS = [
   { title: '⚡ text-wrap: balance', tag: '#CSS' },
@@ -41,17 +29,14 @@ export default function Sidebar() {
       <div className="rounded-xl border border-line bg-card p-[22px]">
         <div className="flex items-center gap-3.5">
           <div className="grid h-14 w-14 place-items-center rounded-xl bg-linear-to-br from-blue to-purple font-mono text-xl font-bold text-white">
-            T
+            {site.avatar}
           </div>
           <div>
-            <b className="block">tom</b>
-            <small className="font-mono text-xs text-muted-foreground">Full-stack × AI Learner</small>
+            <b className="block">{site.name}</b>
+            <small className="font-mono text-xs text-muted-foreground">{site.role}</small>
           </div>
         </div>
-        <p className="mt-3 text-[13.5px] text-muted-foreground">
-          在读学生 / 全栈学习者，前端、后端与 AI 应用都在写。用文字对抗遗忘，偶尔给开源项目提
-          PR。
-        </p>
+        <p className="mt-3 text-[13.5px] text-muted-foreground">{site.bio}</p>
         <div className="mt-3.5 flex gap-2">
           {['GitHub', 'RSS', 'Email'].map((l) => (
             <a
@@ -99,7 +84,7 @@ export default function Sidebar() {
       <div className="rounded-xl border border-line bg-card p-[22px]">
         <BoxTitle>tech stack</BoxTitle>
         <div className="flex flex-wrap gap-1.5">
-          {TECH_STACK.map((t) => (
+          {site.stack.map((t) => (
             <span
               key={t}
               className="rounded-md bg-card2 px-2.5 py-[3px] font-mono text-xs"

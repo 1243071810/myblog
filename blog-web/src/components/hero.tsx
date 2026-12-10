@@ -1,46 +1,51 @@
 import { useEffect, useState } from 'react'
+import { site } from '@/config/site'
 
-// whoami.ts 打字机代码块：[文本, 颜色类]
-const CODE: Array<[string, string]> = [
-  ['const ', 'text-pink'],
-  ['me', 'text-blue'],
-  [' = {\n  name: ', ''],
-  ['"tom"', 'text-green'],
-  [',\n  role: ', ''],
-  ['"Full-stack × AI"', 'text-green'],
-  [',\n  stack: [', ''],
-  ['"React"', 'text-green'],
-  [', ', ''],
-  ['"Express"', 'text-green'],
-  [', ', ''],
-  ['"LLM"', 'text-green'],
-  ['],\n  years: ', ''],
-  ['1', 'text-orange'],
-  [',\n  ', ''],
-  ['async ', 'text-pink'],
-  ['*', ''],
-  ['write', 'text-purple'],
-  ['() {\n    ', ''],
-  ['// 流式输出，边学边写', 'text-muted-foreground'],
-  ['\n    ', ''],
-  ['yield ', 'text-pink'],
-  ['"Build the Stack."', 'text-green'],
-  [';\n    ', ''],
-  ['yield ', 'text-pink'],
-  ['"Ship with AI."', 'text-green'],
-  [';\n  },\n};\n\n', ''],
-  ['for await ', 'text-pink'],
-  ['(', ''],
-  ['const ', 'text-pink'],
-  ['t of ', ''],
-  ['me', 'text-blue'],
-  ['.', ''],
-  ['write', 'text-purple'],
-  ['()) ', ''],
-  ['console', 'text-blue'],
-  ['.log(t);', ''],
-]
+function buildCode(m: typeof site.whoami): Array<[string, string]> {
+  const stackParts: Array<[string, string]> = []
+  m.stack.forEach((s, i) => {
+    stackParts.push([`"${s}"`, 'text-green'])
+    if (i < m.stack.length - 1) stackParts.push([', ', ''])
+  })
 
+  return [
+    ['const ', 'text-pink'],
+    ['me', 'text-blue'],
+    [' = {\n  name: ', ''],
+    [`"${m.name}"`, 'text-green'],
+    [',\n  role: ', ''],
+    [`"${m.role}"`, 'text-green'],
+    [',\n  stack: [', ''],
+    ...stackParts,
+    ['],\n  years: ', ''],
+    [`${m.years}`, 'text-orange'],
+    [',\n  ', ''],
+    ['async ', 'text-pink'],
+    ['*', ''],
+    ['write', 'text-purple'],
+    ['() {\n    ', ''],
+    ['// 边做边写，记录真正跑通的东西', 'text-muted-foreground'],
+    ['\n    ', ''],
+    ['yield ', 'text-pink'],
+    ['"Build the Stack."', 'text-green'],
+    [';\n    ', ''],
+    ['yield ', 'text-pink'],
+    ['"Ship with AI."', 'text-green'],
+    [';\n  },\n};\n\n', ''],
+    ['for await ', 'text-pink'],
+    ['(', ''],
+    ['const ', 'text-pink'],
+    ['t of ', ''],
+    ['me', 'text-blue'],
+    ['.', ''],
+    ['write', 'text-purple'],
+    ['()) ', ''],
+    ['console', 'text-blue'],
+    ['.log(t);', ''],
+  ]
+}
+
+const CODE = buildCode(site.whoami)
 const TOTAL = CODE.reduce((sum, [text]) => sum + text.length, 0)
 
 function Typewriter() {
@@ -97,10 +102,7 @@ export default function Hero() {
           </span>
         </h1>
 
-        <p className="mt-[18px] max-w-[480px] text-base text-muted-foreground">
-          一个全栈学习者的工程笔记。前端 / 后端 / AI 应用开发 —— React、Express、大模型与
-          Agent，只写自己真正跑通过的东西。
-        </p>
+        <p className="mt-[18px] max-w-[480px] text-base text-muted-foreground">{site.intro}</p>
 
         <div className="mt-7 flex gap-3">
           <a
