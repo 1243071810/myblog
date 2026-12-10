@@ -42,7 +42,7 @@ export default function Toc({ content, activeId, progress, related }: TocProps) 
   const headings = useMemo(() => extractHeadings(content), [content])
 
   return (
-    <aside className="sticky top-24 max-h-[calc(100vh-120px)] self-start overflow-auto">
+    <aside className="sticky top-24 hidden max-h-[calc(100vh-120px)] self-start overflow-auto min-[880px]:block">
       <div className="mb-3 flex justify-between font-mono text-[13px] text-muted-foreground">
         <span>
           <span className="text-muted-foreground">// </span>目录

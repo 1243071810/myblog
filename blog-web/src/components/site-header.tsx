@@ -25,7 +25,7 @@ function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      className="cursor-pointer rounded-md border border-line bg-card px-2.5 py-1.5 font-mono text-[13px] text-foreground transition-colors hover:border-blue hover:text-blue"
+      className="shrink-0 cursor-pointer whitespace-nowrap rounded-md border border-line bg-card px-2.5 py-1.5 font-mono text-[13px] text-foreground transition-colors hover:border-blue hover:text-blue"
     >
       {dark ? '☀ light' : '☾ dark'}
     </button>
@@ -55,32 +55,34 @@ export default function SiteHeader() {
           <span className="ml-1 inline-block h-[18px] w-[9px] animate-[blink_1s_steps(1)_infinite] bg-green align-[-3px]" />
         </Link>
 
-        <div className="hidden items-center gap-6 font-mono text-sm md:flex">
-          {NAV.map((item) =>
-            item.to === '#' ? (
-              <a key={item.label} href="#" className="text-muted-foreground transition-colors hover:text-blue">
-                {item.label}
-              </a>
-            ) : (
-              <Link
-                key={item.label}
-                to={item.to}
-                className={`transition-colors hover:text-blue ${pathname === item.to ? 'text-blue before:content-["./"]' : 'text-muted-foreground'}`}
-              >
-                {item.label}
-              </Link>
-            ),
-          )}
+        <div className="flex items-center gap-3">
+          <div className="hidden items-center gap-6 font-mono text-sm min-[920px]:flex">
+            {NAV.map((item) =>
+              item.to === '#' ? (
+                <a key={item.label} href="#" className="text-muted-foreground transition-colors hover:text-blue">
+                  {item.label}
+                </a>
+              ) : (
+                <Link
+                  key={item.label}
+                  to={item.to}
+                  className={`transition-colors hover:text-blue ${pathname === item.to ? 'text-blue before:content-["./"]' : 'text-muted-foreground'}`}
+                >
+                  {item.label}
+                </Link>
+              ),
+            )}
 
-          <div className="flex w-[230px] cursor-text items-center gap-2 rounded-md border border-line bg-card px-3 py-1.5">
-            <input
-              ref={searchRef}
-              placeholder="搜索文章…"
-              className="min-w-0 flex-1 bg-transparent font-mono text-[13px] text-foreground outline-none placeholder:text-muted-foreground"
-            />
-            <kbd className="shrink-0 rounded border border-line px-1.5 font-mono text-[11px] text-muted-foreground">
-              Ctrl K
-            </kbd>
+            <div className="flex w-[230px] cursor-text items-center gap-2 rounded-md border border-line bg-card px-3 py-1.5">
+              <input
+                ref={searchRef}
+                placeholder="搜索文章…"
+                className="min-w-0 flex-1 bg-transparent font-mono text-[13px] text-foreground outline-none placeholder:text-muted-foreground"
+              />
+              <kbd className="shrink-0 rounded border border-line px-1.5 font-mono text-[11px] text-muted-foreground">
+                Ctrl K
+              </kbd>
+            </div>
           </div>
 
           <button

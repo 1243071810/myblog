@@ -91,6 +91,11 @@ const CALLOUTS: Record<string, { label: string; cls: string }> = {
 
 const mdComponents: Components = {
   pre: (props) => <CodeBlock {...(props as React.ComponentProps<'pre'> & { node?: HastNode })} />,
+  table: ({ children }) => (
+    <div className="my-5 overflow-x-auto rounded-lg border border-line">
+      <table className="w-full min-w-[520px] border-collapse text-[14.5px]">{children}</table>
+    </div>
+  ),
   h2: ({ id, children }) => (
     <h2 id={id}>
       <a className="anchor" href={`#${id}`}>

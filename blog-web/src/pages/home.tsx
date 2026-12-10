@@ -75,7 +75,7 @@ export default function Home() {
 
           {data && posts.length === 0 && (
             <div className="rounded-xl border border-dashed border-line bg-card p-14 text-center">
-              <div className="mb-3 font-mono text-4xl font-bold text-transparent [-webkit-text-stroke:1px_var(--muted-foreground)]">
+              <div className="mb-3 font-mono text-4xl font-bold text-transparent [-webkit-text-stroke:1px_var(--muted)]">
                 404
               </div>
               <h3 className="text-[17px] font-bold">还没有文章</h3>

@@ -178,11 +178,8 @@ html {
 }
 .article table {
   width: 100%;
-  margin: 20px 0;
   border-collapse: collapse;
   font-size: 14.5px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
 }
 .article th,
 .article td {
