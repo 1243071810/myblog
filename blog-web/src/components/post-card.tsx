@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import type { PostListItem } from '@/api/types'
 
 // 关键词 → 标签配色（演示映射，阶段③接真实 tags API）
-const TAG_STYLES: Record<string, string> = {
+export const TAG_STYLES: Record<string, string> = {
   'Node.js': 'text-green border-green/40',
   Express: 'text-purple border-purple/40',
   SQLite: 'text-orange border-orange/40',
@@ -30,7 +30,7 @@ const KEYWORDS: Array<[string, string]> = [
   ['Security', 'Security'],
 ]
 
-function tagsOf(post: PostListItem): string[] {
+export function tagsOf(post: PostListItem): string[] {
   const text = `${post.title} ${post.summary ?? ''}`
   const tags: string[] = []
   for (const [keyword, tag] of KEYWORDS) {

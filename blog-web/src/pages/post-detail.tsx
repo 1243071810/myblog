@@ -1,31 +1,224 @@
-import { useParams } from 'react-router-dom'
-import { usePost } from '@/hooks/use-posts'
+import { useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { usePost, usePosts } from '@/hooks/use-posts'
+import MarkdownView from '@/components/markdown-view'
+import Toc from '@/components/toc'
+import { TAG_STYLES, tagsOf } from '@/components/post-card'
+import { site } from '@/config/site'
 
-// 详情页整页在阶段①-5 实现，这里先放联调占位
+const ICON = {
+  like: 'M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z',
+  star: 'm12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z',
+  comment:
+    'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
+  share:
+    'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71',
+}
+
+function ActionButton({
+  path,
+  label,
+  count,
+  active = false,
+  onClick,
+}: {
+  path: string
+  label: string
+  count?: number
+  active?: boolean
+  onClick?: () => void
+}) {
+  return (
+    <div className="flex flex-col items-center gap-[3px]">
+      <button
+        type="button"
+        title={label}
+        onClick={onClick}
+        className={`grid h-11 w-11 cursor-pointer place-items-center rounded-full border bg-card transition-all hover:border-muted-foreground hover:text-foreground ${
+          active ? 'border-pink text-pink [&_svg]:fill-current' : 'border-line text-muted-foreground'
+        }`}
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d={path} />
+        </svg>
+      </button>
+      {count !== undefined && (
+        <small className="w-11 text-center font-mono text-[11px] leading-none text-muted-foreground">
+          {count}
+        </small>
+      )}
+    </div>
+  )
+}
+
 export default function PostDetail() {
   const { id } = useParams()
   const postId = Number(id)
   const { data, isPending, isError, error } = usePost(postId)
+  const { data: listData } = usePosts(1, 20)
+
+  const [progress, setProgress] = useState(0)
+  const [activeId, setActiveId] = useState<string | null>(null)
+  const [showTop, setShowTop] = useState(false)
+  const [liked, setLiked] = useState(false)
+  const [shared, setShared] = useState(false)
+
+  useEffect(() => {
+    const onScroll = () => {
+      const doc = document.documentElement
+      const max = doc.scrollHeight - doc.clientHeight
+      setProgress(max > 0 ? Math.min(100, Math.round((doc.scrollTop / max) * 100)) : 0)
+      setShowTop(doc.scrollTop > 600)
+
+      let current: string | null = null
+      document
+        .querySelectorAll<HTMLElement>('article h2[id], article h3[id]')
+        .forEach((el) => {
+          if (el.getBoundingClientRect().top < innerHeight * 0.3) current = el.id
+        })
+      setActiveId(current)
+    }
+    addEventListener('scroll', onScroll, { passive: true })
+    onScroll()
+    return () => removeEventListener('scroll', onScroll)
+  }, [data])
+
+  const list = listData?.list ?? []
+  const index = list.findIndex((p) => p.id === postId)
+  const newer = index > 0 ? list[index - 1] : undefined
+  const older = index >= 0 && index < list.length - 1 ? list[index + 1] : undefined
+  const related = list.filter((p) => p.id !== postId).slice(0, 3)
 
   return (
-    <div className="mx-auto max-w-[880px] px-6 py-14">
-      <p className="font-mono text-sm text-muted-foreground">$ cat /posts/{id}</p>
+    <>
+      {/* 阅读进度条 */}
+      <div
+        className="fixed left-0 top-0 z-20 h-[3px] transition-[width] duration-100"
+        style={{
+          width: `${progress}%`,
+          background: 'linear-gradient(90deg, var(--blue), var(--purple), var(--pink))',
+        }}
+      />
 
-      {isPending && <p className="mt-4 font-mono text-sm text-muted-foreground">加载中…</p>}
-      {isError && <p className="mt-4 font-mono text-sm text-pink">出错了：{error.message}</p>}
+      <div className="mx-auto grid max-w-[1240px] grid-cols-1 justify-center gap-12 px-6 py-10 min-[880px]:grid-cols-[minmax(0,760px)_260px] min-[1150px]:grid-cols-[56px_minmax(0,760px)_260px]">
+        {/* 左侧操作栏（演示交互） */}
+        <div className="sticky top-[110px] hidden self-start flex-col items-center gap-3.5 min-[1150px]:flex">
+          <ActionButton
+            path={ICON.like}
+            label="点赞"
+            count={128 + (liked ? 1 : 0)}
+            active={liked}
+            onClick={() => setLiked((v) => !v)}
+          />
+          <ActionButton path={ICON.star} label="收藏" count={42} />
+          <ActionButton path={ICON.comment} label="评论" count={16} />
+          <ActionButton
+            path={ICON.share}
+            label="复制链接"
+            onClick={() => {
+              navigator.clipboard?.writeText(location.href)
+              setShared(true)
+              setTimeout(() => setShared(false), 1500)
+            }}
+          />
+          {shared && <small className="font-mono text-[10px] text-green">✓</small>}
+        </div>
 
-      {data && (
-        <>
-          <h1 className="mt-4 text-4xl font-extrabold tracking-tight">{data.title}</h1>
-          <p className="mt-3 font-mono text-xs text-muted-foreground">
-            {data.author} · {data.created_at.slice(0, 10)} · ⏱ {data.reading_minutes} min
-          </p>
-          <article className="mt-8 whitespace-pre-wrap leading-[1.85]">{data.content}</article>
-          <p className="mt-10 rounded-md border border-dashed border-line p-4 font-mono text-xs text-muted-foreground">
-            // 详情页排版（代码高亮、阅读进度、自动目录）在阶段①-5 实现
-          </p>
-        </>
-      )}
-    </div>
+        {/* 正文 */}
+        <main className="min-w-0">
+          {isPending && <p className="font-mono text-sm text-muted-foreground">加载中…</p>}
+          {isError && <p className="font-mono text-sm text-pink">出错了：{error.message}</p>}
+
+          {data && (
+            <>
+              <div className="mb-[18px] font-mono text-[13px] text-muted-foreground">
+                <Link to="/" className="transition-colors hover:text-blue">
+                  ~/posts
+                </Link>{' '}
+                <span className="text-green">/</span> post-{data.id}.md
+              </div>
+
+              <h1 className="text-[clamp(28px,4vw,40px)] font-extrabold leading-[1.35] tracking-tight">
+                {data.title}
+              </h1>
+
+              <div className="my-5 flex flex-wrap items-center gap-3.5 font-mono text-[13px] text-muted-foreground">
+                <div className="grid h-[34px] w-[34px] place-items-center rounded-lg bg-linear-to-br from-blue to-purple text-[13px] font-bold text-white">
+                  {site.avatar}
+                </div>
+                <b className="font-semibold text-foreground">{data.author}</b>
+                <span>📅 {data.created_at.slice(0, 10)}</span>
+                {data.reading_minutes != null && <span>⏱ {data.reading_minutes} min read</span>}
+                {data.updated_at.slice(0, 10) !== data.created_at.slice(0, 10) && (
+                  <span>✎ 更新于 {data.updated_at.slice(5, 10)}</span>
+                )}
+              </div>
+
+              {tagsOf(data).length > 0 && (
+                <div className="mb-6 flex flex-wrap gap-1.5">
+                  {tagsOf(data).map((tag) => (
+                    <span
+                      key={tag}
+                      className={`inline-flex rounded-full border px-[9px] py-0.5 font-mono text-[11.5px] ${TAG_STYLES[tag] ?? 'border-line text-muted-foreground'}`}
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <MarkdownView content={data.content} />
+
+              <div className="mt-14 border-t border-line pt-6">
+                <div className="rounded-[10px] border border-line bg-card p-3.5 px-[18px] text-[13px] text-muted-foreground">
+                  📄 <b className="text-foreground">版权声明</b>：本文采用 CC BY-NC-SA 4.0
+                  协议，转载请注明出处。
+                </div>
+
+                <div className="mt-6 grid grid-cols-1 gap-4 min-[600px]:grid-cols-2">
+                  {older ? (
+                    <Link
+                      to={`/posts/${older.id}`}
+                      className="rounded-[10px] border border-line bg-card p-[18px] transition-colors hover:border-blue"
+                    >
+                      <small className="font-mono text-xs text-muted-foreground">← 上一篇</small>
+                      <div className="mt-1 font-semibold">{older.title}</div>
+                    </Link>
+                  ) : (
+                    <span />
+                  )}
+                  {newer && (
+                    <Link
+                      to={`/posts/${newer.id}`}
+                      className="rounded-[10px] border border-line bg-card p-[18px] text-right transition-colors hover:border-blue"
+                    >
+                      <small className="font-mono text-xs text-muted-foreground">下一篇 →</small>
+                      <div className="mt-1 font-semibold">{newer.title}</div>
+                    </Link>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
+        </main>
+
+        {/* 右侧目录 + 相关文章 */}
+        {data && (
+          <Toc content={data.content} activeId={activeId} progress={progress} related={related} />
+        )}
+      </div>
+
+      {/* 回到顶部 */}
+      <button
+        type="button"
+        title="回到顶部"
+        onClick={() => scrollTo({ top: 0, behavior: 'smooth' })}
+        className={`fixed bottom-6 right-6 z-20 grid h-[42px] w-[42px] cursor-pointer place-items-center rounded-[10px] border border-line bg-card text-base text-foreground transition-opacity duration-300 ${
+          showTop ? 'opacity-100' : 'pointer-events-none opacity-0'
+        }`}
+      >
+        ↑
+      </button>
+    </>
   )
 }

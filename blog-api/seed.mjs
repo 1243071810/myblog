@@ -28,14 +28,104 @@ const samples = [
   {
     title: 'Express 5 + SQLite 搭博客后端',
     summary: '不用装数据库，Node 内置的 node:sqlite 一个文件搞定',
-    content:
-      '用 Node 内置的 node:sqlite 就不用装数据库了，数据保存在 blog.db 文件里，首次启动自动建表。Express 5 的路由和中间件写起来也很顺手。',
-    reading_minutes: 3,
+    content: `学后端最快的方式不是刷教程，而是**真的把一个能用的服务跑起来**。这篇文章记录我用 Express 5 + node:sqlite + JWT 从零搭建博客后端的完整过程。
+
+## 整体架构与数据流
+
+一次请求经过四层：路由接收参数 → 中间件校验鉴权 → 数据库读写 → 统一格式返回。刻意保持扁平，不做过度分层。
+
+:::tip
+本项目不需要另外安装数据库，数据保存在 \`blog.db\` 文件里，首次启动时会自动建表。Node.js ≥ 22.13 即可（需要内置的 \`node:sqlite\` 模块）。
+:::
+
+### 项目结构
+
+路由、中间件、数据库各司其职。对于个人博客这种规模，三四个文件就是最好的架构：
+
+\`\`\`bash
+blog-api/
+├── src/
+│   ├── app.js            # 入口：服务 + 中间件 + 路由
+│   ├── db.js             # SQLite 连接与建表
+│   └── routes/
+│       ├── auth.js       # 注册 / 登录
+│       └── posts.js      # 文章 CRUD
+├── test.http             # 接口测试
+└── package.json
+\`\`\`
+
+### 数据表设计
+
+只有两张表：\`users\` 和 \`posts\`。\`author_id\` 关联用户，删除文章时只允许作者本人操作：
+
+\`\`\`sql
+CREATE TABLE IF NOT EXISTS posts (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  title      TEXT NOT NULL,
+  content    TEXT NOT NULL,
+  author_id  INTEGER NOT NULL REFERENCES users(id),
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+\`\`\`
+
+## 核心实现
+
+### JWT 鉴权中间件
+
+登录成功后签发 7 天有效期的 Token，放在请求头 \`Authorization: Bearer <token>\` 里。校验失败返回 401：
+
+\`\`\`js
+function auth(req, res, next) {
+  const token = req.headers.authorization?.replace('Bearer ', '');
+  if (!token) return res.status(401).json({ message: '请先登录' });
+  try {
+    req.user = jwt.verify(token, JWT_SECRET);
+    next();
+  } catch {
+    res.status(401).json({ message: '登录已过期，请重新登录' });
+  }
+}
+\`\`\`
+
+:::warn
+默认的 \`JWT_SECRET\` 上线前必须换成随机长字符串，否则等于没加密。最好在启动时检查环境变量，没有配置就直接拒绝启动。
+:::
+
+## 踩过的坑
+
+:::bug
+Windows 路径写进 SQLite 时，反斜杠会被当转义符，路径直接坏掉。用 \`path.join(__dirname, '../blog.db')\` 生成跨平台路径。
+:::
+
+- **列表查询变慢**：文章多了以后按 \`author_id\` 查询明显变卡，加上索引立刻恢复
+- **异步错误直接崩服务**：Express 5 会把异步路由抛出的 rejection 自动送进错误中间件
+
+## 总结
+
+> 框架的升级，本质上是把过去的经验固化成默认行为。
+
+主要接口的预期状态码一览：
+
+| 接口 | 方法 | 成功 | 失败 |
+|---|---|---|---|
+| /auth/register | POST | 201 | 409 用户名已存在 |
+| /auth/login | POST | 200 | 401 密码错误 |
+| /posts/:id | PUT | 200 | 403 非作者本人 |
+| /posts/:id | DELETE | 200 | 404 文章不存在 |`,
+    reading_minutes: 8,
   },
   {
     title: 'React 练习：TanStack Query 取数',
     summary: 'useQuery 管加载态和缓存，告别手写 useEffect',
-    content: 'useQuery 帮我们管加载态、错误态和缓存，组件里只写「要什么数据」。',
+    content: `useQuery 帮我们管加载态、错误态和缓存，组件里只写「要什么数据」。
+
+## 一行代码的取数
+
+\`\`\`ts
+const { data, isPending, error } = usePosts(page, 5)
+\`\`\`
+
+对比手写 useEffect + setState，省掉的不只是行数，还有竞态、缓存和重试这些坑。`,
     reading_minutes: 2,
   },
   {
