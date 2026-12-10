@@ -11,12 +11,14 @@ db.exec(`
     created_at TEXT DEFAULT CURRENT_TIMESTAMP
   );
   CREATE TABLE IF NOT EXISTS posts (
-    id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    title      TEXT NOT NULL,
-    content    TEXT NOT NULL,
-    author_id  INTEGER NOT NULL REFERENCES users(id),
-    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-    updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    title           TEXT NOT NULL,
+    content         TEXT NOT NULL,
+    summary         TEXT,
+    reading_minutes INTEGER,
+    author_id       INTEGER NOT NULL REFERENCES users(id),
+    created_at      TEXT DEFAULT CURRENT_TIMESTAMP,
+    updated_at      TEXT DEFAULT CURRENT_TIMESTAMP
   );
 `);
 
