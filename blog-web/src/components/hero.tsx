@@ -1,0 +1,132 @@
+import { useEffect, useState } from 'react'
+
+// whoami.ts 打字机代码块：[文本, 颜色类]
+const CODE: Array<[string, string]> = [
+  ['const ', 'text-pink'],
+  ['me', 'text-blue'],
+  [' = {\n  name: ', ''],
+  ['"tom"', 'text-green'],
+  [',\n  role: ', ''],
+  ['"Full-stack × AI"', 'text-green'],
+  [',\n  stack: [', ''],
+  ['"React"', 'text-green'],
+  [', ', ''],
+  ['"Express"', 'text-green'],
+  [', ', ''],
+  ['"LLM"', 'text-green'],
+  ['],\n  years: ', ''],
+  ['1', 'text-orange'],
+  [',\n  ', ''],
+  ['async ', 'text-pink'],
+  ['*', ''],
+  ['write', 'text-purple'],
+  ['() {\n    ', ''],
+  ['// 流式输出，边学边写', 'text-muted-foreground'],
+  ['\n    ', ''],
+  ['yield ', 'text-pink'],
+  ['"Build the Stack."', 'text-green'],
+  [';\n    ', ''],
+  ['yield ', 'text-pink'],
+  ['"Ship with AI."', 'text-green'],
+  [';\n  },\n};\n\n', ''],
+  ['for await ', 'text-pink'],
+  ['(', ''],
+  ['const ', 'text-pink'],
+  ['t of ', ''],
+  ['me', 'text-blue'],
+  ['.', ''],
+  ['write', 'text-purple'],
+  ['()) ', ''],
+  ['console', 'text-blue'],
+  ['.log(t);', ''],
+]
+
+const TOTAL = CODE.reduce((sum, [text]) => sum + text.length, 0)
+
+function Typewriter() {
+  const [shown, setShown] = useState(0)
+
+  useEffect(() => {
+    if (shown >= TOTAL) return
+    const id = setTimeout(() => setShown((n) => n + 1), 18)
+    return () => clearTimeout(id)
+  }, [shown])
+
+  let consumed = 0
+
+  return (
+    <pre className="min-h-[250px] overflow-x-auto p-5 font-mono text-[13.5px] leading-[1.85]">
+      {CODE.map(([text, cls], i) => {
+        const start = consumed
+        consumed += text.length
+        const visible = text.slice(0, Math.max(0, shown - start))
+        return visible ? (
+          <span key={i} className={cls}>
+            {visible}
+          </span>
+        ) : null
+      })}
+      {shown < TOTAL && (
+        <span className="ml-0.5 inline-block h-[1.05em] w-[0.55em] animate-[blink_1s_steps(1)_infinite] bg-green align-[-2px]" />
+      )}
+    </pre>
+  )
+}
+
+export default function Hero() {
+  return (
+    <section className="grid grid-cols-1 items-center gap-12 py-14 min-[920px]:grid-cols-2 min-[920px]:py-[72px]">
+      <div>
+        <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-green/40 bg-green/10 px-3 py-1 font-mono text-xs text-green">
+          <i className="h-[7px] w-[7px] rounded-full bg-green shadow-[0_0_8px_var(--green)]" />
+          v2026.12 · 本周更新 3 篇 · 新系列《AI 应用前端工程》
+        </div>
+
+        <h1 className="text-[clamp(32px,4.5vw,50px)] font-extrabold leading-[1.25] tracking-tight">
+          Build the Stack,
+          <br />
+          <span
+            style={{
+              background: 'linear-gradient(90deg, var(--blue), var(--purple), var(--pink))',
+              WebkitBackgroundClip: 'text',
+              backgroundClip: 'text',
+              color: 'transparent',
+            }}
+          >
+            Ship with AI.
+          </span>
+        </h1>
+
+        <p className="mt-[18px] max-w-[480px] text-base text-muted-foreground">
+          一个全栈学习者的工程笔记。前端 / 后端 / AI 应用开发 —— React、Express、大模型与
+          Agent，只写自己真正跑通过的东西。
+        </p>
+
+        <div className="mt-7 flex gap-3">
+          <a
+            href="#posts"
+            className="inline-flex items-center gap-2 rounded-md border border-green bg-green px-[18px] py-2.5 font-mono text-sm text-white transition-[filter] hover:brightness-110"
+          >
+            $ cat latest.md
+          </a>
+          <a
+            href="#"
+            className="inline-flex items-center gap-2 rounded-md border border-line bg-card px-[18px] py-2.5 font-mono text-sm transition-[filter] hover:brightness-110"
+          >
+            ★ GitHub
+          </a>
+        </div>
+      </div>
+
+      <div className="overflow-hidden rounded-xl border border-line bg-card shadow-[0_20px_50px_rgba(0,0,0,0.35)]">
+        <div className="flex items-center gap-[7px] border-b border-line bg-card2 px-3.5 py-3">
+          <span className="h-3 w-3 rounded-full bg-[#ff5f56]" />
+          <span className="h-3 w-3 rounded-full bg-[#ffbd2e]" />
+          <span className="h-3 w-3 rounded-full bg-[#27c93f]" />
+          <small className="ml-2.5 font-mono text-xs text-muted-foreground">whoami.ts</small>
+        </div>
+        <Typewriter />
+      </div>
+    </section>
+  )
+}

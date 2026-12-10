@@ -54,6 +54,8 @@
   --color-orange: var(--orange);
   --color-pink: var(--pink);
   --color-yellow: var(--yellow);
+  --color-react: #61dafb;
+  --color-vue: #42b883;
 
   /* —— 字体（设计稿 §3）—— */
   --font-sans: var(--sans);
@@ -103,6 +105,12 @@
   --orange: #f0883e;
   --pink: #ff7b72;
   --yellow: #d29922;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
 }
 
 @layer base {

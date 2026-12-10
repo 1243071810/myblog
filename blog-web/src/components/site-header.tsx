@@ -1,0 +1,95 @@
+import { Link, useLocation } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+
+const NAV = [
+  { label: 'posts', to: '/' },
+  { label: 'series', to: '#' },
+  { label: 'projects', to: '#' },
+  { label: 'til', to: '#' },
+  { label: 'about', to: '#' },
+]
+
+function ThemeToggle() {
+  const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'))
+
+  const toggle = () => {
+    const next = !dark
+    document.documentElement.classList.toggle('dark', next)
+    localStorage.setItem('theme', next ? 'dark' : 'light')
+    setDark(next)
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      className="cursor-pointer rounded-md border border-line bg-card px-2.5 py-1.5 font-mono text-[13px] text-foreground transition-colors hover:border-blue hover:text-blue"
+    >
+      {dark ? '☀ light' : '☾ dark'}
+    </button>
+  )
+}
+
+export default function SiteHeader() {
+  const { pathname } = useLocation()
+  const searchRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        searchRef.current?.focus()
+      }
+    }
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  }, [])
+
+  return (
+    <header className="sticky top-0 z-10 border-b border-line bg-background/85 backdrop-blur-md">
+      <nav className="mx-auto flex h-[62px] max-w-[1240px] items-center justify-between px-6">
+        <Link to="/" className="font-mono text-lg font-bold">
+          <span className="text-green">~/</span>tom
+          <span className="ml-1 inline-block h-[18px] w-[9px] animate-[blink_1s_steps(1)_infinite] bg-green align-[-3px]" />
+        </Link>
+
+        <div className="hidden items-center gap-6 font-mono text-sm md:flex">
+          {NAV.map((item) =>
+            item.to === '#' ? (
+              <a key={item.label} href="#" className="text-muted-foreground transition-colors hover:text-blue">
+                {item.label}
+              </a>
+            ) : (
+              <Link
+                key={item.label}
+                to={item.to}
+                className={`transition-colors hover:text-blue ${pathname === item.to ? 'text-blue before:content-["./"]' : 'text-muted-foreground'}`}
+              >
+                {item.label}
+              </Link>
+            ),
+          )}
+
+          <div className="flex w-[230px] cursor-text items-center gap-2 rounded-md border border-line bg-card px-3 py-1.5">
+            <input
+              ref={searchRef}
+              placeholder="搜索文章…"
+              className="min-w-0 flex-1 bg-transparent font-mono text-[13px] text-foreground outline-none placeholder:text-muted-foreground"
+            />
+            <kbd className="shrink-0 rounded border border-line px-1.5 font-mono text-[11px] text-muted-foreground">
+              Ctrl K
+            </kbd>
+          </div>
+
+          <button
+            type="button"
+            className="cursor-pointer rounded-md border border-purple/45 bg-card px-2.5 py-1.5 font-mono text-[13px] text-purple transition-colors hover:border-purple"
+          >
+            ✦ AI
+          </button>
+          <ThemeToggle />
+        </div>
+      </nav>
+    </header>
+  )
+}

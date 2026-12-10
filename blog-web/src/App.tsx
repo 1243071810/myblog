@@ -1,39 +1,28 @@
-import { usePosts } from '@/hooks/use-posts'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import Layout from '@/components/layout'
+import Home from '@/pages/home'
+import PostDetail from '@/pages/post-detail'
 
 export default function App() {
-  const { data, isPending, isError, error, isFetching } = usePosts(1, 5)
-
   return (
-    <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 px-6 py-12">
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <p className="font-mono text-sm text-muted-foreground">$ curl /api/posts</p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight">数据已联通</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            阶段①-3 · Vite 代理 → Express → SQLite · TanStack Query 取数
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => document.documentElement.classList.toggle('dark')}
-          className="shrink-0 cursor-pointer rounded-md border border-line bg-card2 px-4 py-2 font-mono text-sm transition-colors hover:border-blue hover:text-blue"
-        >
-          $ toggle-theme
-        </button>
-      </header>
-
-      {isPending && <p className="font-mono text-sm text-muted-foreground">加载中…</p>}
-      {isError && (
-        <p className="font-mono text-sm text-pink">出错了：{error.message}</p>
-      )}
-      {data && (
-        <pre className="overflow-auto rounded-lg border border-line bg-card p-4 font-mono text-xs leading-relaxed text-foreground">
-          {JSON.stringify(data, null, 2)}
-        </pre>
-      )}
-      {isFetching && !isPending && (
-        <p className="font-mono text-xs text-muted-foreground">后台刷新中…</p>
-      )}
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/posts/:id" element={<PostDetail />} />
+          <Route
+            path="*"
+            element={
+              <div className="mx-auto max-w-[880px] px-6 py-24 text-center font-mono text-muted-foreground">
+                <p className="text-6xl font-bold text-transparent [-webkit-text-stroke:1px_var(--muted-foreground)]">
+                  404
+                </p>
+                <p className="mt-4 text-sm">页面不存在（404 整页设计在阶段①-6）</p>
+              </div>
+            }
+          />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   )
 }
