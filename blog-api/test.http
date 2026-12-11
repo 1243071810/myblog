@@ -37,3 +37,56 @@ Authorization: Bearer {{login.response.body.token}}
 ### 删除文章
 DELETE {{base}}/posts/{{create.response.body.id}}
 Authorization: Bearer {{login.response.body.token}}
+
+### 文章列表（按标签筛选）
+GET {{base}}/posts?tag=React&page=1&size=10
+
+### 标签列表
+GET {{base}}/tags
+
+### TIL 列表
+GET {{base}}/til?tag=CSS&page=1&size=10
+
+### TIL 热力图
+GET {{base}}/til/heatmap
+
+### 记一条 TIL
+# @name til
+POST {{base}}/til
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{"title":"text-wrap: balance","content":"标题换行更好看","tags":["CSS"],"source_url":"https://developer.mozilla.org"}
+
+### TIL 详情
+GET {{base}}/til/{{til.response.body.id}}
+
+### 删除 TIL
+DELETE {{base}}/til/{{til.response.body.id}}
+Authorization: Bearer {{login.response.body.token}}
+
+### 系列列表（含系列内文章和进度）
+GET {{base}}/series
+
+### 建系列（post_ids 顺序 = 系列内顺序）
+POST {{base}}/series
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{"name":"Express 5 实战","description":"边做边学","planned":4,"post_ids":[1,2]}
+
+### 项目集
+GET {{base}}/projects
+
+### 建项目
+POST {{base}}/projects
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{"name":"blog-api","icon":"📝","status":"live","tech":["Node.js","Express"],"description":"本站后端","stars":12}
+
+### 全文搜索（短词走 LIKE 兜底）
+GET {{base}}/search?q=Express
+
+### 搜索（只搜 TIL）
+GET {{base}}/search?q=balance&type=til

@@ -1,0 +1,120 @@
+// 【路由】TIL（Today I Learned 短笔记）接口：
+//   GET /            列表（公开，?tag=&page=&size= 标签筛选 + 分页）
+//   GET /heatmap     连续记录热力图（公开，按天计数）—— 必须写在 /:id 之前
+//   GET /:id         详情（公开）
+//   POST /           记一条（登录；title ≤ 60 字、tags ≤ 2，设计稿约定）
+//   PUT / DELETE     改删（登录 + 本人）
+const express = require('express');
+const { db, indexDoc, removeDoc } = require('../db');
+const { auth } = require('../middleware/auth');
+const { normalizeTags, setTilTags, tagNamesFor } = require('../tag-utils');
+
+const router = express.Router();
+
+// TIL 列表  GET /api/til?tag=CSS&page=1&size=10
+router.get('/', (req, res) => {
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const size = Math.min(50, parseInt(req.query.size) || 10);
+    const tag = (req.query.tag || '').trim().replace(/^#/, '');
+
+    const where = ['1=1'];
+    const params = [];
+    let join = '';
+    if (tag) {
+        join = 'JOIN til_tags tt ON tt.til_id = x.id JOIN tags t ON t.id = tt.tag_id';
+        where.push('t.name = ?');
+        params.push(tag);
+    }
+
+    const list = db.prepare(`
+        SELECT x.id, x.title, x.content, x.source_url, x.created_at, u.username AS author
+        FROM tils x JOIN users u ON x.author_id = u.id ${join}
+        WHERE ${where.join(' AND ')}
+        ORDER BY x.created_at DESC, x.id DESC LIMIT ? OFFSET ?
+    `).all(...params, size, (page - 1) * size);
+    const { total } = db.prepare(`
+        SELECT COUNT(DISTINCT x.id) AS total FROM tils x ${join} WHERE ${where.join(' AND ')}
+    `).get(...params);
+
+    const tagMap = tagNamesFor('tils', 'til_id', list.map((x) => x.id));
+    for (const x of list) x.tags = tagMap[x.id] ?? [];
+
+    res.json({ list, total, page, size });
+});
+
+// 连续记录热力图：按天计数（'localtime' 把 UTC 时间戳换算成本地日期再取天）  GET /api/til/heatmap
+// 返回 { days: { '2026-12-08': 3, ... } }，连续天数/本月条数由前端算（展示逻辑不值得占接口）
+router.get('/heatmap', (req, res) => {
+    const rows = db.prepare(`
+        SELECT date(created_at, 'localtime') AS day, COUNT(*) AS n
+        FROM tils GROUP BY day ORDER BY day
+    `).all();
+    const days = {};
+    for (const r of rows) days[r.day] = r.n;
+    res.json({ days });
+});
+
+// TIL 详情  GET /api/til/:id
+router.get('/:id', (req, res) => {
+    const til = db.prepare(`
+        SELECT x.*, u.username AS author
+        FROM tils x JOIN users u ON x.author_id = u.id
+        WHERE x.id = ?
+    `).get(req.params.id);
+    if (!til) return res.status(404).json({ message: 'TIL 不存在' });
+    til.tags = tagNamesFor('tils', 'til_id', [til.id])[til.id] ?? [];
+    res.json(til);
+});
+
+// 记一条 TIL（需登录）
+router.post('/', auth, (req, res) => {
+    const { title, content, source_url, tags, created_at } = req.body || {};
+    if (!title || !content) return res.status(400).json({ message: '标题和内容不能为空' });
+    if (title.length > 60) return res.status(400).json({ message: '标题最多 60 字' });
+    if (content.length > 2000) return res.status(400).json({ message: '内容最多 2000 字' });
+
+    // created_at 可选：补发历史日期（seed / 数据迁移用），前端正常不传
+    const result = db.prepare('INSERT INTO tils (title, content, source_url, author_id, created_at) VALUES (?, ?, ?, ?, ?)')
+        .run(title, content, source_url || null, req.user.id, created_at || new Date().toISOString());
+    const id = Number(result.lastInsertRowid);
+
+    const tagNames = normalizeTags(tags, 2);
+    setTilTags(id, tagNames);   // TIL 标签 ≤ 2（设计稿约定）
+    indexDoc('til', id, title, `${content} ${tagNames.join(' ')}`, created_at || new Date().toISOString());
+    res.status(201).json({ id });
+});
+
+// 查 TIL 并校验作者（和 posts.js 的 findOwnPost 同一套路）
+function findOwnTil(req, res) {
+    const til = db.prepare('SELECT * FROM tils WHERE id = ?').get(req.params.id);
+    if (!til) { res.status(404).json({ message: 'TIL 不存在' }); return null; }
+    if (til.author_id !== req.user.id) { res.status(403).json({ message: '只能操作自己的 TIL' }); return null; }
+    return til;
+}
+
+// 修改 TIL（需登录 + 本人）
+router.put('/:id', auth, (req, res) => {
+    const til = findOwnTil(req, res);
+    if (!til) return;
+    const { title = til.title, content = til.content, source_url, tags } = req.body || {};
+    if (title.length > 60) return res.status(400).json({ message: '标题最多 60 字' });
+    if (content.length > 2000) return res.status(400).json({ message: '内容最多 2000 字' });
+
+    db.prepare('UPDATE tils SET title = ?, content = ?, source_url = ? WHERE id = ?')
+        .run(title, content, source_url === undefined ? til.source_url : (source_url || null), til.id);
+    if (tags !== undefined) setTilTags(til.id, normalizeTags(tags, 2));
+    const tagNames = tags !== undefined ? normalizeTags(tags, 2) : (tagNamesFor('tils', 'til_id', [til.id])[til.id] ?? []);
+    indexDoc('til', til.id, title, `${content} ${tagNames.join(' ')}`, til.created_at);
+    res.json({ message: '修改成功' });
+});
+
+// 删除 TIL（需登录 + 本人）
+router.delete('/:id', auth, (req, res) => {
+    const til = findOwnTil(req, res);
+    if (!til) return;
+    db.prepare('DELETE FROM tils WHERE id = ?').run(til.id);
+    removeDoc('til', til.id);
+    res.json({ message: '删除成功' });
+});
+
+module.exports = router;

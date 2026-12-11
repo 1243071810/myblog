@@ -1,4 +1,6 @@
-// 【数据库】SQLite 连接 + 建表（users / posts）。开发期改表结构：删表重建或手动 ALTER 一次。
+// 【数据库】SQLite 连接 + 建表（users / posts / tags / tils / series / projects / search_docs）。
+// 开发期改表结构：删表重建或手动 ALTER 一次；上线有数据后必须写迁移。
+// 新列用「先查 PRAGMA 再 ALTER」的幂等写法，跑多少遍都不会报错，也不动已有数据。
 const { DatabaseSync } = require('node:sqlite');
 const path = require('node:path');
 
@@ -22,6 +24,110 @@ db.exec(`
     created_at      TEXT DEFAULT CURRENT_TIMESTAMP,
     updated_at      TEXT DEFAULT CURRENT_TIMESTAMP
   );
+  CREATE TABLE IF NOT EXISTS tags (
+    id   INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE
+  );
+  CREATE TABLE IF NOT EXISTS post_tags (
+    post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    tag_id  INTEGER NOT NULL REFERENCES tags(id),
+    PRIMARY KEY (post_id, tag_id)
+  );
+  CREATE TABLE IF NOT EXISTS tils (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    title      TEXT NOT NULL,
+    content    TEXT NOT NULL,
+    source_url TEXT,
+    author_id  INTEGER NOT NULL REFERENCES users(id),
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE TABLE IF NOT EXISTS til_tags (
+    til_id INTEGER NOT NULL REFERENCES tils(id) ON DELETE CASCADE,
+    tag_id INTEGER NOT NULL REFERENCES tags(id),
+    PRIMARY KEY (til_id, tag_id)
+  );
+  CREATE TABLE IF NOT EXISTS series (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    name        TEXT NOT NULL,
+    description TEXT,
+    planned     INTEGER NOT NULL DEFAULT 0,
+    created_at  TEXT DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE TABLE IF NOT EXISTS projects (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    name        TEXT NOT NULL,
+    icon        TEXT DEFAULT '📦',
+    description TEXT,
+    status      TEXT NOT NULL DEFAULT 'live',
+    tech        TEXT DEFAULT '[]',
+    code_url    TEXT,
+    docs_url    TEXT,
+    demo_url    TEXT,
+    article_url TEXT,
+    notes_url   TEXT,
+    stars       INTEGER DEFAULT 0,
+    sort        INTEGER DEFAULT 0,
+    created_at  TEXT DEFAULT CURRENT_TIMESTAMP,
+    updated_at  TEXT DEFAULT CURRENT_TIMESTAMP
+  );
 `);
 
-module.exports = db;
+// posts 补两列（系列归属 + 系列内顺序）。已有库跑这段只补列，不重建表、不丢数据。
+const postCols = db.prepare('PRAGMA table_info(posts)').all().map((c) => c.name);
+if (!postCols.includes('series_id')) {
+    db.exec('ALTER TABLE posts ADD COLUMN series_id INTEGER REFERENCES series(id)');
+}
+if (!postCols.includes('series_order')) {
+    db.exec('ALTER TABLE posts ADD COLUMN series_order INTEGER');
+}
+
+// 全文检索：FTS5 虚拟表。trigram 分词对中文友好（按 3 字滑窗切，子串能搜到）；
+// 但它要求查询词 ≥3 字符，所以短词（如「JWT」「Vue」）由路由层降级成 LIKE 查询。
+// 这里存一份"影子文档"（kind + ref_id 指回原表），搜索时 posts / tils 一张表查完。
+db.exec(`
+  CREATE VIRTUAL TABLE IF NOT EXISTS search_docs USING fts5(
+    kind UNINDEXED,
+    ref_id UNINDEXED,
+    title,
+    body,
+    created_at UNINDEXED,
+    tokenize='trigram'
+  );
+`);
+
+// —— 搜索索引维护：写路径调用 indexDoc/removeDoc 保持同步，启动时 rebuild 兜底回填 ——
+
+function indexDoc(kind, refId, title, body, createdAt) {
+    db.prepare('DELETE FROM search_docs WHERE kind = ? AND ref_id = ?').run(kind, refId);
+    db.prepare('INSERT INTO search_docs (kind, ref_id, title, body, created_at) VALUES (?, ?, ?, ?, ?)')
+        .run(kind, refId, title ?? '', body ?? '', createdAt ?? new Date().toISOString());
+}
+
+function removeDoc(kind, refId) {
+    db.prepare('DELETE FROM search_docs WHERE kind = ? AND ref_id = ?').run(kind, refId);
+}
+
+// 全量重建索引（启动时跑一次：老数据没进过索引也能被搜到；数据量到几千条前都是毫秒级）
+// 标签名拼进 body，这样搜「AI」「JWT」也能按标签命中（和设计稿的关键词检索一致）
+function rebuildSearchIndex() {
+    db.exec('DELETE FROM search_docs');
+    const posts = db.prepare(`
+        SELECT p.id, p.title, p.content, p.summary, p.created_at,
+            (SELECT GROUP_CONCAT(t.name, ' ') FROM post_tags pt JOIN tags t ON t.id = pt.tag_id WHERE pt.post_id = p.id) AS tagstr
+        FROM posts p WHERE p.status = 'published'
+    `).all();
+    for (const p of posts) {
+        indexDoc('post', p.id, p.title, `${p.summary ?? ''} ${p.content} ${p.tagstr ?? ''}`, p.created_at);
+    }
+    const tils = db.prepare(`
+        SELECT x.id, x.title, x.content, x.created_at,
+            (SELECT GROUP_CONCAT(t.name, ' ') FROM til_tags tt JOIN tags t ON t.id = tt.tag_id WHERE tt.til_id = x.id) AS tagstr
+        FROM tils x
+    `).all();
+    for (const t of tils) {
+        indexDoc('til', t.id, t.title, `${t.content} ${t.tagstr ?? ''}`, t.created_at);
+    }
+}
+rebuildSearchIndex();
+
+module.exports = { db, indexDoc, removeDoc, rebuildSearchIndex };

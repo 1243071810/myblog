@@ -2,12 +2,22 @@
 const express = require('express');
 const authRouter = require('./routes/auth');
 const postsRouter = require('./routes/posts');
+const tagsRouter = require('./routes/tags');
+const tilsRouter = require('./routes/tils');
+const seriesRouter = require('./routes/series');
+const projectsRouter = require('./routes/projects');
+const searchRouter = require('./routes/search');
 
 const app = express();
 app.use(express.json());                 // 解析 JSON 请求体，否则 req.body 是 undefined
 
 app.use('/api/auth', authRouter);
 app.use('/api/posts', postsRouter);
+app.use('/api/tags', tagsRouter);
+app.use('/api/til', tilsRouter);
+app.use('/api/series', seriesRouter);
+app.use('/api/projects', projectsRouter);
+app.use('/api/search', searchRouter);
 
 app.use((req, res) => res.status(404).json({ message: '接口不存在' }));
 app.use((err, req, res, next) => {       // 统一错误处理：4 个参数

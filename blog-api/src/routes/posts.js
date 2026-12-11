@@ -1,27 +1,49 @@
-// 【路由】文章接口：GET / 列表（公开，仅已发布）、GET /mine 我的（登录，含草稿）、GET /:id 详情（草稿仅作者）、
-// POST 发布（登录）、PUT / DELETE 改删（登录 + 本人）。注意 /mine 必须写在 /:id 之前。
+// 【路由】文章接口：GET / 列表（公开，仅已发布，支持 ?tag= 标签筛选）、GET /mine 我的（登录，含草稿）、
+// GET /:id 详情（草稿仅作者）、POST 发布（登录）、PUT / DELETE 改删（登录 + 本人）。
+// 注意 /mine 必须写在 /:id 之前，否则 "mine" 会被当成 id。
 const express = require('express');
 const jwt = require('jsonwebtoken');
-const db = require('../db');
+const { db, indexDoc, removeDoc } = require('../db');
 const { auth, JWT_SECRET } = require('../middleware/auth');
+const { normalizeTags, setPostTags, tagNamesFor } = require('../tag-utils');
 
 const router = express.Router();
 
-// 文章列表（公开，支持分页）  GET /api/posts?page=1&size=10
+// 文章列表（公开，支持分页 + 标签筛选）  GET /api/posts?page=1&size=10&tag=React
 router.get('/', (req, res) => {
     const page = Math.max(1, parseInt(req.query.page) || 1);   // 页码最小 1
     const size = Math.min(50, parseInt(req.query.size) || 10); // 每页最多 50，防有人要 99999
+    const tag = (req.query.tag || '').trim().replace(/^#/, '');
+
+    // 有 tag 筛选就 JOIN post_tags + tags，否则只查 posts。
+    // WHERE 1=1 是个方便的写法：后面所有条件都能用 AND 拼接，不用管要不要加 WHERE。
+    const where = ["p.status = 'published'"];
+    const params = [];
+    let join = 'JOIN users u ON p.author_id = u.id';
+    if (tag) {
+        join += ' JOIN post_tags pt ON pt.post_id = p.id JOIN tags t ON t.id = pt.tag_id';
+        where.push('t.name = ?');
+        params.push(tag);
+    }
 
     // JOIN users 是为了带出作者名；分页靠 LIMIT 取几条 + OFFSET 跳过几条
     // （第 2 页每页 5 条 = 跳过前 5 条取 5 条，即 OFFSET (2-1)*5）
     const list = db.prepare(`
         SELECT p.id, p.title, p.summary, p.reading_minutes, p.created_at, u.username AS author
-        FROM posts p JOIN users u ON p.author_id = u.id
-        WHERE p.status = 'published'
+        FROM posts p ${join}
+        WHERE ${where.join(' AND ')}
         ORDER BY p.id DESC LIMIT ? OFFSET ?
-    `).all(size, (page - 1) * size);
+    `).all(...params, size, (page - 1) * size);
     // total 是"符合条件的总数"（不含草稿），前端用它算总页数
-    const { total } = db.prepare("SELECT COUNT(*) AS total FROM posts WHERE status = 'published'").get();
+    const { total } = db.prepare(`
+        SELECT COUNT(DISTINCT p.id) AS total
+        FROM posts p ${join}
+        WHERE ${where.join(' AND ')}
+    `).get(...params);
+
+    // 列表页卡片要显示标签胶囊：批量查一次，挂到每条上
+    const tagMap = tagNamesFor('posts', 'post_id', list.map((p) => p.id));
+    for (const p of list) p.tags = tagMap[p.id] ?? [];
 
     res.json({ list, total, page, size });
 });
@@ -55,21 +77,26 @@ router.get('/:id', (req, res) => {
             return res.status(404).json({ message: '文章不存在' });
         }
     }
+    post.tags = tagNamesFor('posts', 'post_id', [post.id])[post.id] ?? [];
     res.json(post);
 });
 
 // 发布文章（需登录）
 router.post('/', auth, (req, res) => {
-    const { title, content, summary, reading_minutes, status } = req.body || {};
+    const { title, content, summary, reading_minutes, status, tags, series_id, series_order } = req.body || {};
     if (!title || !content) return res.status(400).json({ message: '标题和内容不能为空' });
 
     // ?? 是"空值合并"：reading_minutes 没传（null/undefined）才用后面的估算值，传了 0 也尊重
     const minutes = reading_minutes ?? Math.max(1, Math.ceil(content.length / 400));
     // status 只认 'draft'，传了别的（包括不传）一律按已发布处理
     const postStatus = status === 'draft' ? 'draft' : 'published';
-    const result = db.prepare('INSERT INTO posts (title, content, summary, reading_minutes, status, author_id) VALUES (?, ?, ?, ?, ?, ?)')
-        .run(title, content, summary ?? null, minutes, postStatus, req.user.id);
-    res.status(201).json({ id: Number(result.lastInsertRowid) });
+    const result = db.prepare('INSERT INTO posts (title, content, summary, reading_minutes, status, author_id, series_id, series_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(title, content, summary ?? null, minutes, postStatus, req.user.id, series_id ?? null, series_order ?? null);
+    const id = Number(result.lastInsertRowid);
+
+    setPostTags(id, normalizeTags(tags, 3));   // 标签 ≤ 3（设计稿约定）
+    if (postStatus === 'published') indexDoc('post', id, title, `${summary ?? ''} ${content} ${(tags ?? []).join(' ')}`, new Date().toISOString());
+    res.status(201).json({ id });
 });
 
 // 查文章并校验是不是作者本人。改/删都要先过这一关，抽成函数共用。
@@ -86,12 +113,21 @@ router.put('/:id', auth, (req, res) => {
     const post = findOwnPost(req, res);
     if (!post) return;
     // 解构时给默认值 = "请求里没传这个字段就沿用数据库里的旧值"（只改标题时正文不动）
-    const { title = post.title, content = post.content, summary = post.summary, reading_minutes, status } = req.body || {};
+    const { title = post.title, content = post.content, summary = post.summary, reading_minutes, status, tags, series_id, series_order } = req.body || {};
     const minutes = reading_minutes ?? Math.max(1, Math.ceil(content.length / 400));
     // status 只在明确传了 draft/published 时才改，防止乱传值把状态搞坏
     const postStatus = status === 'draft' || status === 'published' ? status : post.status;
-    db.prepare("UPDATE posts SET title = ?, content = ?, summary = ?, reading_minutes = ?, status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
-        .run(title, content, summary ?? null, minutes, postStatus, post.id);
+    // series_id/series_order 同理：没传就沿用旧值（undefined 时 ?? 取旧值；显式传 null 可以移出系列）
+    const sid = series_id === undefined ? post.series_id : series_id;
+    const sorder = series_order === undefined ? post.series_order : series_order;
+    db.prepare("UPDATE posts SET title = ?, content = ?, summary = ?, reading_minutes = ?, status = ?, series_id = ?, series_order = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
+        .run(title, content, summary ?? null, minutes, postStatus, sid ?? null, sorder ?? null, post.id);
+
+    if (tags !== undefined) setPostTags(post.id, normalizeTags(tags, 3));
+    // 搜索索引跟着状态走：发布了才进索引，改回草稿就撤出来
+    const tagNames = tags !== undefined ? normalizeTags(tags, 3) : (tagNamesFor('posts', 'post_id', [post.id])[post.id] ?? []);
+    if (postStatus === 'published') indexDoc('post', post.id, title, `${summary ?? ''} ${content} ${tagNames.join(' ')}`, post.created_at);
+    else removeDoc('post', post.id);
     res.json({ message: '修改成功' });
 });
 
@@ -100,6 +136,7 @@ router.delete('/:id', auth, (req, res) => {
     const post = findOwnPost(req, res);
     if (!post) return;
     db.prepare('DELETE FROM posts WHERE id = ?').run(post.id);
+    removeDoc('post', post.id);
     res.json({ message: '删除成功' });
 });
 
