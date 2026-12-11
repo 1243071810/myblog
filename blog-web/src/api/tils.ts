@@ -1,4 +1,4 @@
-// 【接口】TIL（短笔记）接口：列表（可按标签筛）、热力图、详情、增改删。
+// 【接口】TIL（短笔记）接口：列表（可按标签筛）、热力图、我的、详情、增改删。
 import { api } from './client'
 import type { Til, TilHeatmap, TilListResponse } from './types'
 
@@ -12,6 +12,20 @@ export function fetchTils(page = 1, size = 20, tag?: string) {
 // 连续记录热力图：{ days: { '2026-12-08': 2, ... } }
 export function fetchTilHeatmap() {
   return api<TilHeatmap>('/til/heatmap')
+}
+
+export interface MyTilItem {
+  id: number
+  title: string
+  content: string
+  source_url: string | null
+  created_at: string
+  tags: string[]
+}
+
+// 我的 TIL（登录后，管理页用）
+export function fetchMyTils() {
+  return api<{ list: MyTilItem[] }>('/til/mine')
 }
 
 export function fetchTil(id: number) {

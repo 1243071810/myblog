@@ -8,7 +8,7 @@ export default function TilMini({ til }: { til: Til }) {
 
   return (
     <Link
-      to="/til"
+      to={`/til#til-${til.id}`}
       className="mb-4 flex items-start gap-3.5 rounded-md border border-dashed border-line border-l-[3px] border-l-orange bg-orange/5 p-[14px_18px] transition-[border-color,transform] hover:translate-x-1 hover:border-orange"
     >
       <span className="text-base leading-[1.4]">⚡</span>

@@ -27,7 +27,7 @@ router.get('/', (req, res) => {
     }
 
     const list = db.prepare(`
-        SELECT x.id, x.title, x.content, x.source_url, x.created_at, u.username AS author
+        SELECT x.id, x.title, x.content, x.source_url, x.created_at, x.author_id, u.username AS author
         FROM tils x JOIN users u ON x.author_id = u.id ${join}
         WHERE ${where.join(' AND ')}
         ORDER BY x.created_at DESC, x.id DESC LIMIT ? OFFSET ?
@@ -40,6 +40,18 @@ router.get('/', (req, res) => {
     for (const x of list) x.tags = tagMap[x.id] ?? [];
 
     res.json({ list, total, page, size });
+});
+
+// 我的 TIL（需登录）  GET /api/til/mine —— 和 GET /api/posts/mine 同套路，给「我的」管理页用。
+// 注意：必须放在 /:id 之前，否则 "mine" 会被当成 id。
+router.get('/mine', auth, (req, res) => {
+    const list = db.prepare(`
+        SELECT id, title, content, source_url, created_at
+        FROM tils WHERE author_id = ? ORDER BY created_at DESC, id DESC
+    `).all(req.user.id);
+    const tagMap = tagNamesFor('tils', 'til_id', list.map((x) => x.id));
+    for (const x of list) x.tags = tagMap[x.id] ?? [];
+    res.json({ list });
 });
 
 // 连续记录热力图：按天计数（'localtime' 把 UTC 时间戳换算成本地日期再取天）  GET /api/til/heatmap

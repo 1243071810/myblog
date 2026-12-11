@@ -1,7 +1,7 @@
-// 【Hook】TIL 取数：useTils（列表 + 标签筛选）、useTilHeatmap（热力图）。
+// 【Hook】TIL 取数：useTils（列表 + 标签筛选）、useTilHeatmap（热力图）、useMyTils（我的）/ useTil（详情）。
 // 用法和 use-posts.ts 一致：queryKey 里放筛选条件，条件一变就重新取数、各自缓存。
 import { useQuery } from '@tanstack/react-query'
-import { fetchTilHeatmap, fetchTils } from '@/api/tils'
+import { fetchMyTils, fetchTil, fetchTilHeatmap, fetchTils } from '@/api/tils'
 
 export function useTils(page = 1, size = 20, tag?: string) {
   return useQuery({
@@ -16,5 +16,22 @@ export function useTilHeatmap() {
     queryKey: ['til-heatmap'],
     queryFn: fetchTilHeatmap,
     staleTime: 5 * 60 * 1000,
+  })
+}
+
+// 我的 TIL（管理页用）。需要登录：client.ts 自动带 Bearer
+export function useMyTils() {
+  return useQuery({
+    queryKey: ['my-tils'],
+    queryFn: fetchMyTils,
+  })
+}
+
+// TIL 详情（编辑回填用）。id ≤ 0 不发请求
+export function useTil(id: number) {
+  return useQuery({
+    queryKey: ['til', id],
+    queryFn: () => fetchTil(id),
+    enabled: Number.isFinite(id) && id > 0,
   })
 }

@@ -1,7 +1,8 @@
 // 【页面】TIL（Today I Learned 短笔记）：三种排版切换（瀑布流/时间线/紧凑）+ 标签筛选 + 连续记录热力图。
+// 支持 #til-<id> 锚点直达（首页 TIL 卡、搜索结果跳过来会带 hash，滚到那条并高亮）。
 // 用在：路由 /til。
-import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import TilCard, { type TilLayout } from '@/components/til-card'
 import Heatmap, { streakOf } from '@/components/heatmap'
 import { useTilHeatmap, useTils } from '@/hooks/use-tils'
@@ -17,11 +18,19 @@ const LAYOUTS: Array<{ key: TilLayout; label: string }> = [
 export default function Til() {
   const [layout, setLayout] = useState<TilLayout>('waterfall')
   const [tag, setTag] = useState<string | null>(null)
+  const { hash } = useLocation()
 
   const { data, isPending, isError, error } = useTils(1, 50, tag ?? undefined)
   const { data: heat } = useTilHeatmap()
   const { data: tagData } = useTags()
   const { data: postData } = usePosts(1, 3)
+
+  // 带 #til-<id> 进来时：等列表渲染完再滚到那条（CSS :target 负责高亮）
+  useEffect(() => {
+    if (!hash) return
+    const el = document.getElementById(hash.slice(1))
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [hash, data])
 
   const tils = data?.list ?? []
   const days = heat?.days ?? {}

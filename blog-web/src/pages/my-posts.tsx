@@ -1,9 +1,11 @@
-// 【页面】我的文章管理：自己的全部文章（含草稿），支持编辑/删除。用在：路由 /my（登录后）
+// 【页面】我的管理：自己的全部文章（含草稿）+ 自己的 TIL，支持编辑/删除。用在：路由 /my（登录后）
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useMyPosts } from '@/hooks/use-posts'
+import { useMyTils } from '@/hooks/use-tils'
 import { deletePost, type MyPostItem } from '@/api/posts'
+import { deleteTil, type MyTilItem } from '@/api/tils'
 import ConfirmModal from '@/components/confirm-modal'
 import { errText, useToast } from '@/contexts/toast'
 
@@ -21,7 +23,9 @@ function StatusBadge({ status }: { status: string }) {
 
 export default function MyPosts() {
   const { data, isPending, isError, error } = useMyPosts()
+  const { data: tilData, isPending: tilPending } = useMyTils()
   const [target, setTarget] = useState<MyPostItem | null>(null)
+  const [tilTarget, setTilTarget] = useState<MyTilItem | null>(null)
   const queryClient = useQueryClient()
   const { show } = useToast()
 
@@ -33,6 +37,20 @@ export default function MyPosts() {
       show('已删除', 'success')
       queryClient.invalidateQueries({ queryKey: ['my-posts'] })
       queryClient.invalidateQueries({ queryKey: ['posts'] })
+    } catch (err) {
+      show(errText(err), 'error')
+    }
+  }
+
+  const confirmDeleteTil = async () => {
+    if (!tilTarget) return
+    try {
+      await deleteTil(tilTarget.id)
+      setTilTarget(null)
+      show('已删除', 'success')
+      queryClient.invalidateQueries({ queryKey: ['my-tils'] })
+      queryClient.invalidateQueries({ queryKey: ['tils'] })
+      queryClient.invalidateQueries({ queryKey: ['til-heatmap'] })
     } catch (err) {
       show(errText(err), 'error')
     }
@@ -98,12 +116,76 @@ export default function MyPosts() {
         ))}
       </div>
 
+      {/* —— 我的 TIL —— */}
+      <div className="mt-14 flex items-end justify-between gap-4">
+        <div>
+          <p className="font-mono text-sm text-muted-foreground">$ ls ./my-tils</p>
+          <h2 className="mt-2 text-2xl font-extrabold tracking-tight">我的 TIL</h2>
+        </div>
+        <Link
+          to="/write?mode=til"
+          className="shrink-0 rounded-md border border-green bg-green px-4 py-2 font-mono text-sm text-white transition-[filter] hover:brightness-110"
+        >
+          ⚡ 记一条 TIL
+        </Link>
+      </div>
+
+      {tilPending && <p className="mt-6 font-mono text-sm text-muted-foreground">加载中…</p>}
+
+      {tilData && tilData.list.length === 0 && (
+        <div className="mt-6 rounded-xl border border-dashed border-line bg-card p-10 text-center">
+          <p className="text-[13px] text-muted-foreground">还没有记过 TIL。一两句话 + 一段代码就算一条。</p>
+        </div>
+      )}
+
+      <div className="mt-6 flex flex-col gap-3">
+        {tilData?.list.map((til) => (
+          <div
+            key={til.id}
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-card p-[18px_22px] transition-colors hover:border-blue"
+          >
+            <span className="rounded-full border border-orange/40 bg-orange/10 px-2.5 py-0.5 font-mono text-[11px] text-orange">
+              ⚡ TIL
+            </span>
+            <Link
+              to={`/til#til-${til.id}`}
+              className="min-w-0 flex-1 font-bold transition-colors hover:text-blue"
+            >
+              {til.title}
+            </Link>
+            <span className="font-mono text-xs text-muted-foreground">{til.created_at.slice(0, 10)}</span>
+            <div className="flex gap-2">
+              <Link
+                to={`/write?mode=til&id=${til.id}`}
+                className="rounded-md border border-line px-3 py-1.5 font-mono text-xs transition-colors hover:border-blue hover:text-blue"
+              >
+                ✎ 编辑
+              </Link>
+              <button
+                type="button"
+                onClick={() => setTilTarget(til)}
+                className="cursor-pointer rounded-md border border-line px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:border-pink hover:text-pink"
+              >
+                删除
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
       <ConfirmModal
         open={target !== null}
         title="删除文章"
         description={`确定删除《${target?.title}》吗？删除后不可恢复。`}
         onConfirm={confirmDelete}
         onCancel={() => setTarget(null)}
+      />
+      <ConfirmModal
+        open={tilTarget !== null}
+        title="删除 TIL"
+        description={`确定删除「${tilTarget?.title}」吗？删除后不可恢复。`}
+        onConfirm={confirmDeleteTil}
+        onCancel={() => setTilTarget(null)}
       />
     </div>
   )

@@ -44,7 +44,10 @@ export default function TilCard({ til, layout, onTagClick }: TilCardProps) {
   // 紧凑排版：一行一条（标签 | 标题 | 日期），正文/来源都不展开
   if (layout === 'compact') {
     return (
-      <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3.5 border-b border-line px-[18px] py-3 transition-colors last:border-b-0 hover:bg-card2">
+      <div
+        id={`til-${til.id}`}
+        className="grid grid-cols-[auto_1fr_auto] items-center gap-3.5 scroll-mt-20 border-b border-line px-[18px] py-3 transition-colors last:border-b-0 target:bg-blue/10 hover:bg-card2"
+      >
         <TagList til={til} onTagClick={onTagClick} />
         <h3 className="truncate text-sm font-semibold">{til.title}</h3>
         <span className="font-mono text-[11px] text-muted-foreground">{date}</span>
@@ -56,7 +59,8 @@ export default function TilCard({ til, layout, onTagClick }: TilCardProps) {
 
   return (
     <div
-      className={`relative rounded-xl border border-line bg-card p-[18px_20px] transition-colors hover:border-blue/60 ${timeline ? 'mb-4' : 'mb-3.5'}`}
+      id={`til-${til.id}`}
+      className={`relative scroll-mt-20 rounded-xl border border-line bg-card p-[18px_20px] transition-colors target:border-blue target:shadow-[0_0_0_3px_var(--blue)] hover:border-blue/60 ${timeline ? 'mb-4' : 'mb-3.5'}`}
     >
       {/* 时间线排版：左边轨道上的日期和圆点（瀑布流没有这两个） */}
       {timeline && (
