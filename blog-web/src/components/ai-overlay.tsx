@@ -66,6 +66,15 @@ export default function AiOverlay() {
     if (!isOpen) abortRef.current?.abort()
   }, [isOpen])
 
+  // Esc 关抽屉
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close()
+    }
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  }, [close])
+
   const ask = async (question: string, postId?: number) => {
     const q = question.trim()
     if (!q) return
@@ -109,14 +118,14 @@ export default function AiOverlay() {
 
   return (
     <div
-      className="fixed inset-0 z-[200] flex items-start justify-center bg-black/60 pt-[7vh] backdrop-blur-md"
+      className="fixed inset-0 z-[200] bg-black/40"
       onClick={(e) => {
         if (e.target === e.currentTarget) close()
       }}
     >
-      {/* 渐变描边外框（蓝→紫→粉，和站点强调色一致） */}
-      <div className="animate-[ai-in_0.28s_ease-out] rounded-[20px] bg-linear-to-br from-blue via-purple to-pink p-[1.5px] shadow-[0_32px_90px_rgba(0,0,0,0.5)]">
-        <div className="flex max-h-[86vh] w-[680px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-[19px] bg-card">
+      {/* 右侧抽屉：占屏 65%（小屏全宽），左边圆角 + 渐变描边（蓝→紫→粉） */}
+      <div className="absolute top-0 right-0 h-full w-[65vw] min-w-[320px] animate-[drawer-in_0.3s_ease-out] bg-linear-to-l from-blue via-purple to-pink p-[1.5px] shadow-[0_0_90px_rgba(0,0,0,0.5)] max-sm:w-full">
+        <div className="flex h-full flex-col overflow-hidden rounded-l-[18px] bg-card">
           {/* 头部 */}
           <div className="flex items-center gap-3 border-b border-line px-5 py-3.5">
             <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-linear-to-br from-blue to-purple text-[15px] text-white shadow-[0_4px_14px_rgba(88,166,255,0.35)]">
@@ -163,7 +172,7 @@ export default function AiOverlay() {
             {msgs.map((m, i) =>
               m.role === 'user' ? (
                 <div key={i} className="flex justify-end">
-                  <div className="max-w-[78%] rounded-2xl rounded-br-md border border-blue/35 bg-blue/15 px-3.5 py-2 text-[12.5px] leading-[1.7]">
+                  <div className="max-w-[520px] rounded-2xl rounded-br-md border border-blue/35 bg-blue/15 px-3.5 py-2 text-[12.5px] leading-[1.7]">
                     {m.text}
                   </div>
                 </div>
@@ -173,7 +182,7 @@ export default function AiOverlay() {
                     ✦
                   </span>
                   <div
-                    className={`max-w-[82%] rounded-2xl rounded-tl-md border px-3.5 py-2 text-[12.5px] leading-[1.7] ${
+                    className={`max-w-[720px] rounded-2xl rounded-tl-md border px-3.5 py-2 text-[12.5px] leading-[1.7] ${
                       m.error ? 'border-pink/40 bg-pink/10 text-pink' : 'border-line bg-card2'
                     }`}
                   >

@@ -138,15 +138,15 @@
   margin-bottom: 8px !important;
 }
 
-/* AI 浮层入场：淡入 + 轻微上浮放大 */
-@keyframes ai-in {
+/* AI 抽屉入场：从右侧滑入 */
+@keyframes drawer-in {
   from {
+    transform: translateX(48px);
     opacity: 0;
-    transform: translateY(12px) scale(0.96);
   }
   to {
+    transform: translateX(0);
     opacity: 1;
-    transform: translateY(0) scale(1);
   }
 }
 

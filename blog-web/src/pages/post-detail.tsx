@@ -230,13 +230,23 @@ export default function PostDetail() {
 
               <MarkdownView content={data.content} />
 
-              {/* 读完可以问：默认按标题/小节即时出题（0 token）；想要更贴文的可点「AI 出题」 */}
+              {/* 读完可以问：默认按标题/小节即时出题；想要更贴文的点渐变按钮让 AI 出题 */}
               <div className="mt-10 rounded-xl border border-dashed border-purple/40 bg-purple/5 p-[18px_22px]">
-                <div className="mb-3 flex items-center gap-2 font-mono text-[12px] text-purple">
+                <div className="mb-3 font-mono text-[12px] text-purple">
                   <span className="text-green">// </span>✦ 读完可以问
-                  <span className="ml-auto text-[10px] text-muted-foreground">
-                    {suggestFetching ? 'AI 正在根据本文出题…' : suggestData ? '问题由 AI 根据本文生成' : '按标题与小节即时出题'}
-                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {questions.map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      onClick={() => openAi(q, data.id)}
+                      className="cursor-pointer rounded-full border border-line bg-card px-3.5 py-1.5 text-xs text-muted-foreground transition-colors hover:border-purple hover:text-purple"
+                    >
+                      {q}
+                    </button>
+                  ))}
+                  {/* AI 出题：渐变实心按钮，放在问题行里最显眼 */}
                   {!suggestData && (
                     <button
                       type="button"
@@ -248,27 +258,11 @@ export default function PostDetail() {
                         setWantAi(true)
                       }}
                       disabled={suggestFetching}
-                      className="cursor-pointer rounded-full border border-purple/50 px-2.5 py-0.5 text-[10px] text-purple transition-colors hover:bg-purple/10 disabled:opacity-50"
+                      className="cursor-pointer rounded-full border-none bg-linear-to-br from-blue to-purple px-4 py-1.5 text-xs font-medium text-white shadow-[0_4px_14px_rgba(88,166,255,0.35)] transition-[filter] hover:brightness-110 disabled:opacity-60"
                     >
-                      ✦ AI 出题
+                      {suggestFetching ? '✦ 出题中…' : '✦ AI 出题'}
                     </button>
                   )}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {suggestFetching
-                    ? [0, 1, 2].map((i) => (
-                        <div key={i} className="h-[30px] w-[150px] animate-pulse rounded-full border border-line bg-card" />
-                      ))
-                    : questions.map((q) => (
-                        <button
-                          key={q}
-                          type="button"
-                          onClick={() => openAi(q, data.id)}
-                          className="cursor-pointer rounded-full border border-line bg-card px-3.5 py-1.5 text-xs text-muted-foreground transition-colors hover:border-purple hover:text-purple"
-                        >
-                          {q}
-                        </button>
-                      ))}
                 </div>
               </div>
 
