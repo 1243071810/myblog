@@ -1,9 +1,13 @@
-// 【页面】写作台：Markdown 编辑 + 实时预览（防抖）+ 快捷工具条 + 发布/存草稿；带 /write/:id 编辑模式。用在：路由 /write、/write/:id（登录后）
+// 【页面】写作台：Markdown 编辑 + 实时预览（防抖）+ 快捷工具条 + 发布/存草稿；带 /write/:id 编辑模式。
+// 双模式（设计稿约定）：文章（标签 ≤3，可存草稿）/ TIL（?mode=til，标签 ≤2，可带来源链接）。
+// 用在：路由 /write、/write/:id（登录后）
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { createPost, updatePost } from '@/api/posts'
+import { createTil } from '@/api/tils'
 import { usePost } from '@/hooks/use-posts'
 import MarkdownView from '@/components/markdown-view'
+import TagInput from '@/components/tag-input'
 import { errText, useToast } from '@/contexts/toast'
 import { site } from '@/config/site'
 
@@ -22,9 +26,15 @@ export default function Write() {
   const { id } = useParams()
   const postId = Number(id)
   const isEdit = Number.isFinite(postId) && postId > 0
+  // 双模式：?mode=til 进 TIL 模式（编辑旧文固定走文章模式）
+  const [params] = useSearchParams()
+  const [mode, setMode] = useState<'post' | 'til'>(params.get('mode') === 'til' && !isEdit ? 'til' : 'post')
+  const isTil = mode === 'til'
 
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
+  const [tags, setTags] = useState<string[]>([])
+  const [sourceUrl, setSourceUrl] = useState('')
   const [preview, setPreview] = useState('')
   const [savedAt, setSavedAt] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -35,11 +45,12 @@ export default function Write() {
 
   const { data: postData, isPending: loadingPost } = usePost(isEdit ? postId : 0)
 
-  // 编辑模式：载入旧文回填
+  // 编辑模式：载入旧文回填（含标签）
   useEffect(() => {
     if (postData) {
       setTitle(postData.title)
       setContent(postData.content)
+      setTags(postData.tags ?? [])
     }
   }, [postData])
 
@@ -65,10 +76,26 @@ export default function Write() {
       setError('标题和正文不能为空')
       return
     }
+    if (isTil && title.trim().length > 60) {
+      setError('TIL 标题最多 60 字')
+      return
+    }
     setPending(true)
     setError('')
     try {
-      const input = { title: title.trim(), content, status }
+      // TIL 模式：只有"记一条"，没有草稿态，发完回 TIL 页
+      if (isTil) {
+        await createTil({
+          title: title.trim(),
+          content,
+          tags,
+          ...(sourceUrl.trim() ? { source_url: sourceUrl.trim() } : {}),
+        })
+        show('TIL 已发布', 'success')
+        navigate('/til')
+        return
+      }
+      const input = { title: title.trim(), content, status, tags }
       if (isEdit) {
         await updatePost(postId, input)
         if (status === 'published') {
@@ -102,23 +129,44 @@ export default function Write() {
           <span className="text-green">~/</span>
           {site.name}
         </Link>
+
+        {/* 模式切换：文章 / TIL（编辑旧文时锁定文章模式） */}
+        <div className="flex shrink-0 overflow-hidden rounded-md border border-line">
+          {(['post', 'til'] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              disabled={isEdit}
+              onClick={() => setMode(m)}
+              className={`cursor-pointer border-none px-2.5 py-1.5 font-mono text-[11px] disabled:cursor-not-allowed ${
+                mode === m ? 'bg-blue text-white' : 'bg-card text-muted-foreground'
+              }`}
+            >
+              {m === 'post' ? '文章' : '⚡ TIL'}
+            </button>
+          ))}
+        </div>
+
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="输入文章标题…"
+          maxLength={isTil ? 60 : undefined}
+          placeholder={isTil ? '今天学到了什么？（一句话标题，≤60 字）' : '输入文章标题…'}
           className="min-w-0 flex-1 bg-transparent text-[19px] font-bold text-foreground outline-none placeholder:font-normal placeholder:text-muted-foreground"
         />
         <span className="shrink-0 rounded-full border border-green/45 bg-green/10 px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.12em] text-green">
           ●{' '}
           {savedAt
             ? `draft saved ${savedAt}`
-            : isEdit
-              ? publishedSaved
-                ? 'editing · published'
-                : 'editing · draft'
-              : 'new draft'}
+            : isTil
+              ? 'new til'
+              : isEdit
+                ? publishedSaved
+                  ? 'editing · published'
+                  : 'editing · draft'
+                : 'new draft'}
         </span>
-        {(!isEdit || !publishedSaved) && (
+        {!isTil && (!isEdit || !publishedSaved) && (
           <button
             type="button"
             disabled={pending}
@@ -134,7 +182,7 @@ export default function Write() {
           onClick={() => save('published')}
           className="shrink-0 cursor-pointer whitespace-nowrap rounded-md border border-green bg-green px-3.5 py-2 font-mono text-xs text-white transition-[filter] hover:brightness-110 disabled:opacity-60"
         >
-          {pending ? '…' : isEdit && publishedSaved ? '保存修改' : '$ publish'}
+          {pending ? '…' : isTil ? '$ write til' : isEdit && publishedSaved ? '保存修改' : '$ publish'}
         </button>
       </div>
 
@@ -189,23 +237,37 @@ export default function Write() {
 
       {/* 底栏 */}
       <div className="flex h-[52px] items-center gap-4 border-t border-line bg-card px-5 font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
-        <div className="flex overflow-hidden rounded-md border border-line">
-          {TOOLS.map((t) => (
-            <button
-              key={t.title}
-              type="button"
-              title={t.title}
-              onClick={() => wrap(t.before, t.after, t.ph)}
-              className="h-8 w-[34px] cursor-pointer border-r border-line bg-card text-xs last:border-r-0 hover:bg-blue hover:text-white"
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        {!isTil && (
+          <div className="flex overflow-hidden rounded-md border border-line">
+            {TOOLS.map((t) => (
+              <button
+                key={t.title}
+                type="button"
+                title={t.title}
+                onClick={() => wrap(t.before, t.after, t.ph)}
+                className="h-8 w-[34px] cursor-pointer border-r border-line bg-card text-xs last:border-r-0 hover:bg-blue hover:text-white"
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        )}
+        {/* 标签：文章 ≤3 / TIL ≤2 */}
+        <TagInput tags={tags} onChange={setTags} max={isTil ? 2 : 3} />
+        {isTil && (
+          <input
+            value={sourceUrl}
+            onChange={(e) => setSourceUrl(e.target.value)}
+            placeholder="来源链接（可选）"
+            className="w-[180px] border-b border-line bg-transparent normal-case tracking-normal text-foreground outline-none placeholder:text-muted-foreground focus:border-blue"
+          />
+        )}
         <span className="normal-case tracking-normal">
           {isEdit && loadingPost
             ? '载入旧文…'
-            : `${content.length} 字 · 约 ${Math.max(1, Math.ceil(content.length / 400))} 分钟${savedAt ? ` · auto-saved ${savedAt}` : ''}`}
+            : isTil
+              ? `${content.length} 字 · 建议 280 字内`
+              : `${content.length} 字 · 约 ${Math.max(1, Math.ceil(content.length / 400))} 分钟${savedAt ? ` · auto-saved ${savedAt}` : ''}`}
         </span>
         {error && <span className="normal-case tracking-normal text-pink">ERR · {error}</span>}
       </div>

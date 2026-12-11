@@ -8,7 +8,7 @@ import MarkdownView from '@/components/markdown-view'
 import Toc from '@/components/toc'
 import ConfirmModal from '@/components/confirm-modal'
 import { errText, useToast } from '@/contexts/toast'
-import { TAG_STYLES, tagsOf } from '@/components/post-card'
+import { tagClass } from '@/lib/tag-colors'
 import { site } from '@/config/site'
 
 const ICON = {
@@ -164,12 +164,12 @@ export default function PostDetail() {
                 )}
               </div>
 
-              {tagsOf(data).length > 0 && (
+              {(data.tags ?? []).length > 0 && (
                 <div className="mb-6 flex flex-wrap gap-1.5">
-                  {tagsOf(data).map((tag) => (
+                  {data.tags.map((tag) => (
                     <span
                       key={tag}
-                      className={`inline-flex rounded-full border px-[9px] py-0.5 font-mono text-[11.5px] ${TAG_STYLES[tag] ?? 'border-line text-muted-foreground'}`}
+                      className={`inline-flex rounded-full border px-[9px] py-0.5 font-mono text-[11.5px] ${tagClass(tag)}`}
                     >
                       {tag}
                     </span>

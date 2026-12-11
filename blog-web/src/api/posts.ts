@@ -2,9 +2,11 @@
 import { api } from './client'
 import type { Post, PostListResponse } from './types'
 
-//列表分页
-export function fetchPosts(page = 1, size = 10) {
-  return api<PostListResponse>(`/posts?page=${page}&size=${size}`)
+//列表分页（tag 可选：按标签筛选）
+export function fetchPosts(page = 1, size = 10, tag?: string) {
+  const q = new URLSearchParams({ page: String(page), size: String(size) })
+  if (tag) q.set('tag', tag)
+  return api<PostListResponse>(`/posts?${q}`)
 }
 //详情
 export function fetchPost(id: number) {

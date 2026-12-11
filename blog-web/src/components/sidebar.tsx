@@ -1,7 +1,11 @@
 // 【组件】首页右侧栏：名片、提交热力图、latest til、tech stack、系列、订阅 共 6 个盒。用在：首页右栏。
-// 备注：除 tech stack 来自 site.ts 外，其余多为演示数据，阶段③接真接口。
+// 名片/tech stack 读 site.ts；热力图、TIL、系列接真接口（阶段③"布景接真数据"）。
+import { Link } from 'react-router-dom'
 import Heatmap from './heatmap'
 import { site } from '@/config/site'
+import { useTilHeatmap, useTils } from '@/hooks/use-tils'
+import { useSeries } from '@/hooks/use-catalog'
+import { streakOf } from '@/components/heatmap'
 
 function BoxTitle({ children }: { children: string }) {
   return (
@@ -12,19 +16,15 @@ function BoxTitle({ children }: { children: string }) {
   )
 }
 
-const LATEST_TILS = [
-  { title: '⚡ text-wrap: balance', tag: '#CSS' },
-  { title: '⚡ Promise.withResolvers()', tag: '#JS' },
-  { title: '⚡ 稳定输出 JSON 小技巧', tag: '#LLM' },
-]
-
-const SERIES = [
-  { name: 'AI 应用前端工程', count: '8 篇' },
-  { name: 'Express 5 实战', count: '4 篇' },
-  { name: 'React 实战', count: '5 篇' },
-]
-
 export default function Sidebar() {
+  const { data: heat } = useTilHeatmap()
+  const { data: tilData } = useTils(1, 3)
+  const { data: seriesData } = useSeries()
+
+  const days = heat?.days ?? {}
+  const tils = tilData?.list ?? []
+  const series = seriesData?.list ?? []
+
   return (
     <aside className="flex flex-col gap-[18px]">
       {/* 个人名片 */}
@@ -55,31 +55,38 @@ export default function Sidebar() {
       {/* 提交热力图 */}
       <div className="rounded-xl border border-line bg-card p-[22px]">
         <BoxTitle>commits · 最近 18 周</BoxTitle>
-        <Heatmap />
+        <Heatmap
+          days={days}
+          streak={streakOf(days)}
+          note={`本年 ${Object.values(days).reduce((a, b) => a + b, 0)} 条记录`}
+        />
       </div>
 
       {/* latest til */}
       <div className="rounded-xl border border-line bg-card p-[22px]">
         <BoxTitle>latest til</BoxTitle>
         <ul>
-          {LATEST_TILS.map((t) => (
+          {tils.map((t) => (
             <li
-              key={t.title}
+              key={t.id}
               className="flex justify-between gap-2 border-b border-dashed border-line py-[9px] text-[13.5px] last:border-b-0"
             >
-              <a href="#" className="transition-colors hover:text-blue">
-                {t.title}
-              </a>
-              <small className="shrink-0 font-mono text-muted-foreground">{t.tag}</small>
+              <Link to="/til" className="truncate transition-colors hover:text-blue">
+                ⚡ {t.title}
+              </Link>
+              <small className="shrink-0 font-mono text-muted-foreground">
+                {t.tags[0] ? `#${t.tags[0]}` : ''}
+              </small>
             </li>
           ))}
+          {tils.length === 0 && <li className="py-2 text-xs text-muted-foreground">还没有 TIL</li>}
         </ul>
-        <a
-          href="#"
+        <Link
+          to="/til"
           className="mt-3 flex h-[34px] w-full items-center justify-center rounded-md border border-line bg-card font-mono text-xs transition-[filter] hover:brightness-110"
         >
           view all →
-        </a>
+        </Link>
       </div>
 
       {/* tech stack */}
@@ -101,15 +108,18 @@ export default function Sidebar() {
       <div className="rounded-xl border border-line bg-card p-[22px]">
         <BoxTitle>series</BoxTitle>
         <ul>
-          {SERIES.map((s) => (
+          {series.map((s) => (
             <li
-              key={s.name}
+              key={s.id}
               className="flex justify-between border-b border-dashed border-line py-[9px] text-[13.5px] last:border-b-0"
             >
-              <span>{s.name}</span>
-              <small className="font-mono text-muted-foreground">{s.count}</small>
+              <Link to="/series" className="truncate transition-colors hover:text-blue">
+                {s.name}
+              </Link>
+              <small className="shrink-0 font-mono text-muted-foreground">{s.count} 篇</small>
             </li>
           ))}
+          {series.length === 0 && <li className="py-2 text-xs text-muted-foreground">还没有系列</li>}
         </ul>
       </div>
 

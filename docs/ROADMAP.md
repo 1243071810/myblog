@@ -21,6 +21,8 @@
         进阶 A：NestJS + PostgreSQL 重写（3-5天）→ 进阶 B：Redis 可选（1天）
 ```
 
+> 进度（2026-12-11）：① 完成、② 完成（C 方案可选）、**③ 完成** → 下一步 ④ AI 问答
+
 ---
 
 ## 阶段① 工程骨架 + 文章阅读（3–5 天）
@@ -74,13 +76,14 @@
 
 **做什么**：
 
-- [ ] TIL 页（`til.html`）：瀑布流/时间线/紧凑三种排版切换、标签筛选、连续记录热力图
-- [ ] 系列专栏（`series.html`）：系列大卡、进度格、系列内目录
-- [ ] 项目集（`projects.html`）：项目卡、状态徽章、技术标签
-- [ ] 搜索页（`search.html`）：关键词搜索
-- [ ] 关于页（`about.html`）：时间线、侧栏统计
-- [ ] 后端新接口：`tags` / `tils` / `series` / `projects` 四组 CRUD + `GET /api/til/heatmap`（按天计数）+ `GET /api/search`（SQLite FTS5 全文搜索）
-- [ ] 首页"布景"接真数据：标签胶囊、📌 置顶、筛选按钮 ← tags；侧栏热力图 / TIL 卡 ← tils+heatmap 接口（现在是前端写死的演示数据）
+- [x] TIL 页（`til.html`）：瀑布流/时间线/紧凑三种排版切换、标签筛选、连续记录热力图
+- [x] 系列专栏（`series.html`）：系列大卡、进度格、系列内目录
+- [x] 项目集（`projects.html`）：项目卡、状态徽章、技术标签
+- [x] 搜索页（`search.html`）：关键词搜索
+- [x] 关于页（`about.html`）：时间线、侧栏统计
+- [x] 后端新接口：`tags` / `tils` / `series` / `projects` 四组 CRUD + `GET /api/til/heatmap`（按天计数）+ `GET /api/search`（SQLite FTS5 全文搜索）
+- [x] 首页"布景"接真数据：标签胶囊、📌 置顶、筛选按钮 ← tags；侧栏热力图 / TIL 卡 ← tils+heatmap 接口（现在是前端写死的演示数据）
+- [x] 写作台双模式：文章 / TIL（TIL 模式：标签 ≤2、来源链接、280 字建议）
 
 **练 React**：组件复用与组合、自定义 hooks、URL 参数与筛选状态同步、缓存失效策略
 

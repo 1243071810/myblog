@@ -1,6 +1,8 @@
-// 【页面】首页：Hero + 筛选按钮 + 文章列表（置顶卡/TIL 卡/分页）+ 侧栏。用在：路由 /
+// 【页面】首页：Hero + 筛选按钮（真实标签）+ 文章列表（置顶卡/TIL 卡/分页）+ 侧栏。用在：路由 /
 import { useState } from 'react'
 import { usePosts } from '@/hooks/use-posts'
+import { useTils } from '@/hooks/use-tils'
+import { useTags } from '@/hooks/use-catalog'
 import Hero from '@/components/hero'
 import PostCard from '@/components/post-card'
 import TilMini from '@/components/til-mini'
@@ -8,8 +10,6 @@ import Pagination from '@/components/pagination'
 import Sidebar from '@/components/sidebar'
 
 const PAGE_SIZE = 5
-
-const FILTERS = ['all', 'frontend', 'backend', 'ai', 'engineering']
 
 function SkeletonCard() {
   return (
@@ -23,13 +23,17 @@ function SkeletonCard() {
 
 export default function Home() {
   const [page, setPage] = useState(1)
-  const [filter, setFilter] = useState('all')
-  const { data, isPending, isError, error } = usePosts(page, PAGE_SIZE)
+  // tag: null = all。筛选按钮来自 tags 接口（阶段③"布景接真数据"）
+  const [tag, setTag] = useState<string | null>(null)
+  const { data, isPending, isError, error } = usePosts(page, PAGE_SIZE, tag ?? undefined)
+  const { data: tagData } = useTags()
+  const { data: tilData } = useTils(1, 1)
 
   const posts = data?.list ?? []
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1
-  const pinned = page === 1 ? posts[0] : undefined
-  const rest = page === 1 ? posts.slice(1) : posts
+  const pinned = page === 1 && !tag ? posts[0] : undefined
+  const rest = page === 1 && !tag ? posts.slice(1) : posts
+  const latestTil = tilData?.list[0]
 
   return (
     <div className="mx-auto max-w-[1240px] px-6">
@@ -43,18 +47,35 @@ export default function Home() {
           </div>
 
           <div className="mb-5 flex flex-wrap gap-2">
-            {FILTERS.map((f) => (
+            <button
+              type="button"
+              onClick={() => {
+                setTag(null)
+                setPage(1)
+              }}
+              className={`cursor-pointer rounded-md border px-3 py-[5px] font-mono text-xs transition-colors ${
+                tag === null
+                  ? 'border-blue bg-blue/10 text-blue'
+                  : 'border-line bg-card text-muted-foreground hover:border-blue hover:text-blue'
+              }`}
+            >
+              all
+            </button>
+            {(tagData?.list ?? []).map((t) => (
               <button
-                key={f}
+                key={t.id}
                 type="button"
-                onClick={() => setFilter(f)}
+                onClick={() => {
+                  setTag(t.name)
+                  setPage(1)
+                }}
                 className={`cursor-pointer rounded-md border px-3 py-[5px] font-mono text-xs transition-colors ${
-                  filter === f
+                  tag === t.name
                     ? 'border-blue bg-blue/10 text-blue'
                     : 'border-line bg-card text-muted-foreground hover:border-blue hover:text-blue'
                 }`}
               >
-                {f}
+                {t.name}
               </button>
             ))}
           </div>
@@ -78,20 +99,27 @@ export default function Home() {
               <div className="mb-3 font-mono text-4xl font-bold text-transparent [-webkit-text-stroke:1px_var(--muted)]">
                 404
               </div>
-              <h3 className="text-[17px] font-bold">还没有文章</h3>
+              <h3 className="text-[17px] font-bold">{tag ? `没有 #${tag} 的文章` : '还没有文章'}</h3>
               <p className="mt-2 text-[13px] text-muted-foreground">
-                用 seed.mjs 灌几篇样例数据，或者去写作台写第一篇。
+                {tag ? '换个标签看看？' : '用 seed.mjs 灌几篇样例数据，或者去写作台写第一篇。'}
               </p>
             </div>
           )}
 
           {pinned && <PostCard post={pinned} pinned />}
-          {pinned && <TilMini />}
+          {pinned && latestTil && <TilMini til={latestTil} />}
           {rest.map((post) => (
             <PostCard key={post.id} post={post} />
           ))}
 
-          <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            onChange={(p) => {
+              setPage(p)
+              document.getElementById('posts')?.scrollIntoView({ behavior: 'smooth' })
+            }}
+          />
         </section>
 
         <Sidebar />

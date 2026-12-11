@@ -1,15 +1,15 @@
-// 【组件】顶部吸顶导航：logo、菜单、搜索框（Ctrl+K 聚焦）、✦ AI 按钮、明暗切换（localStorage 记忆）。用在：Layout 顶部，全站共用。
-import { Link, useLocation } from 'react-router-dom'
+// 【组件】顶部吸顶导航：logo、菜单、搜索框（Ctrl+K 聚焦，回车进结果页）、✦ AI 按钮、明暗切换（localStorage 记忆）。用在：Layout 顶部，全站共用。
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
 import { site } from '@/config/site'
 import { useAuth } from '@/contexts/auth'
 
 const NAV = [
   { label: 'posts', to: '/' },
-  { label: 'series', to: '#' },
-  { label: 'projects', to: '#' },
-  { label: 'til', to: '#' },
-  { label: 'about', to: '#' },
+  { label: 'series', to: '/series' },
+  { label: 'projects', to: '/projects' },
+  { label: 'til', to: '/til' },
+  { label: 'about', to: '/about' },
 ]
 
 function ThemeToggle() {
@@ -35,8 +35,16 @@ function ThemeToggle() {
 
 export default function SiteHeader() {
   const { pathname } = useLocation()
+  const navigate = useNavigate()
   const { user, logout } = useAuth()
   const searchRef = useRef<HTMLInputElement>(null)
+  const [keyword, setKeyword] = useState('')
+
+  // 回车进搜索结果页（关键词带走）
+  const submitSearch = () => {
+    const q = keyword.trim()
+    if (q) navigate(`/search?q=${encodeURIComponent(q)}`)
+  }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -59,25 +67,22 @@ export default function SiteHeader() {
 
         <div className="flex items-center gap-3">
           <div className="hidden items-center gap-6 font-mono text-sm min-[920px]:flex">
-            {NAV.map((item) =>
-              item.to === '#' ? (
-                <a key={item.label} href="#" className="text-muted-foreground transition-colors hover:text-blue">
-                  {item.label}
-                </a>
-              ) : (
-                <Link
-                  key={item.label}
-                  to={item.to}
-                  className={`transition-colors hover:text-blue ${pathname === item.to ? 'text-blue before:content-["./"]' : 'text-muted-foreground'}`}
-                >
-                  {item.label}
-                </Link>
-              ),
-            )}
+            {NAV.map((item) => (
+              <Link
+                key={item.label}
+                to={item.to}
+                className={`transition-colors hover:text-blue ${pathname === item.to ? 'text-blue before:content-["./"]' : 'text-muted-foreground'}`}
+              >
+                {item.label}
+              </Link>
+            ))}
 
             <div className="flex w-[230px] cursor-text items-center gap-2 rounded-md border border-line bg-card px-3 py-1.5">
               <input
                 ref={searchRef}
+                value={keyword}
+                onChange={(e) => setKeyword(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && submitSearch()}
                 placeholder="搜索文章…"
                 className="min-w-0 flex-1 bg-transparent font-mono text-[13px] text-foreground outline-none placeholder:text-muted-foreground"
               />

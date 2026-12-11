@@ -1,46 +1,8 @@
 // 【组件】文章卡片：日期/阅读时长、标题、摘要、标签胶囊，整卡可点进详情。用在：首页列表。
-// 备注：pinned 属性显示 📌 置顶角标；tagsOf/TAG_STYLES 导出给详情页复用（标签是关键词推的演示数据）。
+// 备注：pinned 属性显示 📌 置顶角标；标签来自接口（post.tags），配色见 lib/tag-colors.ts。
 import { Link } from 'react-router-dom'
 import type { PostListItem } from '@/api/types'
-
-// 关键词 → 标签配色（演示映射，阶段③接真实 tags API）
-export const TAG_STYLES: Record<string, string> = {
-  'Node.js': 'text-green border-green/40',
-  Express: 'text-purple border-purple/40',
-  SQLite: 'text-orange border-orange/40',
-  JWT: 'text-blue border-blue/40',
-  TypeScript: 'text-blue border-blue/40',
-  Security: 'text-pink border-pink/40',
-  React: 'text-react border-react/40',
-  Vue: 'text-vue border-vue/40',
-  AI: 'text-pink border-pink/40',
-  Tailwind: 'text-purple border-purple/40',
-}
-
-const KEYWORDS: Array<[string, string]> = [
-  ['Express', 'Express'],
-  ['Node', 'Node.js'],
-  ['SQLite', 'SQLite'],
-  ['JWT', 'JWT'],
-  ['TypeScript', 'TypeScript'],
-  ['TS', 'TypeScript'],
-  ['React', 'React'],
-  ['Vue', 'Vue'],
-  ['AI', 'AI'],
-  ['LLM', 'AI'],
-  ['Tailwind', 'Tailwind'],
-  ['Security', 'Security'],
-]
-
-export function tagsOf(post: PostListItem): string[] {
-  const text = `${post.title} ${post.summary ?? ''}`
-  const tags: string[] = []
-  for (const [keyword, tag] of KEYWORDS) {
-    if (text.includes(keyword) && !tags.includes(tag)) tags.push(tag)
-    if (tags.length >= 3) break
-  }
-  return tags
-}
+import { tagClass } from '@/lib/tag-colors'
 
 interface PostCardProps {
   post: PostListItem
@@ -48,7 +10,7 @@ interface PostCardProps {
 }
 
 export default function PostCard({ post, pinned = false }: PostCardProps) {
-  const tags = tagsOf(post)
+  const tags = post.tags ?? []
 
   return (
     <Link
@@ -73,7 +35,7 @@ export default function PostCard({ post, pinned = false }: PostCardProps) {
           {tags.map((tag) => (
             <span
               key={tag}
-              className={`inline-flex whitespace-nowrap rounded-full border px-[9px] py-0.5 font-mono text-[11.5px] leading-[1.3] ${TAG_STYLES[tag] ?? 'text-muted-foreground border-line'}`}
+              className={`inline-flex whitespace-nowrap rounded-full border px-[9px] py-0.5 font-mono text-[11.5px] leading-[1.3] ${tagClass(tag)}`}
             >
               {tag}
             </span>
