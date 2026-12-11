@@ -100,3 +100,16 @@ Content-Type: application/json
 Authorization: Bearer {{login.response.body.token}}
 
 {"title":"分类测试","content":"Hello","category":"ai","tags":["AI","LLM"]}
+
+### AI 问答（SSE 流式，响应是 text/event-stream）
+# key 没配时返回 mock 假流；配好 .env 里 LLM_API_KEY 后是真回答
+POST {{base}}/ai/ask
+Content-Type: application/json
+
+{"question":"Express 5 的异步错误是怎么处理的？"}
+
+### AI 问答（围绕某篇文章提问，post_id 会把该文正文作为核心资料）
+POST {{base}}/ai/ask
+Content-Type: application/json
+
+{"question":"这篇文章的要点是什么？","post_id":35}

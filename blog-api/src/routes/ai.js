@@ -1,0 +1,173 @@
+// 【路由】AI 问答：POST /api/ai/ask  流式（SSE）回答 + 引用来源。
+//
+// RAG 流程（阶段④第一步：关键词打分版，向量检索留给进阶 A 换 PG 后升级）：
+//   1) 把问题拆成索引词（英文单词 + 中文 2 字滑窗），对公开文章/TIL 全库打分取前 4 条
+//   2) 把命中的正文塞进提示词当"资料"，要求模型只根据资料作答并标注 [n] 出处
+//   3) 回答流式吐给前端；每条 SSE 消息一个 JSON：sources / token / done / error
+//
+// SSE 格式（前端 EventSource 或 fetch+ReadableStream 都能吃）：
+//   data: {"type":"sources","sources":[{"n":1,"kind":"post","id":12,"title":"...","excerpt":"..."}]}
+//   data: {"type":"token","text":"根据"}
+//   data: {"type":"token","text":"资料"}
+//   data: {"type":"done"}
+const express = require('express');
+const { db } = require('../db');
+const { chatStream, isMock, MODEL } = require('../llm');
+
+const router = express.Router();
+
+// —— 检索：问题 → 资料列表（最多 4 条，正文截断喂给模型，excerpt 给前端做引用卡片）——
+//
+// 为什么不用 /api/search 那套 FTS5：trigram 的 MATCH 是子串匹配，把整句问题当短语查
+// 几乎什么都命中不了（"Express 异步错误怎么处理" 不是任何文章的连续子串）。
+// 提问是自然语言，所以这里拆词打分：命中词越多分越高，标题命中加倍。
+
+// 常见疑问词/虚词，进检索只添噪声，剔掉
+const STOP = new Set(['什么', '怎么', '如何', '为什么', '这个', '那个', '一下', '可以', '是不是', '有没有', '的', '了', '在', '是', '和', '与', '或']);
+
+// 从问题里抽检索词：英文/数字单词 + 中文连续串的 2 字滑窗
+function extractTerms(q) {
+    const terms = [];
+    const lower = q.toLowerCase();
+    for (const w of lower.match(/[a-z][a-z0-9.+-]{1,}/g) || []) terms.push(w);
+    for (const run of q.match(/[一-鿿]+/g) || []) {
+        if (run.length <= 2) {
+            if (!STOP.has(run)) terms.push(run);
+            continue;
+        }
+        for (let i = 0; i + 2 <= run.length; i++) terms.push(run.slice(i, i + 2));
+    }
+    return [...new Set(terms.filter((t) => !STOP.has(t)))];
+}
+
+function retrieve(question, postId) {
+    const terms = extractTerms(question);
+
+    // 全库候选（公开文章 + 全部 TIL）。个人博客体量：几十条，直接全扫打分
+    const posts = db.prepare(`
+        SELECT 'post' AS kind, p.id, p.title, p.content AS body, p.summary, p.created_at
+        FROM posts p WHERE p.status = 'published'
+    `).all();
+    const tils = db.prepare(`
+        SELECT 'til' AS kind, x.id, x.title, x.content AS body, NULL AS summary, x.created_at
+        FROM tils x
+    `).all();
+    const corpus = [...posts, ...tils];
+
+    // 逐条打分：命中一个词 +1，命中标题再 +1（同一条词只算一次）
+    const scored = corpus.map((doc) => {
+        const title = doc.title.toLowerCase();
+        const body = (doc.body || '').toLowerCase();
+        let score = 0;
+        for (const t of terms) {
+            const inTitle = title.includes(t);
+            const inBody = body.includes(t);
+            if (inTitle || inBody) score += inTitle ? 2 : 1;
+        }
+        return { doc, score };
+    });
+
+    // 按分排序取前 4；0 分的丢掉（和问题无关）
+    scored.sort((a, b) => b.score - a.score);
+    const picked = scored.filter((s) => s.score > 0).slice(0, 4).map((s) => s.doc);
+
+    // post_id 传了就把那篇的正文优先放进来（"读完可以问"场景：围绕当前文章问答）
+    const focus = postId
+        ? db.prepare(`
+            SELECT 'post' AS kind, p.id, p.title, p.content AS body, p.summary, p.created_at
+            FROM posts p WHERE p.id = ? AND p.status = 'published'
+        `).get(postId)
+        : null;
+
+    const sources = [];
+    if (focus) sources.push(focus);
+    for (const doc of picked) {
+        if (sources.length >= 4) break;
+        if (sources.some((s) => s.kind === doc.kind && s.id === doc.id)) continue;   // 不和 focus 重复
+        sources.push(doc);
+    }
+    return sources.map((s) => ({
+        kind: s.kind,
+        id: s.id,
+        title: s.title,
+        body: s.body,
+        excerpt: (s.summary || s.body || '').replace(/\s+/g, ' ').slice(0, 160),
+    }));
+}
+
+// 资料 + 问题 → 提示词。模型只许按资料回答、标注 [n]，资料不够就说不知道
+function buildMessages(question, sources) {
+    const context = sources
+        .map((s, i) => `[${i + 1}] 《${s.title}》\n${s.body.slice(0, 1200)}`)
+        .join('\n\n');
+
+    const system = `你是这个技术博客站内的问答助手。回答规则：
+- 只根据下面提供的"资料"回答问题，不要编造资料里没有的内容
+- 引用资料时标注编号，如 [1]、[2]
+- 资料不足以回答时，直说"站内资料里没有找到相关内容"，可以补充一句通用建议
+- 用中文回答，简洁有条理`;
+
+    const user = sources.length
+        ? `资料：\n${context}\n\n问题：${question}`
+        : `（站内没有检索到相关资料）\n\n问题：${question}`;
+
+    return [
+        { role: 'system', content: system },
+        { role: 'user', content: user },
+    ];
+}
+
+// 流式问答  POST /api/ai/ask  { question: string, post_id?: number }
+router.post('/ask', async (req, res) => {
+    const { question, post_id } = req.body || {};
+    if (!question || !String(question).trim()) {
+        return res.status(400).json({ message: '问题不能为空' });
+    }
+    if (String(question).length > 500) {
+        return res.status(400).json({ message: '问题最多 500 字' });
+    }
+
+    const sources = retrieve(String(question), post_id ? Number(post_id) : undefined);
+
+    // SSE 响应头：text/event-stream + 禁缓冲
+    res.writeHead(200, {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+        'X-Accel-Buffering': 'no',   // 万一前面挂了 nginx，别让它缓冲住流
+    });
+    const send = (obj) => res.write(`data: ${JSON.stringify(obj)}\n\n`);
+
+    // 先把引用来源发出去，前端立刻渲染来源卡片（不用等回答）
+    send({
+        type: 'sources',
+        mock: isMock(),
+        model: MODEL(),
+        sources: sources.map((s, i) => ({
+            n: i + 1,
+            kind: s.kind,
+            id: s.id,
+            title: s.title,
+            excerpt: s.excerpt,
+        })),
+    });
+
+    // 客户端中途关页面 → abort 上游大模型请求，别白烧 token
+    const ctrl = new AbortController();
+    req.on('close', () => ctrl.abort());
+
+    try {
+        for await (const text of chatStream(buildMessages(String(question), sources), ctrl.signal)) {
+            send({ type: 'token', text });
+        }
+        send({ type: 'done' });
+    } catch (err) {
+        // abort 是正常断开，不算错误
+        if (err?.name !== 'AbortError') {
+            send({ type: 'error', message: err instanceof Error ? err.message : '回答失败' });
+        }
+    }
+    res.end();
+});
+
+module.exports = router;

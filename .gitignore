@@ -4,3 +4,6 @@ blog.db
 .playwright-mcp/
 nul
 dist
+
+# 密钥不进 git
+.env
