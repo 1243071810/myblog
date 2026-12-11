@@ -1,4 +1,5 @@
-// 【接口】fetch 封装：自动拼 /api 前缀、统一错误对象 ApiError（状态码 + 后端 message）。全站接口的最底层。
+// 【接口】fetch 封装：自动拼 /api 前缀、自动带 Bearer token、统一错误对象 ApiError（状态码 + 后端 message）。全站接口的最底层。
+import { getToken } from '@/lib/auth'
 export class ApiError extends Error {
   status: number
 
@@ -10,10 +11,12 @@ export class ApiError extends Error {
 }
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getToken()
   const res = await fetch(`/api${path}`, {
     ...init,
     headers: {
       'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...init?.headers,
     },
   })

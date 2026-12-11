@@ -2,6 +2,7 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
 import { site } from '@/config/site'
+import { useAuth } from '@/contexts/auth'
 
 const NAV = [
   { label: 'posts', to: '/' },
@@ -34,6 +35,7 @@ function ThemeToggle() {
 
 export default function SiteHeader() {
   const { pathname } = useLocation()
+  const { user, logout } = useAuth()
   const searchRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -85,6 +87,33 @@ export default function SiteHeader() {
             </div>
           </div>
 
+          {user ? (
+            <>
+              <Link
+                to="/write"
+                className="shrink-0 whitespace-nowrap rounded-md border border-green bg-green px-2.5 py-1.5 font-mono text-[13px] text-white transition-[filter] hover:brightness-110"
+              >
+                ✍ 写
+              </Link>
+              <span className="hidden shrink-0 font-mono text-xs text-muted-foreground min-[560px]:inline">
+                @{user.username}
+              </span>
+              <button
+                type="button"
+                onClick={logout}
+                className="shrink-0 cursor-pointer whitespace-nowrap rounded-md border border-line bg-card px-2.5 py-1.5 font-mono text-[13px] text-muted-foreground transition-colors hover:border-pink hover:text-pink"
+              >
+                退出
+              </button>
+            </>
+          ) : (
+            <Link
+              to="/login"
+              className="shrink-0 whitespace-nowrap rounded-md border border-line bg-card px-2.5 py-1.5 font-mono text-[13px] transition-colors hover:border-blue hover:text-blue"
+            >
+              $ login
+            </Link>
+          )}
           <button
             type="button"
             className="cursor-pointer rounded-md border border-purple/45 bg-card px-2.5 py-1.5 font-mono text-[13px] text-purple transition-colors hover:border-purple"
