@@ -13,7 +13,7 @@
 const express = require('express');
 const { db } = require('../db');
 const { auth } = require('../middleware/auth');
-const { chatStream, isMock, MODEL } = require('../llm');
+const { chat, chatStream, isMock, MODEL } = require('../llm');
 
 const router = express.Router();
 
@@ -174,6 +174,49 @@ router.post('/ask', auth, async (req, res) => {
         }
     }
     res.end();
+});
+
+// 文章尾"读完可以问"的预设问题：**根据这篇文章内容生成** 3 个读者可能问的问题。
+// GET /api/ai/suggest?post_id=N  → { questions: ['...', '...', '...'] }
+// 需登录（和问答同一道门）；生成失败/没配 key 时退回通用三问，接口永远有输出。
+router.get('/suggest', auth, async (req, res) => {
+    const post = db.prepare(`
+        SELECT id, title, summary, content FROM posts
+        WHERE id = ? AND status = 'published'
+    `).get(req.query.post_id);
+    if (!post) return res.status(404).json({ message: '文章不存在' });
+
+    // 通用兜底三问（生成失败 / mock 模式时用）
+    const fallback = ['这篇文章讲了什么？', '文中的核心观点有哪些？', '能举个实际应用的例子吗？'];
+    if (isMock()) return res.json({ questions: fallback });   // 没配 key：假流抠不出正经问题，别硬来
+
+    try {
+        const answer = await chat([
+            {
+                role: 'system',
+                content: '你是博客站主的助手。根据用户给的文章，生成 3 个读者读完后可能会问的简短问题（每个不超过 20 字，要针对文章具体内容，不要泛泛而谈）。只输出 JSON 字符串数组，不要任何解释，例如：["问题一","问题二","问题三"]',
+            },
+            {
+                role: 'user',
+                content: `标题：${post.title}\n\n摘要：${post.summary || '（无）'}\n\n正文：\n${post.content.slice(0, 3000)}`,
+            },
+        ]);
+
+        // 模型可能包一层 ```json 围栏或带一句前缀——把里面的 [ ... ] 抠出来解析
+        const match = answer.match(/\[[\s\S]*\]/);
+        const questions = match ? JSON.parse(match[0]) : null;
+        if (!Array.isArray(questions) || questions.length === 0) throw new Error('生成结果不是数组');
+
+        res.json({
+            questions: questions
+                .map((q) => String(q).trim().replace(/^["'\s]+|["'\s]+$/g, ''))
+                .filter(Boolean)
+                .slice(0, 3),
+        });
+    } catch (err) {
+        console.error('生成预设问题失败：', err.message);
+        res.json({ questions: fallback });
+    }
 });
 
 module.exports = router;

@@ -4,6 +4,7 @@
 // ReadableStream，要自己拆 data: 事件行，每到一拍就回调 onToken，前端才能做打字机效果。
 // （设计稿原话：EventSource 只支持 GET，带不了 Authorization 头，所以用 fetch + ReadableStream）
 import { getToken } from '@/lib/auth'
+import { api } from './client'
 
 export interface AiSource {
   n: number
@@ -20,6 +21,11 @@ export interface AskHandlers {
   onToken: (text: string) => void
   onDone: () => void
   onError: (message: string) => void
+}
+
+// 文章尾「读完可以问」：按文章内容生成 3 个预设问题（需登录）
+export function fetchAiSuggest(postId: number) {
+  return api<{ questions: string[] }>(`/ai/suggest?post_id=${postId}`)
 }
 
 export async function askAI(

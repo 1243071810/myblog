@@ -64,6 +64,14 @@ async function* chatStream(messages, signal) {
     }
 }
 
+// 一次性问答（非流式）：把 chatStream 的增量拼成整段返回。
+// 适合"生成问题""起标题"这种小活儿——不用 SSE，拿完整结果再走。
+async function chat(messages, signal) {
+    let out = '';
+    for await (const chunk of chatStream(messages, signal)) out += chunk;
+    return out;
+}
+
 // mock 假流：模仿真实节奏吐几段话，让前端打字机效果可以先开发
 async function* mockStream() {
     const parts = [
@@ -77,4 +85,4 @@ async function* mockStream() {
     }
 }
 
-module.exports = { chatStream, isMock, MODEL };
+module.exports = { chatStream, chat, isMock, MODEL };

@@ -1,5 +1,5 @@
-// 【组件】AI 问答浮层：全站问答对话框（对应设计稿 ai-overlay.js）。
-// 流式打字机回答、引用来源卡片（点进原文）、推荐问题、可中断（AbortController）、Markdown 渲染。
+// 【组件】AI 问答浮层：全站问答对话框（对应设计稿 ai-overlay.js，尺寸放大 + 渐变描边精致化）。
+// 流式打字机回答、引用来源卡片（点进原文）、推荐问题（每次打开随机 3 个）、可中断、Markdown 渲染。
 // 用在：App 根部挂一个，useAi().open() 从任意地方拉起。
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -18,17 +18,31 @@ interface Msg {
   error?: boolean
 }
 
-const SUGGEST = [
+// 推荐问题池：每次打开随机挑 3 个（同一个池子，不同组合）。
+// 从文章尾「读完可以问」进来时走的是文章定制问题，不走这里。
+const SUGGEST_POOL = [
   '这个博客最近在写什么？',
   'Express 5 的异步错误是怎么处理的？',
   '有什么前端性能优化的技巧？',
+  'JWT 存在哪里比较安全？',
+  '站内搜索是怎么实现的？',
+  'RAG 问答的检索原理是什么？',
+  'node:sqlite 适合生产环境吗？',
+  'React 19 有什么实用的新特性？',
+  'TIL 和长文是怎么配合的？',
 ]
+
+function pickSuggestions(postId?: number): string[] {
+  if (postId) return ['这篇文章讲了什么？', '文中的核心观点有哪些？', '能举个实际应用的例子吗？']
+  return [...SUGGEST_POOL].sort(() => Math.random() - 0.5).slice(0, 3)
+}
 
 export default function AiOverlay() {
   const { isOpen, close, session } = useAi()
   const { data: postData } = usePosts(1, 1)
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [input, setInput] = useState('')
+  const [suggest, setSuggest] = useState<string[]>(() => pickSuggestions())
   const abortRef = useRef<AbortController | null>(null)
   const msgsRef = useRef<HTMLDivElement>(null)
 
@@ -38,8 +52,9 @@ export default function AiOverlay() {
     if (el) el.scrollTop = el.scrollHeight
   }, [msgs])
 
-  // 带问题打开（"读完可以问"、推荐问题）就自动问一轮
+  // 带问题打开（"读完可以问"）就自动问一轮；每次打开换一批推荐问题
   useEffect(() => {
+    setSuggest(pickSuggestions(session.postId))
     if (isOpen && session.question && session.round > 0) {
       ask(session.question, session.postId)
     }
@@ -57,7 +72,6 @@ export default function AiOverlay() {
     setInput('')
     abortRef.current?.abort()   // 上一问还没完就问下一问：先掐掉旧流
 
-    // 追加"用户问题 + 空的 AI 回答"，后面流式往 AI 那条里灌字
     setMsgs((m) => [...m, { role: 'user', text: q }, { role: 'ai', text: '', streaming: true }])
     const ctrl = new AbortController()
     abortRef.current = ctrl
@@ -83,138 +97,171 @@ export default function AiOverlay() {
     }
   }
 
-  const stop = () => {
+  const stop = () => abortRef.current?.abort()
+
+  const newChat = () => {
     abortRef.current?.abort()
+    setMsgs([])
+    setSuggest(pickSuggestions())
   }
 
   if (!isOpen) return null
 
   return (
     <div
-      className="fixed inset-0 z-[200] flex items-start justify-center bg-black/55 pt-[10vh] backdrop-blur-[4px]"
+      className="fixed inset-0 z-[200] flex items-start justify-center bg-black/60 pt-[7vh] backdrop-blur-md"
       onClick={(e) => {
         if (e.target === e.currentTarget) close()
       }}
     >
-      <div className="flex max-h-[74vh] w-[560px] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-xl border border-line bg-card shadow-[0_24px_70px_rgba(0,0,0,0.45)]">
-        {/* 头部 */}
-        <div className="flex items-center gap-2.5 border-b border-line px-[18px] py-[13px] text-sm">
-          <b className="flex items-center gap-2">
-            <i className="h-2 w-2 rounded-full bg-green shadow-[0_0_8px_var(--green)]" />
-            {site.name} AI
-          </b>
-          <span className="font-mono text-[11px] text-muted-foreground">
-            基于 {postData?.total ?? '…'} 篇文章 · RAG
-          </span>
-          <button
-            type="button"
-            onClick={close}
-            className="ml-auto h-[26px] w-[26px] cursor-pointer rounded-md border border-line bg-transparent text-xs text-muted-foreground hover:border-muted-foreground hover:text-foreground"
-          >
-            ✕
-          </button>
-        </div>
+      {/* 渐变描边外框（蓝→紫→粉，和站点强调色一致） */}
+      <div className="animate-[ai-in_0.28s_ease-out] rounded-[20px] bg-linear-to-br from-blue via-purple to-pink p-[1.5px] shadow-[0_32px_90px_rgba(0,0,0,0.5)]">
+        <div className="flex max-h-[82vh] w-[680px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-[19px] bg-card">
+          {/* 头部 */}
+          <div className="flex items-center gap-3 border-b border-line px-5 py-3.5">
+            <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-linear-to-br from-blue to-purple text-[15px] text-white shadow-[0_4px_14px_rgba(88,166,255,0.35)]">
+              ✦
+            </span>
+            <div>
+              <b className="block text-[15px] leading-tight">{site.name} AI</b>
+              <span className="font-mono text-[10.5px] text-muted-foreground">
+                基于 {postData?.total ?? '…'} 篇文章 · RAG 检索问答
+              </span>
+            </div>
+            <div className="ml-auto flex items-center gap-2">
+              <button
+                type="button"
+                onClick={newChat}
+                className="cursor-pointer rounded-full border border-line px-3 py-1 font-mono text-[11px] text-muted-foreground transition-colors hover:border-purple hover:text-purple"
+              >
+                ✦ 新对话
+              </button>
+              <button
+                type="button"
+                onClick={close}
+                className="grid h-[28px] w-[28px] cursor-pointer place-items-center rounded-full border border-line bg-transparent text-xs text-muted-foreground transition-colors hover:border-muted-foreground hover:text-foreground"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
 
-        {/* 消息区 */}
-        <div ref={msgsRef} className="flex min-h-[260px] flex-1 flex-col gap-3 overflow-y-auto p-[18px]">
+          {/* 消息区 */}
+          <div ref={msgsRef} className="flex min-h-[300px] flex-1 flex-col gap-4 overflow-y-auto px-6 py-5">
+            {msgs.length === 0 && (
+              <div className="flex flex-col items-center gap-3 pt-8 pb-4 text-center">
+                <span className="grid h-14 w-14 place-items-center rounded-2xl bg-linear-to-br from-blue to-pink text-2xl text-white shadow-[0_10px_30px_rgba(188,140,255,0.35)]">
+                  ✦
+                </span>
+                <h3 className="text-[17px] font-bold">你好，我是 {site.name} AI 👋</h3>
+                <p className="max-w-[420px] text-[13px] leading-[1.9] text-muted-foreground">
+                  我读过站内全部文章和 TIL，可以问我前端 / 后端 / AI 相关的问题，回答会标注出处，点引用卡片能跳回原文。
+                </p>
+              </div>
+            )}
+
+            {msgs.map((m, i) =>
+              m.role === 'user' ? (
+                <div key={i} className="flex justify-end">
+                  <div className="max-w-[78%] rounded-2xl rounded-br-md border border-blue/35 bg-blue/15 px-4 py-2.5 text-[13.5px] leading-[1.85]">
+                    {m.text}
+                  </div>
+                </div>
+              ) : (
+                <div key={i} className="flex items-start gap-2.5">
+                  <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-linear-to-br from-blue to-purple text-xs text-white">
+                    ✦
+                  </span>
+                  <div
+                    className={`max-w-[82%] rounded-2xl rounded-tl-md border px-4 py-2.5 text-[13.5px] leading-[1.85] ${
+                      m.error ? 'border-pink/40 bg-pink/10 text-pink' : 'border-line bg-card2'
+                    }`}
+                  >
+                    {m.text ? (
+                      <div className="ai-stream-body">
+                        <MarkdownView content={m.text} />
+                      </div>
+                    ) : m.streaming ? (
+                      <span className="text-muted-foreground">检索站内资料中…</span>
+                    ) : null}
+                    {m.streaming && m.text && (
+                      <i className="ml-0.5 inline-block h-[1.05em] w-[0.55em] animate-[blink_1s_steps(1)_infinite] bg-green align-[-2px]" />
+                    )}
+                    {m.mock && (
+                      <div className="mt-1.5 font-mono text-[10px] text-orange">⚠ mock 模式（LLM_API_KEY 未配置）</div>
+                    )}
+                    {/* 引用来源卡片 */}
+                    {m.sources && m.sources.length > 0 && (
+                      <div className="mt-3 flex flex-col gap-2">
+                        {m.sources.map((s) => (
+                          <Link
+                            key={`${s.kind}-${s.id}`}
+                            to={s.kind === 'post' ? `/posts/${s.id}` : `/til#til-${s.id}`}
+                            onClick={close}
+                            className="flex items-center gap-2 rounded-xl border border-purple/35 bg-purple/8 px-3 py-2 font-mono text-[11px] transition-colors hover:border-purple hover:bg-purple/15"
+                          >
+                            <span>{s.kind === 'til' ? '⚡' : '📄'}</span>
+                            <span className="truncate border-b border-dashed border-purple text-purple">{s.title}</span>
+                            <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">
+                              {s.kind === 'til' ? 'TIL' : 'POST'} {s.n} · 引用来源
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ),
+            )}
+          </div>
+
+          {/* 推荐问题（没对话时显示，每次打开随机换一批） */}
           {msgs.length === 0 && (
-            <div className="max-w-[86%] self-start rounded-lg border border-line bg-card2 px-3.5 py-2.5 text-[13.5px] leading-[1.8]">
-              你好 👋 我读过站内全部文章和 TIL，可以问我前端 / 后端 / AI 相关的问题，回答会附上出处。
+            <div className="flex flex-wrap justify-center gap-2 border-t border-line px-6 py-3">
+              {suggest.map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  onClick={() => ask(q, session.postId)}
+                  className="cursor-pointer rounded-full border border-line bg-background px-3.5 py-1.5 text-[11.5px] text-muted-foreground transition-colors hover:border-purple hover:bg-purple/10 hover:text-purple"
+                >
+                  {q}
+                </button>
+              ))}
             </div>
           )}
 
-          {msgs.map((m, i) =>
-            m.role === 'user' ? (
-              <div
-                key={i}
-                className="max-w-[86%] self-end rounded-lg border border-blue/35 bg-blue/15 px-3.5 py-2.5 text-[13.5px] leading-[1.8]"
-              >
-                {m.text}
-              </div>
-            ) : (
-              <div
-                key={i}
-                className={`max-w-[86%] self-start rounded-lg border border-line px-3.5 py-2.5 text-[13.5px] leading-[1.8] ${
-                  m.error ? 'border-pink/40 bg-pink/10 text-pink' : 'bg-card2'
-                }`}
-              >
-                {m.text ? (
-                  <div className="ai-stream-body">
-                    <MarkdownView content={m.text} />
-                  </div>
-                ) : m.streaming ? (
-                  <span className="text-muted-foreground">检索站内资料中…</span>
-                ) : null}
-                {m.streaming && m.text && (
-                  <i className="ml-0.5 inline-block h-[1.05em] w-[0.55em] animate-[blink_1s_steps(1)_infinite] bg-green align-[-2px]" />
-                )}
-                {m.mock && <div className="mt-1.5 font-mono text-[10px] text-orange">⚠ mock 模式（LLM_API_KEY 未配置）</div>}
-                {/* 引用来源卡片 */}
-                {m.sources && m.sources.length > 0 && (
-                  <div className="mt-2.5 flex flex-col gap-2">
-                    {m.sources.map((s) => (
-                      <Link
-                        key={`${s.kind}-${s.id}`}
-                        to={s.kind === 'post' ? `/posts/${s.id}` : `/til#til-${s.id}`}
-                        onClick={close}
-                        className="flex items-center gap-2 rounded-lg border border-purple/35 bg-purple/8 px-3 py-2 font-mono text-[11px] transition-colors hover:border-purple"
-                      >
-                        <span>{s.kind === 'til' ? '⚡' : '📄'}</span>
-                        <span className="truncate border-b border-dashed border-purple text-purple">{s.title}</span>
-                        <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">
-                          {s.kind === 'til' ? 'TIL' : 'POST'} {s.n} · 引用来源
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ),
-          )}
-        </div>
-
-        {/* 推荐问题 */}
-        {msgs.length === 0 && (
-          <div className="flex flex-wrap gap-2 border-t border-line px-[18px] py-2.5">
-            {SUGGEST.map((q) => (
-              <button
-                key={q}
-                type="button"
-                onClick={() => ask(q, session.postId)}
-                className="cursor-pointer rounded-full border border-line bg-background px-3 py-[5px] font-mono text-[11px] text-muted-foreground transition-colors hover:border-purple hover:text-purple"
-              >
-                {q}
-              </button>
-            ))}
+          {/* 输入行 */}
+          <div className="border-t border-line bg-card2/40 p-4">
+            <div className="flex items-center gap-2 rounded-full border border-line bg-background px-2 py-1.5 transition-colors focus-within:border-blue">
+              <input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && ask(input, session.postId)}
+                placeholder="问问这个博客…"
+                className="min-w-0 flex-1 bg-transparent px-3 text-[13.5px] outline-none"
+              />
+              {msgs.some((m) => m.streaming) ? (
+                <button
+                  type="button"
+                  onClick={stop}
+                  title="停止生成"
+                  className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full bg-linear-to-br from-orange to-pink text-xs text-white transition-[filter] hover:brightness-110"
+                >
+                  ■
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => ask(input, session.postId)}
+                  title="发送"
+                  className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full bg-linear-to-br from-blue to-purple text-sm text-white shadow-[0_4px_14px_rgba(88,166,255,0.4)] transition-[filter] hover:brightness-110"
+                >
+                  ↑
+                </button>
+              )}
+            </div>
           </div>
-        )}
-
-        {/* 输入行 */}
-        <div className="flex gap-2 border-t border-line p-[12px_18px]">
-          <input
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && ask(input, session.postId)}
-            placeholder="问问这个博客…"
-            className="min-w-0 flex-1 rounded-md border border-line bg-background px-3 py-2 text-[13px] outline-none focus:border-blue"
-          />
-          {msgs.some((m) => m.streaming) ? (
-            <button
-              type="button"
-              onClick={stop}
-              className="cursor-pointer rounded-md border border-orange bg-orange px-4 py-2 font-mono text-xs text-white"
-            >
-              ■ 停止
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => ask(input, session.postId)}
-              className="cursor-pointer rounded-md border border-purple bg-purple px-4 py-2 font-mono text-xs text-white transition-[filter] hover:brightness-110"
-            >
-              发送
-            </button>
-          )}
         </div>
       </div>
     </div>
