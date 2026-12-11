@@ -10,3 +10,42 @@ export function fetchPosts(page = 1, size = 10) {
 export function fetchPost(id: number) {
   return api<Post>(`/posts/${id}`)
 }
+
+export interface CreatePostInput {
+  title: string
+  content: string
+  summary?: string
+  status?: 'draft' | 'published'
+}
+
+export function createPost(input: CreatePostInput) {
+  return api<{ id: number }>('/posts', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export function updatePost(id: number, input: CreatePostInput) {
+  return api<{ message: string }>(`/posts/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  })
+}
+
+export function deletePost(id: number) {
+  return api<{ message: string }>(`/posts/${id}`, { method: 'DELETE' })
+}
+
+export interface MyPostItem {
+  id: number
+  title: string
+  summary: string | null
+  status: string
+  reading_minutes: number | null
+  created_at: string
+  updated_at: string
+}
+
+export function fetchMyPosts() {
+  return api<{ list: MyPostItem[] }>('/posts/mine')
+}

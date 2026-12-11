@@ -53,11 +53,11 @@
 
 **做什么**：
 
-- [ ] 登录/注册页（对应 `login.html`）：表单校验、错误提示
+- [x] 登录/注册页（对应 `login.html`）：表单校验、错误提示
 - [ ] 写作台（对应 `write.html`）：Markdown 编辑 + 实时预览、发布/存草稿
-- [ ] token 存取（localStorage）、请求头自动带 Bearer、路由守卫（未登录跳登录页）
+- [x] token 存取（localStorage）、请求头自动带 Bearer、路由守卫（未登录跳登录页）
 - [ ] 我的文章管理：改（PUT）/删（DELETE）自己的文章
-- [ ] 退出登录、登录态全局管理
+- [x] 退出登录、登录态全局管理
 - [ ] 站主资料后台化（C 方案）：把 `blog-web/src/config/site.ts` 里的 Hero/名片资料迁到数据库，加设置页（配合账号鉴权）
 
 **练 React**：受控表单、Context/轻量状态库管登录态、路由守卫、useRef、防抖（预览联动）
@@ -134,6 +134,7 @@
 ## 进阶 B（可选，1 天）
 
 - [ ] Redis 阅读量计数器，或写「为什么这个项目不上 Redis」——面试聊起来更专业
+- [ ] JWT 登录加固：短时 access token + refresh token（服务端可撤销），改密码/封号时拉黑旧 token——开放注册或上线前做，配合 Redis 黑名单
 
 ## 进阶 C（远期）：Java/Spring 补课
 

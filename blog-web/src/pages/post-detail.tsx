@@ -1,9 +1,13 @@
 // 【页面】文章详情页：阅读进度条、文章头（面包屑/标题/元信息/标签）、Markdown 正文、自动目录、上一篇/下一篇。用在：路由 /posts/:id
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { deletePost } from '@/api/posts'
 import { usePost, usePosts } from '@/hooks/use-posts'
+import { useAuth } from '@/contexts/auth'
 import MarkdownView from '@/components/markdown-view'
 import Toc from '@/components/toc'
+import ConfirmModal from '@/components/confirm-modal'
+import { errText, useToast } from '@/contexts/toast'
 import { TAG_STYLES, tagsOf } from '@/components/post-card'
 import { site } from '@/config/site'
 
@@ -63,6 +67,10 @@ export default function PostDetail() {
   const [showTop, setShowTop] = useState(false)
   const [liked, setLiked] = useState(false)
   const [shared, setShared] = useState(false)
+  const [confirmDel, setConfirmDel] = useState(false)
+  const { user } = useAuth()
+  const { show } = useToast()
+  const navigate = useNavigate()
 
   useEffect(() => {
     const onScroll = () => {
@@ -169,6 +177,27 @@ export default function PostDetail() {
                 </div>
               )}
 
+              {user?.id === data.author_id && (
+                <div className="mb-6 flex flex-wrap items-center gap-3 rounded-md border border-dashed border-green/45 bg-green/5 px-4 py-2.5 font-mono text-[11px] tracking-[0.1em] text-muted-foreground">
+                  <b className="text-green">✦ AUTHOR · 你的文章</b>
+                  <span>这篇文章由你发布，可编辑或删除</span>
+                  <span className="flex-1" />
+                  <Link
+                    to={`/write/${data.id}`}
+                    className="rounded-md border border-line px-3 py-1 text-[11px] tracking-normal transition-colors hover:border-blue hover:text-blue"
+                  >
+                    ✎ 编辑
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDel(true)}
+                    className="cursor-pointer rounded-md border border-pink/60 px-3 py-1 text-[11px] tracking-normal text-pink transition-colors hover:border-pink"
+                  >
+                    删除
+                  </button>
+                </div>
+              )}
+
               <MarkdownView content={data.content} />
 
               <div className="mt-14 border-t border-line pt-6">
@@ -221,6 +250,23 @@ export default function PostDetail() {
       >
         ↑
       </button>
+
+      <ConfirmModal
+        open={confirmDel}
+        title="删除文章"
+        description={`确定删除《${data?.title}》吗？删除后不可恢复。`}
+        onConfirm={async () => {
+          if (!data) return
+          try {
+            await deletePost(data.id)
+            show('已删除', 'success')
+            navigate('/')
+          } catch (err) {
+            show(errText(err), 'error')
+          }
+        }}
+        onCancel={() => setConfirmDel(false)}
+      />
     </>
   )
 }

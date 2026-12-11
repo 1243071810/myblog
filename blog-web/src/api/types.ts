@@ -12,6 +12,7 @@ export interface Post extends PostListItem {
   content: string
   author_id: number
   updated_at: string
+  status: string
 }
 
 export interface PostListResponse {

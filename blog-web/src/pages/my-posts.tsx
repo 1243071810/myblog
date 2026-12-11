@@ -1,0 +1,110 @@
+// 【页面】我的文章管理：自己的全部文章（含草稿），支持编辑/删除。用在：路由 /my（登录后）
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
+import { useMyPosts } from '@/hooks/use-posts'
+import { deletePost, type MyPostItem } from '@/api/posts'
+import ConfirmModal from '@/components/confirm-modal'
+import { errText, useToast } from '@/contexts/toast'
+
+function StatusBadge({ status }: { status: string }) {
+  return status === 'draft' ? (
+    <span className="rounded-full border border-orange/40 bg-orange/10 px-2.5 py-0.5 font-mono text-[11px] text-orange">
+      草稿
+    </span>
+  ) : (
+    <span className="rounded-full border border-green/40 bg-green/10 px-2.5 py-0.5 font-mono text-[11px] text-green">
+      已发布
+    </span>
+  )
+}
+
+export default function MyPosts() {
+  const { data, isPending, isError, error } = useMyPosts()
+  const [target, setTarget] = useState<MyPostItem | null>(null)
+  const queryClient = useQueryClient()
+  const { show } = useToast()
+
+  const confirmDelete = async () => {
+    if (!target) return
+    try {
+      await deletePost(target.id)
+      setTarget(null)
+      show('已删除', 'success')
+      queryClient.invalidateQueries({ queryKey: ['my-posts'] })
+      queryClient.invalidateQueries({ queryKey: ['posts'] })
+    } catch (err) {
+      show(errText(err), 'error')
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-[880px] px-6 py-12">
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <p className="font-mono text-sm text-muted-foreground">$ ls ./my-posts</p>
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight">我的文章</h1>
+        </div>
+        <Link
+          to="/write"
+          className="shrink-0 rounded-md border border-green bg-green px-4 py-2 font-mono text-sm text-white transition-[filter] hover:brightness-110"
+        >
+          ✍ 写新文章
+        </Link>
+      </div>
+
+      {isPending && <p className="mt-8 font-mono text-sm text-muted-foreground">加载中…</p>}
+      {isError && <p className="mt-8 font-mono text-sm text-pink">出错了：{error.message}</p>}
+
+      {data && data.list.length === 0 && (
+        <div className="mt-8 rounded-xl border border-dashed border-line bg-card p-14 text-center">
+          <div className="mb-3 font-mono text-4xl font-bold text-transparent [-webkit-text-stroke:1px_var(--muted)]">
+            00
+          </div>
+          <h3 className="text-[17px] font-bold">还没有写过文章</h3>
+          <p className="mt-2 text-[13px] text-muted-foreground">点右上角「写新文章」开始你的第一篇。</p>
+        </div>
+      )}
+
+      <div className="mt-8 flex flex-col gap-3">
+        {data?.list.map((post) => (
+          <div
+            key={post.id}
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-card p-[18px_22px] transition-colors hover:border-blue"
+          >
+            <StatusBadge status={post.status} />
+            <Link to={`/posts/${post.id}`} className="min-w-0 flex-1 font-bold transition-colors hover:text-blue">
+              {post.title}
+            </Link>
+            <span className="font-mono text-xs text-muted-foreground">
+              {post.updated_at.slice(0, 10)}
+            </span>
+            <div className="flex gap-2">
+              <Link
+                to={`/write/${post.id}`}
+                className="rounded-md border border-line px-3 py-1.5 font-mono text-xs transition-colors hover:border-blue hover:text-blue"
+              >
+                ✎ 编辑
+              </Link>
+              <button
+                type="button"
+                onClick={() => setTarget(post)}
+                className="cursor-pointer rounded-md border border-line px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:border-pink hover:text-pink"
+              >
+                删除
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <ConfirmModal
+        open={target !== null}
+        title="删除文章"
+        description={`确定删除《${target?.title}》吗？删除后不可恢复。`}
+        onConfirm={confirmDelete}
+        onCancel={() => setTarget(null)}
+      />
+    </div>
+  )
+}

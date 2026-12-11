@@ -1,3 +1,4 @@
+// 【数据库】SQLite 连接 + 建表（users / posts）。开发期改表结构：删表重建或手动 ALTER 一次。
 const { DatabaseSync } = require('node:sqlite');
 const path = require('node:path');
 
@@ -16,6 +17,7 @@ db.exec(`
     content         TEXT NOT NULL,
     summary         TEXT,
     reading_minutes INTEGER,
+    status          TEXT NOT NULL DEFAULT 'published',
     author_id       INTEGER NOT NULL REFERENCES users(id),
     created_at      TEXT DEFAULT CURRENT_TIMESTAMP,
     updated_at      TEXT DEFAULT CURRENT_TIMESTAMP

@@ -95,6 +95,16 @@ export default function SiteHeader() {
               >
                 ✍ 写
               </Link>
+              <Link
+                to="/my"
+                className={`shrink-0 whitespace-nowrap rounded-md border px-2.5 py-1.5 font-mono text-[13px] transition-colors ${
+                  pathname === '/my'
+                    ? 'border-blue bg-blue/10 text-blue'
+                    : 'border-line bg-card text-muted-foreground hover:border-blue hover:text-blue'
+                }`}
+              >
+                我的
+              </Link>
               <span className="hidden shrink-0 font-mono text-xs text-muted-foreground min-[560px]:inline">
                 @{user.username}
               </span>

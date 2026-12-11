@@ -1,4 +1,4 @@
-// blog-api/seed.mjs — 灌开发用样例数据（Node 发送，UTF-8 不会乱码）
+// 【工具】灌开发用样例数据（Node 发送，UTF-8 不会乱码；curl 在 Windows 终端发中文会乱码）。
 // 用法：先启动后端 node src/app.js，再在 blog-api/ 目录运行：node seed.mjs
 import { DatabaseSync } from 'node:sqlite'
 

@@ -1,3 +1,4 @@
+// 【入口】启动服务：解析 JSON 请求体、挂载 /api 路由、统一 404 与错误处理。启动：npm run dev
 const express = require('express');
 const authRouter = require('./routes/auth');
 const postsRouter = require('./routes/posts');

@@ -1,4 +1,8 @@
-// 【工具】token 存取 + JWT 解码：localStorage 持久化，供 client.ts 带 Bearer、AuthContext 恢复登录态。
+// 【工具】token 存取 + JWT 解码。
+//
+// JWT 是三段 Base64 用点拼起来的：header.payload.signature。
+// 第二段 payload 只是 Base64 编码（不是加密！），前端就能解出 {id, username, exp}。
+// 签名防篡改，所以不用担心用户改 payload——验签时后端会发现。
 export interface AuthUser {
   id: number
   username: string
@@ -18,9 +22,11 @@ export function clearToken() {
   localStorage.removeItem(TOKEN_KEY)
 }
 
+// 解出 payload 里的用户信息；token 坏了/格式不对返回 null（调用方按未登录处理）
 export function decodeToken(token: string): AuthUser | null {
   try {
     const payload = token.split('.')[1]
+    // base64url → base64（JWT 用的是 URL 安全的 Base64 变体，要先还原）
     const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'))
     const data = JSON.parse(json) as { id?: number; username?: string }
     if (typeof data.id === 'number' && typeof data.username === 'string') {
