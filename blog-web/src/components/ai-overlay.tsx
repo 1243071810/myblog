@@ -116,7 +116,7 @@ export default function AiOverlay() {
     >
       {/* 渐变描边外框（蓝→紫→粉，和站点强调色一致） */}
       <div className="animate-[ai-in_0.28s_ease-out] rounded-[20px] bg-linear-to-br from-blue via-purple to-pink p-[1.5px] shadow-[0_32px_90px_rgba(0,0,0,0.5)]">
-        <div className="flex max-h-[82vh] w-[680px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-[19px] bg-card">
+        <div className="flex max-h-[86vh] w-[680px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-[19px] bg-card">
           {/* 头部 */}
           <div className="flex items-center gap-3 border-b border-line px-5 py-3.5">
             <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-linear-to-br from-blue to-purple text-[15px] text-white shadow-[0_4px_14px_rgba(88,166,255,0.35)]">
@@ -146,15 +146,15 @@ export default function AiOverlay() {
             </div>
           </div>
 
-          {/* 消息区 */}
-          <div ref={msgsRef} className="flex min-h-[300px] flex-1 flex-col gap-4 overflow-y-auto px-6 py-5">
+          {/* 消息区（小字号 + 紧凑行高：一屏能多看好几轮对话） */}
+          <div ref={msgsRef} className="flex min-h-[260px] flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">
             {msgs.length === 0 && (
-              <div className="flex flex-col items-center gap-3 pt-8 pb-4 text-center">
-                <span className="grid h-14 w-14 place-items-center rounded-2xl bg-linear-to-br from-blue to-pink text-2xl text-white shadow-[0_10px_30px_rgba(188,140,255,0.35)]">
+              <div className="flex flex-col items-center gap-2.5 pt-6 pb-3 text-center">
+                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-linear-to-br from-blue to-pink text-xl text-white shadow-[0_10px_30px_rgba(188,140,255,0.35)]">
                   ✦
                 </span>
-                <h3 className="text-[17px] font-bold">你好，我是 {site.name} AI 👋</h3>
-                <p className="max-w-[420px] text-[13px] leading-[1.9] text-muted-foreground">
+                <h3 className="text-[15px] font-bold">你好，我是 {site.name} AI 👋</h3>
+                <p className="max-w-[420px] text-[12px] leading-[1.8] text-muted-foreground">
                   我读过站内全部文章和 TIL，可以问我前端 / 后端 / AI 相关的问题，回答会标注出处，点引用卡片能跳回原文。
                 </p>
               </div>
@@ -163,17 +163,17 @@ export default function AiOverlay() {
             {msgs.map((m, i) =>
               m.role === 'user' ? (
                 <div key={i} className="flex justify-end">
-                  <div className="max-w-[78%] rounded-2xl rounded-br-md border border-blue/35 bg-blue/15 px-4 py-2.5 text-[13.5px] leading-[1.85]">
+                  <div className="max-w-[78%] rounded-2xl rounded-br-md border border-blue/35 bg-blue/15 px-3.5 py-2 text-[12.5px] leading-[1.7]">
                     {m.text}
                   </div>
                 </div>
               ) : (
                 <div key={i} className="flex items-start gap-2.5">
-                  <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-linear-to-br from-blue to-purple text-xs text-white">
+                  <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-linear-to-br from-blue to-purple text-[10px] text-white">
                     ✦
                   </span>
                   <div
-                    className={`max-w-[82%] rounded-2xl rounded-tl-md border px-4 py-2.5 text-[13.5px] leading-[1.85] ${
+                    className={`max-w-[82%] rounded-2xl rounded-tl-md border px-3.5 py-2 text-[12.5px] leading-[1.7] ${
                       m.error ? 'border-pink/40 bg-pink/10 text-pink' : 'border-line bg-card2'
                     }`}
                   >
@@ -192,17 +192,17 @@ export default function AiOverlay() {
                     )}
                     {/* 引用来源卡片 */}
                     {m.sources && m.sources.length > 0 && (
-                      <div className="mt-3 flex flex-col gap-2">
+                      <div className="mt-2.5 flex flex-col gap-1.5">
                         {m.sources.map((s) => (
                           <Link
                             key={`${s.kind}-${s.id}`}
                             to={s.kind === 'post' ? `/posts/${s.id}` : `/til#til-${s.id}`}
                             onClick={close}
-                            className="flex items-center gap-2 rounded-xl border border-purple/35 bg-purple/8 px-3 py-2 font-mono text-[11px] transition-colors hover:border-purple hover:bg-purple/15"
+                            className="flex items-center gap-2 rounded-xl border border-purple/35 bg-purple/8 px-3 py-1.5 font-mono text-[10.5px] transition-colors hover:border-purple hover:bg-purple/15"
                           >
                             <span>{s.kind === 'til' ? '⚡' : '📄'}</span>
                             <span className="truncate border-b border-dashed border-purple text-purple">{s.title}</span>
-                            <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">
+                            <span className="ml-auto shrink-0 text-[9.5px] text-muted-foreground">
                               {s.kind === 'til' ? 'TIL' : 'POST'} {s.n} · 引用来源
                             </span>
                           </Link>
@@ -239,7 +239,7 @@ export default function AiOverlay() {
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && ask(input, session.postId)}
                 placeholder="问问这个博客…"
-                className="min-w-0 flex-1 bg-transparent px-3 text-[13.5px] outline-none"
+                className="min-w-0 flex-1 bg-transparent px-3 text-[12.5px] outline-none"
               />
               {msgs.some((m) => m.streaming) ? (
                 <button

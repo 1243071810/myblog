@@ -113,6 +113,31 @@
   }
 }
 
+/* AI 浮层内的 Markdown 内容整体收一号——弹框要一屏多看几轮对话 */
+.ai-stream-body p {
+  margin: 3px 0;
+}
+.ai-stream-body h2,
+.ai-stream-body h3 {
+  font-size: 13px;
+  margin: 8px 0 3px;
+}
+.ai-stream-body pre {
+  font-size: 11.5px !important;
+  line-height: 1.6 !important;
+}
+.ai-stream-body pre span[style] {
+  /* 行号 */
+  font-size: 11px !important;
+}
+.ai-stream-body :not(pre) > code {
+  font-size: 11.5px;
+}
+.ai-stream-body .my-\[22px\] {
+  margin-top: 8px !important;
+  margin-bottom: 8px !important;
+}
+
 /* AI 浮层入场：淡入 + 轻微上浮放大 */
 @keyframes ai-in {
   from {

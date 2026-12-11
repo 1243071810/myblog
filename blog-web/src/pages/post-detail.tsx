@@ -1,5 +1,5 @@
 // 【页面】文章详情页：阅读进度条、文章头（面包屑/标题/元信息/标签）、Markdown 正文、自动目录、上一篇/下一篇。用在：路由 /posts/:id
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { deletePost } from '@/api/posts'
 import { usePost, usePosts } from '@/hooks/use-posts'
@@ -73,8 +73,28 @@ export default function PostDetail() {
   const { user } = useAuth()
   const { show } = useToast()
   const { open: openAi } = useAi()
-  // 「读完可以问」的问题按文章内容生成（登录后出题）；未登录/生成中用通用三问兜底
-  const { data: suggestData, isPending: suggestPending } = useAiSuggest(postId, !!user)
+  // 「读完可以问」两档出题：默认模板（标题/小节，即时 0 token）；点「AI 出题」才烧一点 token 换更贴文的问题
+  const [wantAi, setWantAi] = useState(false)
+  // 注意用 isFetching 不用 isPending：查询 enabled:false 时 isPending 也是 true，会把按钮锁死
+  const { data: suggestData, isFetching: suggestFetching } = useAiSuggest(postId, wantAi && !!user)
+
+  // 模板出题（即时 0 token）：拿文章标题和正文小节（##/###）直接拼问题，不用等接口
+  const templateQuestions = useMemo(() => {
+    if (!data) return []
+    const headings = [...data.content.matchAll(/^#{2,3}\s+(.+)$/gm)]
+      .map((m) => m[1].trim().replace(/[#*`]/g, ''))
+      .filter(Boolean)
+    const qs = [`《${data.title}》讲了什么？`]
+    for (const h of headings) {
+      if (qs.length >= 3) break
+      qs.push(`文中的「${h}」能展开讲讲吗？`)
+    }
+    if (qs.length < 3) qs.push('文中的核心观点有哪些？')
+    if (qs.length < 3) qs.push('能举个实际应用的例子吗？')
+    return qs.slice(0, 3)
+  }, [data])
+  // AI 出题结果到了就用 AI 的（更贴文），否则用模板的
+  const questions = suggestData?.questions ?? templateQuestions
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -210,20 +230,36 @@ export default function PostDetail() {
 
               <MarkdownView content={data.content} />
 
-              {/* 读完可以问：问题由 AI 根据本文内容生成，一键丢给问答浮层（带本文当核心资料） */}
+              {/* 读完可以问：默认按标题/小节即时出题（0 token）；想要更贴文的可点「AI 出题」 */}
               <div className="mt-10 rounded-xl border border-dashed border-purple/40 bg-purple/5 p-[18px_22px]">
                 <div className="mb-3 flex items-center gap-2 font-mono text-[12px] text-purple">
                   <span className="text-green">// </span>✦ 读完可以问
                   <span className="ml-auto text-[10px] text-muted-foreground">
-                    {suggestPending && user ? 'AI 正在根据本文出题…' : suggestData ? '问题由 AI 根据本文生成' : ''}
+                    {suggestFetching ? 'AI 正在根据本文出题…' : suggestData ? '问题由 AI 根据本文生成' : '按标题与小节即时出题'}
                   </span>
+                  {!suggestData && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!user) {
+                          show('请先登录后再使用 AI 问答', 'error')
+                          return
+                        }
+                        setWantAi(true)
+                      }}
+                      disabled={suggestFetching}
+                      className="cursor-pointer rounded-full border border-purple/50 px-2.5 py-0.5 text-[10px] text-purple transition-colors hover:bg-purple/10 disabled:opacity-50"
+                    >
+                      ✦ AI 出题
+                    </button>
+                  )}
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {suggestPending && user
+                  {suggestFetching
                     ? [0, 1, 2].map((i) => (
                         <div key={i} className="h-[30px] w-[150px] animate-pulse rounded-full border border-line bg-card" />
                       ))
-                    : (suggestData?.questions ?? ['这篇文章讲了什么？', '文中的核心观点有哪些？', '能举个实际应用的例子吗？']).map((q) => (
+                    : questions.map((q) => (
                         <button
                           key={q}
                           type="button"
