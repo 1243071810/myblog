@@ -154,9 +154,13 @@ router.post('/ask', auth, async (req, res) => {
         })),
     });
 
-    // 客户端中途关页面 → abort 上游大模型请求，别白烧 token
+    // 客户端中途关页面 → abort 上游大模型请求，别白烧 token。
+    // 注意是 res 的 close + writableEnded 判断：req 的 'close' 在请求体读完时就会触发，
+    // 拿它当"客户端断开"会把刚发出去的模型请求误杀（真实模型 0 token 就断，mock 看不出来）
     const ctrl = new AbortController();
-    req.on('close', () => ctrl.abort());
+    res.on('close', () => {
+        if (!res.writableEnded) ctrl.abort();
+    });
 
     try {
         for await (const text of chatStream(buildMessages(String(question), sources), ctrl.signal)) {
