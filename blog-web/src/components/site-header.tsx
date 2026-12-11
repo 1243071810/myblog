@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
 import { site } from '@/config/site'
 import { useAuth } from '@/contexts/auth'
+import { useAi } from '@/contexts/ai'
 
 const NAV = [
   { label: 'posts', to: '/' },
@@ -37,6 +38,7 @@ export default function SiteHeader() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const { user, logout } = useAuth()
+  const { open: openAi } = useAi()
   const searchRef = useRef<HTMLInputElement>(null)
   const [keyword, setKeyword] = useState('')
 
@@ -131,6 +133,8 @@ export default function SiteHeader() {
           )}
           <button
             type="button"
+            onClick={() => openAi()}
+            title="问问这个博客"
             className="cursor-pointer rounded-md border border-purple/45 bg-card px-2.5 py-1.5 font-mono text-[13px] text-purple transition-colors hover:border-purple"
           >
             ✦ AI

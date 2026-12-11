@@ -1,10 +1,12 @@
 // 【App】路由表：/ 首页、/posts/:id 详情、/til /series /projects /search /about 内容页、
-// /login 登录、/write 写作台（受保护）、* 404。AuthProvider 管登录态。
+// /login 登录、/write 写作台（受保护）、* 404。AuthProvider 管登录态，AiProvider 管问答浮层。
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from '@/contexts/auth'
 import { ToastProvider } from '@/contexts/toast'
+import { AiProvider } from '@/contexts/ai'
 import Layout from '@/components/layout'
 import RequireAuth from '@/components/require-auth'
+import AiOverlay from '@/components/ai-overlay'
 import Home from '@/pages/home'
 import PostDetail from '@/pages/post-detail'
 import Login from '@/pages/login'
@@ -21,6 +23,7 @@ export default function App() {
   return (
     <AuthProvider>
       <ToastProvider>
+        <AiProvider>
         <BrowserRouter>
         <Routes>
           <Route element={<Layout />}>
@@ -60,7 +63,11 @@ export default function App() {
             }
           />
         </Routes>
+        {/* 全站唯一一个问答浮层，useAi().open() 从任意地方拉起。
+            必须在 BrowserRouter 内部——引用来源卡片是 <Link>，要路由上下文 */}
+        <AiOverlay />
         </BrowserRouter>
+        </AiProvider>
       </ToastProvider>
     </AuthProvider>
   )

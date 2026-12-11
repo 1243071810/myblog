@@ -4,7 +4,7 @@
 
 const BASE_URL = () => (process.env.LLM_BASE_URL || 'https://api.xiaomimimo.com/v1').replace(/\/$/, '');
 const API_KEY = () => process.env.LLM_API_KEY || '';
-const MODEL = () => process.env.LLM_MODEL || 'mimo-v2.6-pro';
+const MODEL = () => process.env.LLM_MODEL || 'mimo-v2.6-flash';
 
 // key 没配好 → mock 模式（返回 true 表示"这是一次假回答"）
 function isMock() {

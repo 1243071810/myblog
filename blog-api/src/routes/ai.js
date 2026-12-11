@@ -12,6 +12,7 @@
 //   data: {"type":"done"}
 const express = require('express');
 const { db } = require('../db');
+const { auth } = require('../middleware/auth');
 const { chatStream, isMock, MODEL } = require('../llm');
 
 const router = express.Router();
@@ -118,7 +119,8 @@ function buildMessages(question, sources) {
 }
 
 // 流式问答  POST /api/ai/ask  { question: string, post_id?: number }
-router.post('/ask', async (req, res) => {
+// 需登录（产品决策：AI 问答是登录功能，未登录一律 401——大模型调用要花钱，不对匿名开放）
+router.post('/ask', auth, async (req, res) => {
     const { question, post_id } = req.body || {};
     if (!question || !String(question).trim()) {
         return res.status(400).json({ message: '问题不能为空' });

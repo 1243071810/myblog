@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { deletePost } from '@/api/posts'
 import { usePost, usePosts } from '@/hooks/use-posts'
 import { useAuth } from '@/contexts/auth'
+import { useAi } from '@/contexts/ai'
 import MarkdownView from '@/components/markdown-view'
 import Toc from '@/components/toc'
 import ConfirmModal from '@/components/confirm-modal'
@@ -70,6 +71,7 @@ export default function PostDetail() {
   const [confirmDel, setConfirmDel] = useState(false)
   const { user } = useAuth()
   const { show } = useToast()
+  const { open: openAi } = useAi()
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -204,6 +206,25 @@ export default function PostDetail() {
               )}
 
               <MarkdownView content={data.content} />
+
+              {/* 读完可以问：预设问题一键丢给 AI 浮层（带着这篇文章当核心资料） */}
+              <div className="mt-10 rounded-xl border border-dashed border-purple/40 bg-purple/5 p-[18px_22px]">
+                <div className="mb-3 font-mono text-[12px] text-purple">
+                  <span className="text-green">// </span>✦ 读完可以问
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {['这篇文章讲了什么？', '文中的核心观点有哪些？', '能举个实际应用的例子吗？'].map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      onClick={() => openAi(q, data.id)}
+                      className="cursor-pointer rounded-full border border-line bg-card px-3.5 py-1.5 text-xs text-muted-foreground transition-colors hover:border-purple hover:text-purple"
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
               <div className="mt-14 border-t border-line pt-6">
                 <div className="rounded-[10px] border border-line bg-card p-3.5 px-[18px] text-[13px] text-muted-foreground">
