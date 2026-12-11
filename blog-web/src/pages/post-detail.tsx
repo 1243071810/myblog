@@ -246,8 +246,11 @@ export default function PostDetail() {
                       {q}
                     </button>
                   ))}
-                  {/* AI 出题：渐变实心按钮，放在问题行里最显眼 */}
-                  {!suggestData && (
+                </div>
+                {/* 没有对口的问题时的升级路径：一句搭话 + 渐变按钮（按本文出题是卖点） */}
+                {!suggestData && (
+                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] text-muted-foreground">没找到想问的？</span>
                     <button
                       type="button"
                       onClick={() => {
@@ -260,10 +263,10 @@ export default function PostDetail() {
                       disabled={suggestFetching}
                       className="cursor-pointer rounded-full border-none bg-linear-to-br from-blue to-purple px-4 py-1.5 text-xs font-medium text-white shadow-[0_4px_14px_rgba(88,166,255,0.35)] transition-[filter] hover:brightness-110 disabled:opacity-60"
                     >
-                      {suggestFetching ? '✦ 出题中…' : '✦ AI 出题'}
+                      {suggestFetching ? '✦ 出题中…' : '✦ 让 AI 按本文出题'}
                     </button>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
 
               <div className="mt-14 border-t border-line pt-6">

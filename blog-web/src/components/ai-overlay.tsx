@@ -224,16 +224,17 @@ export default function AiOverlay() {
             )}
           </div>
 
-          {/* 推荐问题（没对话时显示，每次打开随机换一批） */}
+          {/* 推荐问题（没对话时显示，每次打开随机换一批）——抽屉宽，做成大号醒目胶囊 */}
           {msgs.length === 0 && (
-            <div className="flex flex-wrap justify-center gap-2 border-t border-line px-6 py-3">
+            <div className="flex flex-wrap justify-center gap-2.5 border-t border-line px-8 py-5">
               {suggest.map((q) => (
                 <button
                   key={q}
                   type="button"
                   onClick={() => ask(q, session.postId)}
-                  className="cursor-pointer rounded-full border border-line bg-background px-3.5 py-1.5 text-[11.5px] text-muted-foreground transition-colors hover:border-purple hover:bg-purple/10 hover:text-purple"
+                  className="cursor-pointer rounded-full border border-purple/30 bg-purple/8 px-5 py-2.5 text-[13px] text-foreground transition-colors hover:border-purple hover:bg-purple/15 hover:text-purple"
                 >
+                  <span className="mr-1.5 text-purple">✦</span>
                   {q}
                 </button>
               ))}
