@@ -54,9 +54,9 @@
 **做什么**：
 
 - [x] 登录/注册页（对应 `login.html`）：表单校验、错误提示
-- [ ] 写作台（对应 `write.html`）：Markdown 编辑 + 实时预览、发布/存草稿
+- [x] 写作台（对应 `write.html`）：Markdown 编辑 + 实时预览、发布/存草稿
 - [x] token 存取（localStorage）、请求头自动带 Bearer、路由守卫（未登录跳登录页）
-- [ ] 我的文章管理：改（PUT）/删（DELETE）自己的文章
+- [x] 我的文章管理：改（PUT）/删（DELETE）自己的文章
 - [x] 退出登录、登录态全局管理
 - [ ] 站主资料后台化（C 方案）：把 `blog-web/src/config/site.ts` 里的 Hero/名片资料迁到数据库，加设置页（配合账号鉴权）
 
