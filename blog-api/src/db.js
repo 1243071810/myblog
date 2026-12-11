@@ -72,13 +72,17 @@ db.exec(`
   );
 `);
 
-// posts 补两列（系列归属 + 系列内顺序）。已有库跑这段只补列，不重建表、不丢数据。
+// posts 补列（系列归属 + 系列内顺序 + 分类）。已有库跑这段只补列，不重建表、不丢数据。
 const postCols = db.prepare('PRAGMA table_info(posts)').all().map((c) => c.name);
 if (!postCols.includes('series_id')) {
     db.exec('ALTER TABLE posts ADD COLUMN series_id INTEGER REFERENCES series(id)');
 }
 if (!postCols.includes('series_order')) {
     db.exec('ALTER TABLE posts ADD COLUMN series_order INTEGER');
+}
+if (!postCols.includes('category')) {
+    // 分类是"筛选与归档"的粗粒度维度（frontend/backend/ai/engineering 四选一），和细粒度的 tags 并存
+    db.exec('ALTER TABLE posts ADD COLUMN category TEXT');
 }
 
 // 全文检索：FTS5 虚拟表。trigram 分词对中文友好（按 3 字滑窗切，子串能搜到）；

@@ -4,6 +4,7 @@ export interface PostListItem {
   title: string
   summary: string | null
   reading_minutes: number | null
+  category: string | null
   created_at: string
   author: string
   tags: string[]

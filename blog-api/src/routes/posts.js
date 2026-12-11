@@ -9,11 +9,15 @@ const { normalizeTags, setPostTags, tagNamesFor } = require('../tag-utils');
 
 const router = express.Router();
 
-// 文章列表（公开，支持分页 + 标签筛选）  GET /api/posts?page=1&size=10&tag=React
+// 分类白名单（设计稿固定四选一）：frontend / backend / ai / engineering
+const CATEGORIES = ['frontend', 'backend', 'ai', 'engineering'];
+
+// 文章列表（公开，支持分页 + 分类/标签筛选）  GET /api/posts?page=1&size=10&category=backend&tag=React
 router.get('/', (req, res) => {
     const page = Math.max(1, parseInt(req.query.page) || 1);   // 页码最小 1
     const size = Math.min(50, parseInt(req.query.size) || 10); // 每页最多 50，防有人要 99999
     const tag = (req.query.tag || '').trim().replace(/^#/, '');
+    const category = (req.query.category || '').trim();
 
     // 有 tag 筛选就 JOIN post_tags + tags，否则只查 posts。
     // WHERE 1=1 是个方便的写法：后面所有条件都能用 AND 拼接，不用管要不要加 WHERE。
@@ -25,11 +29,15 @@ router.get('/', (req, res) => {
         where.push('t.name = ?');
         params.push(tag);
     }
+    if (category) {
+        where.push('p.category = ?');
+        params.push(category);
+    }
 
     // JOIN users 是为了带出作者名；分页靠 LIMIT 取几条 + OFFSET 跳过几条
     // （第 2 页每页 5 条 = 跳过前 5 条取 5 条，即 OFFSET (2-1)*5）
     const list = db.prepare(`
-        SELECT p.id, p.title, p.summary, p.reading_minutes, p.created_at, u.username AS author
+        SELECT p.id, p.title, p.summary, p.reading_minutes, p.category, p.created_at, u.username AS author
         FROM posts p ${join}
         WHERE ${where.join(' AND ')}
         ORDER BY p.id DESC LIMIT ? OFFSET ?
@@ -83,15 +91,19 @@ router.get('/:id', (req, res) => {
 
 // 发布文章（需登录）
 router.post('/', auth, (req, res) => {
-    const { title, content, summary, reading_minutes, status, tags, series_id, series_order } = req.body || {};
+    const { title, content, summary, reading_minutes, status, tags, category, series_id, series_order } = req.body || {};
     if (!title || !content) return res.status(400).json({ message: '标题和内容不能为空' });
+    // 分类只认白名单里的四个；传了别的 → 400 提醒，不静默丢弃
+    if (category != null && !CATEGORIES.includes(category)) {
+        return res.status(400).json({ message: '分类只能是 frontend / backend / ai / engineering' });
+    }
 
     // ?? 是"空值合并"：reading_minutes 没传（null/undefined）才用后面的估算值，传了 0 也尊重
     const minutes = reading_minutes ?? Math.max(1, Math.ceil(content.length / 400));
     // status 只认 'draft'，传了别的（包括不传）一律按已发布处理
     const postStatus = status === 'draft' ? 'draft' : 'published';
-    const result = db.prepare('INSERT INTO posts (title, content, summary, reading_minutes, status, author_id, series_id, series_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(title, content, summary ?? null, minutes, postStatus, req.user.id, series_id ?? null, series_order ?? null);
+    const result = db.prepare('INSERT INTO posts (title, content, summary, reading_minutes, status, category, author_id, series_id, series_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(title, content, summary ?? null, minutes, postStatus, category ?? null, req.user.id, series_id ?? null, series_order ?? null);
     const id = Number(result.lastInsertRowid);
 
     setPostTags(id, normalizeTags(tags, 3));   // 标签 ≤ 3（设计稿约定）
@@ -112,16 +124,20 @@ function findOwnPost(req, res) {
 router.put('/:id', auth, (req, res) => {
     const post = findOwnPost(req, res);
     if (!post) return;
+    if (req.body?.category != null && !CATEGORIES.includes(req.body.category)) {
+        return res.status(400).json({ message: '分类只能是 frontend / backend / ai / engineering' });
+    }
     // 解构时给默认值 = "请求里没传这个字段就沿用数据库里的旧值"（只改标题时正文不动）
-    const { title = post.title, content = post.content, summary = post.summary, reading_minutes, status, tags, series_id, series_order } = req.body || {};
+    const { title = post.title, content = post.content, summary = post.summary, reading_minutes, status, tags, category, series_id, series_order } = req.body || {};
     const minutes = reading_minutes ?? Math.max(1, Math.ceil(content.length / 400));
     // status 只在明确传了 draft/published 时才改，防止乱传值把状态搞坏
     const postStatus = status === 'draft' || status === 'published' ? status : post.status;
-    // series_id/series_order 同理：没传就沿用旧值（undefined 时 ?? 取旧值；显式传 null 可以移出系列）
+    // series_id/series_order/category 同理：没传就沿用旧值（undefined 时取旧值；显式传 null 可清空）
     const sid = series_id === undefined ? post.series_id : series_id;
     const sorder = series_order === undefined ? post.series_order : series_order;
-    db.prepare("UPDATE posts SET title = ?, content = ?, summary = ?, reading_minutes = ?, status = ?, series_id = ?, series_order = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
-        .run(title, content, summary ?? null, minutes, postStatus, sid ?? null, sorder ?? null, post.id);
+    const cat = category === undefined ? post.category : category;
+    db.prepare("UPDATE posts SET title = ?, content = ?, summary = ?, reading_minutes = ?, status = ?, category = ?, series_id = ?, series_order = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
+        .run(title, content, summary ?? null, minutes, postStatus, cat ?? null, sid ?? null, sorder ?? null, post.id);
 
     if (tags !== undefined) setPostTags(post.id, normalizeTags(tags, 3));
     // 搜索索引跟着状态走：发布了才进索引，改回草稿就撤出来

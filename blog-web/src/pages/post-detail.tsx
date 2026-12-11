@@ -158,6 +158,11 @@ export default function PostDetail() {
                 </div>
                 <b className="font-semibold text-foreground">{data.author}</b>
                 <span>📅 {data.created_at.slice(0, 10)}</span>
+                {data.category && (
+                  <span className="rounded-full border border-blue/40 px-2.5 py-0.5 text-[11px] text-blue">
+                    📁 {data.category}
+                  </span>
+                )}
                 {data.reading_minutes != null && <span>⏱ {data.reading_minutes} min read</span>}
                 {data.updated_at.slice(0, 10) !== data.created_at.slice(0, 10) && (
                   <span>✎ 更新于 {data.updated_at.slice(5, 10)}</span>

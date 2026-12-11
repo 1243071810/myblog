@@ -1,14 +1,16 @@
 // 【页面】写作台：Markdown 编辑 + 实时预览（防抖）+ 快捷工具条 + 发布/存草稿；带 /write/:id 编辑模式。
-// 双模式（设计稿约定）：文章（标签 ≤3，可存草稿）/ TIL（?mode=til，标签 ≤2，可带来源链接）。
+// 双模式（设计稿约定）：文章（分类单选 + 标签 ≤3，可存草稿）/ TIL（?mode=til，标签 ≤2，可带来源链接）。
 // 用在：路由 /write、/write/:id（登录后）
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { createPost, updatePost } from '@/api/posts'
 import { createTil } from '@/api/tils'
 import { usePost } from '@/hooks/use-posts'
+import { useTags } from '@/hooks/use-catalog'
 import MarkdownView from '@/components/markdown-view'
 import TagInput from '@/components/tag-input'
 import { errText, useToast } from '@/contexts/toast'
+import { CATEGORIES } from '@/lib/categories'
 import { site } from '@/config/site'
 
 const TOOLS: Array<{ title: string; label: string; before: string; after: string; ph: string }> = [
@@ -33,6 +35,7 @@ export default function Write() {
 
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
+  const [category, setCategory] = useState<string | null>(null)
   const [tags, setTags] = useState<string[]>([])
   const [sourceUrl, setSourceUrl] = useState('')
   const [preview, setPreview] = useState('')
@@ -44,12 +47,14 @@ export default function Write() {
   const { show } = useToast()
 
   const { data: postData, isPending: loadingPost } = usePost(isEdit ? postId : 0)
+  const { data: tagData } = useTags()
 
-  // 编辑模式：载入旧文回填（含标签）
+  // 编辑模式：载入旧文回填（含分类、标签）
   useEffect(() => {
     if (postData) {
       setTitle(postData.title)
       setContent(postData.content)
+      setCategory(postData.category)
       setTags(postData.tags ?? [])
     }
   }, [postData])
@@ -95,7 +100,7 @@ export default function Write() {
         navigate('/til')
         return
       }
-      const input = { title: title.trim(), content, status, tags }
+      const input = { title: title.trim(), content, status, tags, category }
       if (isEdit) {
         await updatePost(postId, input)
         if (status === 'published') {
@@ -186,6 +191,49 @@ export default function Write() {
         </button>
       </div>
 
+      {/* 分类 / 标签条（设计稿 .til-bar）：文章模式带分类单选，TIL 模式只有标签 + 来源 */}
+      <div className="flex flex-wrap items-center gap-2.5 border-b border-line bg-card px-5 py-2 font-mono text-[11px] text-muted-foreground">
+        {!isTil && (
+          <>
+            <span className="tracking-[0.16em]">分类</span>
+            {CATEGORIES.map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setCategory(category === c ? null : c)}
+                className={`cursor-pointer rounded-full border px-2.5 py-0.5 font-mono text-[11px] transition-colors ${
+                  category === c
+                    ? 'border-blue bg-blue/12 text-blue'
+                    : 'border-line bg-transparent text-muted-foreground hover:border-blue hover:text-blue'
+                }`}
+              >
+                {c}
+              </button>
+            ))}
+            <span className="mx-1 h-4 w-px bg-line" />
+            <span className="tracking-[0.16em]">标签</span>
+          </>
+        )}
+        {isTil && <span className="tracking-[0.16em]">TAGS</span>}
+        <TagInput
+          tags={tags}
+          onChange={setTags}
+          max={isTil ? 2 : 3}
+          suggestions={(tagData?.list ?? []).map((t) => t.name)}
+        />
+        {isTil && (
+          <input
+            value={sourceUrl}
+            onChange={(e) => setSourceUrl(e.target.value)}
+            placeholder="🔗 来源链接（可选）：MDN、推文、文档…"
+            className="min-w-[200px] flex-1 rounded-md border border-line bg-background px-2.5 py-[5px] text-[11px] text-foreground outline-none placeholder:text-muted-foreground focus:border-blue"
+          />
+        )}
+        <span className="ml-auto">
+          {isTil ? '⚡ TIL · 建议 280 字以内，写长了就该写成文章 · 发布即双端可见' : '分类用于筛选与归档 · 标签最多 3 个'}
+        </span>
+      </div>
+
       {/* 双栏：编辑 / 预览 */}
       <div className="grid min-h-0 flex-1 grid-cols-1 min-[880px]:grid-cols-2">
         <div className="flex min-h-0 flex-col border-line min-[880px]:border-r">
@@ -251,16 +299,6 @@ export default function Write() {
               </button>
             ))}
           </div>
-        )}
-        {/* 标签：文章 ≤3 / TIL ≤2 */}
-        <TagInput tags={tags} onChange={setTags} max={isTil ? 2 : 3} />
-        {isTil && (
-          <input
-            value={sourceUrl}
-            onChange={(e) => setSourceUrl(e.target.value)}
-            placeholder="来源链接（可选）"
-            className="w-[180px] border-b border-line bg-transparent normal-case tracking-normal text-foreground outline-none placeholder:text-muted-foreground focus:border-blue"
-          />
         )}
         <span className="normal-case tracking-normal">
           {isEdit && loadingPost

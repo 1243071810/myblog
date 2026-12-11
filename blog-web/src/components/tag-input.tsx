@@ -1,16 +1,28 @@
-// 【组件】标签输入：输入后回车/逗号添加，点 × 删除，最多 max 个（文章 3 / TIL 2）。
-// 用在：写作台底部栏。受控组件——tags 和 onChange 都由父级管。
+// 【组件】标签输入（设计稿 .tchip 胶囊样式）：已有标签渲染成可点选的胶囊，新标签用末尾小输入框回车添加。
+// 文章最多 3 个 / TIL 最多 2 个。用在：写作台分类条。
 import { useState, type KeyboardEvent } from 'react'
-import { tagClass } from '@/lib/tag-colors'
 
 interface TagInputProps {
   tags: string[]
   onChange: (tags: string[]) => void
   max: number
+  /** 已有标签（一般来自 GET /api/tags），渲染成可点选的胶囊 */
+  suggestions?: string[]
 }
 
-export default function TagInput({ tags, onChange, max }: TagInputProps) {
+export default function TagInput({ tags, onChange, max, suggestions = [] }: TagInputProps) {
   const [draft, setDraft] = useState('')
+
+  // 展示顺序：已选的排前面，其余建议跟在后面；去掉重复
+  const shown = [...tags, ...suggestions.filter((s) => !tags.includes(s))]
+
+  const toggle = (name: string) => {
+    if (tags.includes(name)) {
+      onChange(tags.filter((t) => t !== name))
+    } else if (tags.length < max) {
+      onChange([...tags, name])
+    }
+  }
 
   const add = () => {
     const name = draft.trim().replace(/^#/, '')
@@ -21,44 +33,41 @@ export default function TagInput({ tags, onChange, max }: TagInputProps) {
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    // 回车 / 逗号 / 中文逗号 都能提交，但先拦掉默认行为（避免表单提交）
     if (e.key === 'Enter' || e.key === ',' || e.key === '，') {
       e.preventDefault()
       add()
     }
-    // 退格删最后一个：输入框空的时候按退格 = 删标签
-    if (e.key === 'Backspace' && !draft && tags.length > 0) {
-      onChange(tags.slice(0, -1))
-    }
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      {tags.map((tag) => (
-        <span
-          key={tag}
-          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] ${tagClass(tag)}`}
-        >
-          {tag}
+    <>
+      {shown.map((name) => {
+        const on = tags.includes(name)
+        return (
           <button
+            key={name}
             type="button"
-            onClick={() => onChange(tags.filter((t) => t !== tag))}
-            className="cursor-pointer border-none bg-transparent p-0 text-[13px] leading-none opacity-60 hover:opacity-100"
+            onClick={() => toggle(name)}
+            className={`cursor-pointer rounded-full border px-2.5 py-0.5 font-mono text-[11px] transition-colors ${
+              on
+                ? 'border-purple bg-purple/12 text-purple'
+                : 'border-line bg-transparent text-muted-foreground hover:border-purple hover:text-purple'
+            }`}
           >
-            ×
+            #{name}
           </button>
-        </span>
-      ))}
+        )
+      })}
       {tags.length < max && (
         <input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={onKeyDown}
           onBlur={add}
-          placeholder={tags.length === 0 ? `标签（≤${max}）` : ''}
-          className="w-[92px] bg-transparent font-mono text-[11px] text-foreground outline-none placeholder:text-muted-foreground"
+          placeholder="+ 新标签"
+          className="w-[72px] rounded-full border border-dashed border-line bg-transparent px-2.5 py-0.5 font-mono text-[11px] text-foreground outline-none placeholder:text-muted-foreground focus:border-purple"
         />
       )}
-    </div>
+    </>
   )
 }

@@ -90,3 +90,13 @@ GET {{base}}/search?q=Express
 
 ### 搜索（只搜 TIL）
 GET {{base}}/search?q=balance&type=til
+
+### 文章列表（按分类筛选）
+GET {{base}}/posts?category=backend&page=1&size=10
+
+### 发布文章（带分类 + 标签）
+POST {{base}}/posts
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{"title":"分类测试","content":"Hello","category":"ai","tags":["AI","LLM"]}

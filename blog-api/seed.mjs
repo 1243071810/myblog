@@ -129,12 +129,14 @@ Windows 路径写进 SQLite 时，反斜杠会被当转义符，路径直接坏�
 | /auth/login | POST | 200 | 401 密码错误 |
 | /posts/:id | PUT | 200 | 403 非作者本人 |
 | /posts/:id | DELETE | 200 | 404 文章不存在 |`,
+    category: 'backend',
     tags: ['Node.js', 'Express', 'SQLite'],
     reading_minutes: 8,
   },
   {
     title: 'React 练习：TanStack Query 取数',
     summary: 'useQuery 管加载态和缓存，告别手写 useEffect',
+    category: 'frontend',
     tags: ['React', 'TypeScript'],
     content: `useQuery 帮我们管加载态、错误态和缓存，组件里只写「要什么数据」。
 
@@ -150,6 +152,7 @@ const { data, isPending, error } = usePosts(page, 5)
   {
     title: '设计稿 tokens.css 接进 Tailwind 主题',
     summary: '一套色板变量，暗色默认亮色可切',
+    category: 'engineering',
     tags: ['Tailwind', 'TypeScript'],
     content: '把设计稿的色板令牌映射成 Tailwind 工具类，明暗主题只靠 CSS 变量切换。',
     reading_minutes: 2,
@@ -157,6 +160,7 @@ const { data, isPending, error } = usePosts(page, 5)
   {
     title: 'JWT 鉴权实践：Token 该存在哪里？',
     summary: 'localStorage、Cookie、内存三种方案的 XSS / CSRF 风险对比',
+    category: 'backend',
     tags: ['JWT', 'Security', 'Express'],
     content: '三种存储方案各有权衡，个人项目里最终的取舍，附刷新 Token 的简单实现。',
     reading_minutes: 5,
@@ -164,6 +168,7 @@ const { data, isPending, error } = usePosts(page, 5)
   {
     title: 'TypeScript 泛型入门：从 any 到类型安全',
     summary: '把 any 换成泛型，编译器开始真正帮你干活',
+    category: 'frontend',
     tags: ['TypeScript'],
     content: '泛型是 TypeScript 里最值得先学透的特性之一，写工具函数时尤其明显。',
     reading_minutes: 4,
@@ -171,6 +176,7 @@ const { data, isPending, error } = usePosts(page, 5)
   {
     title: 'React 19 新特性速览：Actions 与 useOptimistic',
     summary: '表单提交和乐观更新变得更顺手了',
+    category: 'frontend',
     tags: ['React', 'TypeScript'],
     content: 'React 19 把表单异步流程收进了 Actions，乐观更新也有官方 Hook 了。',
     reading_minutes: 4,
@@ -178,6 +184,7 @@ const { data, isPending, error } = usePosts(page, 5)
   {
     title: 'Express 中间件是怎么一层层跑起来的',
     summary: '洋葱模型图解：req/res 如何穿过中间件链',
+    category: 'backend',
     tags: ['Express', 'Node.js'],
     content: '理解 next() 的执行顺序，很多「中间件不生效」的问题一眼就能看穿。',
     reading_minutes: 3,
@@ -185,8 +192,17 @@ const { data, isPending, error } = usePosts(page, 5)
   {
     title: 'Vue 3 组合式 API 对照 React Hooks',
     summary: '同一套思维，两种写法：ref 对 useState，watch 对 useEffect',
+    category: 'frontend',
     tags: ['Vue', 'React'],
     content: '从 React 转 Vue 或反过来，先搞清这三组对应关系就够了。',
+    reading_minutes: 6,
+  },
+  {
+    title: '从零实现一个流式 AI 对话组件',
+    summary: 'SSE、Markdown 增量渲染与打字机效果，纯 fetch + ReadableStream',
+    category: 'ai',
+    tags: ['React', 'AI'],
+    content: '用 React + TypeScript 手写 ChatGPT 式的流式对话 UI，解决增量 Markdown 闪烁、代码块未闭合、自动滚动、中断请求等真实问题。不依赖 AI SDK，纯 fetch + ReadableStream 实现。',
     reading_minutes: 6,
   },
 ]
@@ -203,7 +219,7 @@ for (const post of samples) {
   postIds.push(body.id)
   console.log(res.status, post.title)
 }
-// samples 顺序与 postIds 一一对应：0:Express5 1:TanStack 2:tokens 3:JWT 4:泛型 5:React19 6:中间件 7:Vue3
+// samples 顺序与 postIds 一一对应：0:Express5 1:TanStack 2:tokens 3:JWT 4:泛型 5:React19 6:中间件 7:Vue3 8:流式AI
 
 // —— 2. 系列（post_ids 数组顺序 = 系列内顺序；planned 是进度格总数，可以大于实际篇数） ——
 const seriesSamples = [
@@ -223,7 +239,7 @@ const seriesSamples = [
     name: 'AI 应用前端工程',
     description: '从流式对话 UI 到 Function Calling Agent，把大模型接进真实前端产品要解决的工程问题。',
     planned: 8,
-    post_ids: [postIds[2]],
+    post_ids: [postIds[8], postIds[2]],
   },
 ]
 for (const s of seriesSamples) {
