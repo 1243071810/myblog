@@ -117,6 +117,7 @@ export default function Home() {
               <View className="t-main">
                 <View className="t-meta">
                   <Text className="t-tag">#{til.tags[0] ?? 'TIL'}</Text>
+                  <Text className="t-author">@ {til.author}</Text>
                   <Text className="t-date">{til.created_at.slice(5, 10)}</Text>
                 </View>
                 <Text className="t-title">{til.title}</Text>

@@ -152,6 +152,9 @@
 .mp-til .t-tag {
   color: var(--purple);
 }
+.mp-til .t-author {
+  color: var(--blue);
+}
 .mp-til .t-title {
   display: block;
   font-size: 27px;

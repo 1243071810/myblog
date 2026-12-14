@@ -13,7 +13,7 @@ export default function TilViewer({ til, onClose }: { til: Til | null; onClose: 
     <View className="til-mask" onClick={onClose}>
       <View className="til-panel" onClick={(e) => e.stopPropagation()}>
         <View className="til-head">
-          <Text className="til-date">⚡ {til.created_at.slice(0, 10)}</Text>
+          <Text className="til-date">⚡ {til.created_at.slice(0, 10)} · @{til.author}</Text>
           <Text className="til-close" onClick={onClose}>✕</Text>
         </View>
         <Text className="til-title">{til.title}</Text>
