@@ -1,27 +1,27 @@
 // 【组件】Hero 横幅：徽章 + 渐变大标题 + 简介 + CTA 按钮 + whoami.ts 打字机终端。用在：首页顶部。
-// 备注：文案与代码块内容来自 config/site.ts；me.name 登录后显示当前用户名（whoami = 当前用户）。
+// 备注：文案与代码块内容来自 useSite()（数据库真源，设置页可改）；me.name 登录后显示当前用户名。
 import { useEffect, useMemo, useState } from 'react'
-import { site } from '@/config/site'
+import { useSite, type SiteConfig } from '@/hooks/use-site'
 import { useAuth } from '@/contexts/auth'
 
-function buildCode(m: typeof site.whoami): Array<[string, string]> {
+function buildCode(name: string, w: SiteConfig['whoami']): Array<[string, string]> {
   const stackParts: Array<[string, string]> = []
-  m.stack.forEach((s, i) => {
+  w.stack.forEach((s, i) => {
     stackParts.push([`"${s}"`, 'text-green'])
-    if (i < m.stack.length - 1) stackParts.push([', ', ''])
+    if (i < w.stack.length - 1) stackParts.push([', ', ''])
   })
 
   return [
     ['const ', 'text-pink'],
     ['me', 'text-blue'],
     [' = {\n  name: ', ''],
-    [`"${m.name}"`, 'text-green'],
+    [`"${name}"`, 'text-green'],
     [',\n  role: ', ''],
-    [`"${m.role}"`, 'text-green'],
+    [`"${w.role}"`, 'text-green'],
     [',\n  stack: [', ''],
     ...stackParts,
     ['],\n  years: ', ''],
-    [`${m.years}`, 'text-orange'],
+    [`${w.years}`, 'text-orange'],
     [',\n  ', ''],
     ['async ', 'text-pink'],
     ['*', ''],
@@ -30,10 +30,10 @@ function buildCode(m: typeof site.whoami): Array<[string, string]> {
     ['// 边做边写，记录真正跑通的东西', 'text-muted-foreground'],
     ['\n    ', ''],
     ['yield ', 'text-pink'],
-    ['"Build the Stack."', 'text-green'],
+    [`"${w.line1}"`, 'text-green'],
     [';\n    ', ''],
     ['yield ', 'text-pink'],
-    ['"Ship with AI."', 'text-green'],
+    [`"${w.line2}"`, 'text-green'],
     [';\n  },\n};\n\n', ''],
     ['for await ', 'text-pink'],
     ['(', ''],
@@ -80,9 +80,10 @@ function Typewriter({ code, total }: { code: Array<[string, string]>; total: num
 
 export default function Hero() {
   const { user } = useAuth()
+  const site = useSite()
   // whoami = 当前用户：登录后 me.name 用真名，未登录退回站名
-  const name = user?.username ?? site.whoami.name
-  const code = useMemo(() => buildCode({ ...site.whoami, name }), [name])
+  const name = user?.username ?? site.name
+  const code = useMemo(() => buildCode(name, site.whoami), [name, site.whoami])
   const total = useMemo(() => code.reduce((sum, [text]) => sum + text.length, 0), [code])
   return (
     <section className="grid grid-cols-1 items-center gap-12 py-14 min-[920px]:grid-cols-2 min-[920px]:py-[72px]">

@@ -18,6 +18,7 @@ import Series from '@/pages/series'
 import Projects from '@/pages/projects'
 import Search from '@/pages/search'
 import About from '@/pages/about'
+import Settings from '@/pages/settings'
 
 export default function App() {
   return (
@@ -40,6 +41,14 @@ export default function App() {
               element={
                 <RequireAuth>
                   <MyPosts />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/settings"
+              element={
+                <RequireAuth>
+                  <Settings />
                 </RequireAuth>
               }
             />

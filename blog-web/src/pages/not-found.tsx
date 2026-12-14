@@ -1,8 +1,9 @@
 // 【页面】404 页：终端风错误提示 + 描边大 404 + 回首页按钮。用在：路由 *（未匹配的地址）
 import { Link } from 'react-router-dom'
-import { site } from '@/config/site'
+import { useSite } from '@/hooks/use-site'
 
 export default function NotFound() {
+  const site = useSite()
   return (
     <div className="flex min-h-[calc(100vh-200px)] items-center justify-center px-6 py-[60px]">
       <div className="w-full max-w-[640px]">

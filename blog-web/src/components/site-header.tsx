@@ -1,7 +1,7 @@
 // 【组件】顶部吸顶导航：logo、菜单、搜索框（Ctrl+K 聚焦，回车进结果页）、✦ AI 按钮、明暗切换（localStorage 记忆）。用在：Layout 顶部，全站共用。
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
-import { site } from '@/config/site'
+import { useSite } from '@/hooks/use-site'
 import { useAuth } from '@/contexts/auth'
 import { useAi } from '@/contexts/ai'
 
@@ -39,6 +39,7 @@ export default function SiteHeader() {
   const navigate = useNavigate()
   const { user, logout } = useAuth()
   const { open: openAi } = useAi()
+  const site = useSite()
   const searchRef = useRef<HTMLInputElement>(null)
   const [keyword, setKeyword] = useState('')
 
@@ -111,6 +112,17 @@ export default function SiteHeader() {
                 }`}
               >
                 我的
+              </Link>
+              <Link
+                to="/settings"
+                title="设置"
+                className={`shrink-0 whitespace-nowrap rounded-md border px-2.5 py-1.5 font-mono text-[13px] transition-colors ${
+                  pathname === '/settings'
+                    ? 'border-blue bg-blue/10 text-blue'
+                    : 'border-line bg-card text-muted-foreground hover:border-blue hover:text-blue'
+                }`}
+              >
+                ⚙
               </Link>
               <span className="hidden shrink-0 font-mono text-xs text-muted-foreground min-[560px]:inline">
                 @{user.username}

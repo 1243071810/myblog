@@ -1,6 +1,14 @@
-// 【接口】系列 / 项目 / 标签 / 搜索 四组只读接口（写操作在后台管理，暂不开放前端入口）。
+// 【接口】系列 / 项目 / 标签 / 搜索 / 站主资料 只读接口（写操作在后台管理，暂不开放前端入口）。
 import { api } from './client'
-import type { Project, SearchResponse, Series, TagItem } from './types'
+import type { Project, SearchResponse, Series, SiteInfo, TagItem } from './types'
+
+export function fetchSite() {
+  return api<SiteInfo>('/site')
+}
+
+export function updateSite(input: Partial<SiteInfo>) {
+  return api<SiteInfo>('/site', { method: 'PUT', body: JSON.stringify(input) })
+}
 
 export function fetchSeries() {
   return api<{ list: Series[] }>('/series')

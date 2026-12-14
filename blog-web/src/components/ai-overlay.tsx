@@ -7,7 +7,7 @@ import { askAI, type AiSource } from '@/api/ai'
 import { getLlmConfig } from '@/api/llm'
 import { useAi } from '@/contexts/ai'
 import { usePosts } from '@/hooks/use-posts'
-import { site } from '@/config/site'
+import { useSite } from '@/hooks/use-site'
 import MarkdownView from '@/components/markdown-view'
 import LlmSettings from '@/components/llm-settings'
 
@@ -40,6 +40,7 @@ function pickSuggestions(postId?: number): string[] {
 
 export default function AiOverlay() {
   const { isOpen, close, session } = useAi()
+  const site = useSite()
   const { data: postData } = usePosts(1, 1)
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [input, setInput] = useState('')

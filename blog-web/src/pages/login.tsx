@@ -3,12 +3,13 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { usePosts } from '@/hooks/use-posts'
 import { useAuth } from '@/contexts/auth'
-import { site } from '@/config/site'
+import { useSite } from '@/hooks/use-site'
 import PasswordInput from '@/components/password-input'
 
 type Mode = 'login' | 'register'
 
 export default function Login() {
+  const site = useSite()
   const [mode, setMode] = useState<Mode>('login')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')

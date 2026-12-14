@@ -1,8 +1,8 @@
 // 【组件】首页右侧栏：名片、提交热力图、latest til、tech stack、系列、订阅 共 6 个盒。用在：首页右栏。
-// 名片/tech stack 读 site.ts；热力图、TIL、系列接真接口（阶段③"布景接真数据"）。
+// 名片资料读 useSite()（数据库真源）；tech stack 清单在 config/site.ts；热力图、TIL、系列接真接口。
 import { Link } from 'react-router-dom'
 import Heatmap from './heatmap'
-import { site } from '@/config/site'
+import { useSite } from '@/hooks/use-site'
 import { useTilHeatmap, useTils } from '@/hooks/use-tils'
 import { useSeries } from '@/hooks/use-catalog'
 import { streakOf } from '@/components/heatmap'
@@ -17,6 +17,7 @@ function BoxTitle({ children }: { children: string }) {
 }
 
 export default function Sidebar() {
+  const site = useSite()
   const { data: heat } = useTilHeatmap()
   const { data: tilData } = useTils(1, 3)
   const { data: seriesData } = useSeries()
