@@ -89,6 +89,12 @@ if (!postCols.includes('ai_questions')) {
     db.exec('ALTER TABLE posts ADD COLUMN ai_questions TEXT');
 }
 
+// users 补列：微信登录的 openid（每用户每小程序唯一，微信身份 ↔ 本站账号的映射）
+const userCols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
+if (!userCols.includes('wechat_openid')) {
+    db.exec('ALTER TABLE users ADD COLUMN wechat_openid TEXT');
+}
+
 // 全文检索：FTS5 虚拟表。trigram 分词对中文友好（按 3 字滑窗切，子串能搜到）；
 // 但它要求查询词 ≥3 字符，所以短词（如「JWT」「Vue」）由路由层降级成 LIKE 查询。
 // 这里存一份"影子文档"（kind + ref_id 指回原表），搜索时 posts / tils 一张表查完。

@@ -1,11 +1,27 @@
-// 【路由】账号接口：POST /api/auth/register（注册，用户名唯一）、POST /api/auth/login（登录，返回 JWT）。
+// 【路由】账号接口：注册 / 登录（用户名密码）、微信一键登录（openid 静默换 JWT）、改名。
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { db } = require('../db');
-const { JWT_SECRET } = require('../middleware/auth');
+const { auth, JWT_SECRET } = require('../middleware/auth');
 
 const router = express.Router();
+
+// —— 微信登录的用户名：自动生成「轻快的雪松」式中文名，撞名重摇，实在不行加后缀 ——
+const ADJ = ['轻快', '安静', '明亮', '悠然', '清澈', '灵动', '温暖', '飒爽', '和煦', '深邃', '从容', '明朗'];
+const NOUN = ['雪松', '海浪', '晨雾', '星光', '青川', '白鹿', '流云', '岩泉', '麦田', '风铃', '灯塔', '远山'];
+
+function genUsername() {
+    for (let i = 0; i < 20; i++) {
+        const name = ADJ[Math.floor(Math.random() * ADJ.length)] + '的' + NOUN[Math.floor(Math.random() * NOUN.length)];
+        if (!db.prepare('SELECT id FROM users WHERE username = ?').get(name)) return name;
+    }
+    return 'wx_' + Date.now().toString(36); // 理论上到不了这里的兜底
+}
+
+function signToken(user) {
+    return jwt.sign({ id: user.id, username: user.username }, JWT_SECRET, { expiresIn: '7d' });
+}
 
 // 注册
 router.post('/register', (req, res) => {
@@ -33,8 +49,59 @@ router.post('/login', (req, res) => {
         return res.status(401).json({ message: '用户名或密码错误' });
     }
     // 登录成功签发 JWT：payload 里放 id/用户名（前端可解出用来显示），7 天过期
-    const token = jwt.sign({ id: user.id, username: user.username }, JWT_SECRET, { expiresIn: '7d' });
-    res.json({ token });
+    res.json({ token: signToken(user) });
+});
+
+// 微信一键登录（静默，无授权弹窗）：POST /api/auth/wechat  { code }
+// 流程：小程序 wx.login() 拿临时 code → 这里用 code 换 openid（微信官方 jscode2Session）→
+// openid 映射本站账号（首次自动建号并起随机名）→ 签发我们自己的 JWT。后续鉴权完全复用现有体系。
+router.post('/wechat', async (req, res) => {
+    const { code } = req.body || {};
+    if (!code) return res.status(400).json({ message: '缺少 code' });
+
+    const appid = process.env.WECHAT_APPID || '';
+    const secret = process.env.WECHAT_APPSECRET || '';
+    if (!appid || !secret || secret === 'xxx') {
+        return res.status(503).json({ message: '微信登录未配置（.env 缺 WECHAT_APPID / WECHAT_APPSECRET）' });
+    }
+
+    // code 换 openid：微信官方接口，appid+secret 只在服务端使用
+    let data;
+    try {
+        const r = await fetch(`https://api.weixin.qq.com/sns/jscode2session?appid=${appid}&secret=${secret}&js_code=${encodeURIComponent(code)}&grant_type=authorization_code`);
+        data = await r.json();
+    } catch {
+        return res.status(502).json({ message: '微信登录服务暂不可用' });
+    }
+    if (!data.openid) {
+        return res.status(400).json({ message: data.errmsg || '微信登录失败' });
+    }
+
+    // 已有账号（按 openid 认人）→ 直接签发；没有 → 自动建号
+    let user = db.prepare('SELECT * FROM users WHERE wechat_openid = ?').get(data.openid);
+    let created = false;
+    if (!user) {
+        const username = genUsername();
+        // 微信用户没有密码，写入随机哈希占位（永远走 openid 登录，密码登录对它无效）
+        const hash = bcrypt.hashSync(data.openid + Date.now(), 10);
+        const result = db.prepare('INSERT INTO users (username, password, wechat_openid) VALUES (?, ?, ?)')
+            .run(username, hash, data.openid);
+        user = { id: Number(result.lastInsertRowid), username };
+        created = true;
+    }
+    res.json({ token: signToken(user), id: user.id, username: user.username, created });
+});
+
+// 改名：PUT /api/auth/me  { username }  （登录后，用户名唯一；成功返回新 token——JWT 里带用户名）
+router.put('/me', auth, (req, res) => {
+    const username = String(req.body?.username ?? '').trim();
+    if (username.length < 2 || username.length > 20) {
+        return res.status(400).json({ message: '用户名需 2~20 个字' });
+    }
+    const exists = db.prepare('SELECT id FROM users WHERE username = ? AND id != ?').get(username, req.user.id);
+    if (exists) return res.status(409).json({ message: '用户名已被占用' });
+    db.prepare('UPDATE users SET username = ? WHERE id = ?').run(username, req.user.id);
+    res.json({ token: signToken({ id: req.user.id, username }), username });
 });
 
 module.exports = router;
