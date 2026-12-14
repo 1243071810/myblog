@@ -1,0 +1,44 @@
+/* 【样式】自定义 tabBar（值按 750 设计稿） */
+.tab-bar {
+  height: 116px;
+  background: #161b22;
+  border-top: 1px solid #30363d;
+  display: flex;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-family: monospace;
+  font-size: 18px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #8b949e;
+}
+.tab.active {
+  color: #58a6ff;
+}
+.ico {
+  width: 44px;
+  height: 44px;
+}
+.plus {
+  width: 76px;
+  height: 76px;
+  background: #3fb950;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: -28px;
+  border: 4px solid #161b22;
+  border-radius: 24px;
+  box-shadow: 0 4px 12px rgba(63, 185, 80, 0.45);
+}
+.plus-ico {
+  width: 40px;
+  height: 40px;
+}
