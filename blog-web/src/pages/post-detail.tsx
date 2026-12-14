@@ -97,10 +97,9 @@ export default function PostDetail() {
     return qs.slice(0, 3)
   }, [data])
   // AI 出题结果：**追加**在默认题后面（不覆盖），紫胶囊 + ✦ 前缀区分；和默认题重复的剔掉。
-  // 只有对当前这篇出过题才展示（缓存里的别篇结果不外溢）
-  const aiQuestions = (userAskedThis ? suggestData?.questions ?? [] : []).filter(
-    (q) => !templateQuestions.includes(q),
-  )
+  // 显示只看 Query 缓存（queryKey 按文章 id 分格 + staleTime Infinity）：出过题的文章
+  // 任何时候回来都秒显、零请求；请求本身永远只在用户点击时发生（enabled 绑 askedPostId）
+  const aiQuestions = (suggestData?.questions ?? []).filter((q) => !templateQuestions.includes(q))
 
   // 出题失败提示一次（按钮仍在，可重点）
   useEffect(() => {
@@ -270,9 +269,8 @@ export default function PostDetail() {
                         show('请先登录后再使用 AI 问答', 'error')
                         return
                       }
-                      // 本文已出过题 → refetch 换一批（绕过缓存）；
-                      // 否则开启"给这篇出题"（缓存命中就秒出，不重复请求）
-                      if (userAskedThis && suggestData) refetch()
+                      // 有缓存（出过题）→ refetch 真换一批；没出过 → 开启"给这篇出题"（缓存命中也会秒出）
+                      if (suggestData) refetch()
                       else setAskedPostId(postId)
                     }}
                     disabled={suggestFetching}
