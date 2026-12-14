@@ -1,7 +1,8 @@
-// 【页面】搜索结果页：关键词全文检索（文章 + TIL），类型筛选，命中词高亮。用在：路由 /search?q=…
+// 【页面】搜索结果页：关键词全文检索（文章 + TIL），类型筛选 + 标签直达，命中词高亮。用在：路由 /search?q=…
 import { type ReactNode, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { useSearch } from '@/hooks/use-catalog'
+import { useSearch, useTags } from '@/hooks/use-catalog'
+import { tagClass } from '@/lib/tag-colors'
 
 const TYPES = [
   { key: '', label: 'all' },
@@ -45,10 +46,12 @@ function ResultSkeleton() {
 }
 
 export default function Search() {
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
   const [type, setType] = useState<'post' | 'til' | ''>('')
   const { data, isPending, isError } = useSearch(q, type || undefined)
+  const { data: tagData } = useTags()
+  const tags = (tagData?.list ?? []).slice(0, 12)
 
   const list = data?.list ?? []
 
@@ -76,6 +79,28 @@ export default function Search() {
             </button>
           ))}
         </div>
+        {/* 标签直达：站内真实标签（按量取前 12），点一下就搜这个词 */}
+        {tags.length > 0 && (
+          <div className="mb-5">
+            <div className="mb-2 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+              # tags · 点击搜索
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {tags.map((t) => (
+                <button
+                  key={t.name}
+                  type="button"
+                  onClick={() => setParams({ q: t.name })}
+                  className={`cursor-pointer rounded-full border px-[9px] py-0.5 font-mono text-[11.5px] leading-[1.3] transition-colors hover:opacity-80 ${tagClass(t.name)} ${
+                    q === t.name ? 'bg-purple/10' : ''
+                  }`}
+                >
+                  #{t.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="max-w-[820px] pt-4 pb-20">
