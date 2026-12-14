@@ -3,19 +3,13 @@
 // 差异只有底层：小程序没有 fetch，用 Taro.request。
 import Taro from '@tarojs/taro'
 
-// 接口地址候选（按优先级）：手机预览用电脑的局域网 IP，通哪个用哪个并记住。
-// 正式发布前换成 HTTPS + 备案域名（见 ROADMAP 部署清单）。
-const BASE_CANDIDATES = [
-  'http://192.168.250.113:3000/api',
-  'http://192.168.91.153:3000/api',
-  'http://localhost:3000/api',
-]
+// 接口地址：手机预览用电脑的局域网 IP（换网络/换电脑改这一行）
+// 正式发布前换成 HTTPS + 备案域名（见 ROADMAP 部署清单）
+const BASE_URL = 'http://192.168.0.120:3000/api'
 
-// 上次连通的地址缓存在本地；没有就从第一个候选开始
-let activeBase: string = Taro.getStorageSync('apiBase') || BASE_CANDIDATES[0]
-
+// 首页自检行显示用
 export function apiHost(): string {
-  return activeBase.replace(/^http:\/\//, '').replace(/\/api$/, '')
+  return BASE_URL.replace(/^http:\/\//, '').replace(/\/api$/, '')
 }
 
 export class ApiError extends Error {
@@ -28,13 +22,12 @@ export class ApiError extends Error {
   }
 }
 
-// 用指定地址发一次请求；网络层失败抛错（HTTP 状态码错误不抛，由外面处理）
-async function requestOnce<T>(base: string, path: string, init?: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; data?: unknown }): Promise<T> {
+export async function api<T>(path: string, init?: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; data?: unknown }): Promise<T> {
   const token = Taro.getStorageSync('token')
   let res
   try {
     res = await Taro.request({
-      url: `${base}${path}`,
+      url: `${BASE_URL}${path}`,
       method: init?.method ?? 'GET',
       data: init?.data,
       header: {
@@ -43,6 +36,7 @@ async function requestOnce<T>(base: string, path: string, init?: { method?: 'GET
       },
     })
   } catch (err) {
+    // 网络层失败（连不通等）——errMsg 是微信给的原因，透传出去让页面能显示
     const errMsg = (err as { errMsg?: string })?.errMsg ?? '网络异常'
     throw new ApiError(-1, errMsg)
   }
@@ -53,24 +47,4 @@ async function requestOnce<T>(base: string, path: string, init?: { method?: 'GET
     throw new ApiError(res.statusCode, message)
   }
   return body as T
-}
-
-export async function api<T>(path: string, init?: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; data?: unknown }): Promise<T> {
-  // 先用当前地址；连不通（网络层错误 status=-1）就逐个换候选，通哪个用哪个并记住
-  const order = [activeBase, ...BASE_CANDIDATES.filter((b) => b !== activeBase)]
-  let lastErr: unknown
-  for (const base of order) {
-    try {
-      const data = await requestOnce<T>(base, path, init)
-      if (base !== activeBase) {
-        activeBase = base
-        Taro.setStorageSync('apiBase', base)
-      }
-      return data
-    } catch (err) {
-      lastErr = err
-      if (err instanceof ApiError && err.status !== -1) throw err // 服务端报错（401/404…）：换地址没意义
-    }
-  }
-  throw lastErr
 }
