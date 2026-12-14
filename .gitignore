@@ -7,3 +7,6 @@ dist
 
 # 密钥不进 git
 .env
+
+# Taro/SWC 本地编译缓存
+.swc/

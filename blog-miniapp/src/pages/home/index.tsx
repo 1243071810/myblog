@@ -1,0 +1,128 @@
+// 【页面】小程序首页：分类筛选 + 文章卡列表 + TIL 迷你卡（对照设计稿 miniapp/home.html）。用在：tab home
+import { useEffect, useState } from 'react'
+import Taro, { useReachBottom } from '@tarojs/taro'
+import { View, Text } from '@tarojs/components'
+import { fetchPosts } from '../../api/posts'
+import { api } from '../../api/client'
+import type { PostListItem, Til, TilListResponse } from '../../api/types'
+import './index.css'
+
+// 分类四选一（和 web 的 lib/categories.ts 保持一致）
+const CATEGORIES = ['all', 'frontend', 'backend', 'ai', 'engineering']
+
+export default function Home() {
+  const [category, setCategory] = useState<string | null>(null)
+  const [posts, setPosts] = useState<PostListItem[]>([])
+  const [total, setTotal] = useState(0)
+  const [page, setPage] = useState(1)
+  const [loading, setLoading] = useState(false)
+  const [til, setTil] = useState<Til | null>(null)
+
+  const load = async (p: number, cat: string | null) => {
+    setLoading(true)
+    try {
+      const d = await fetchPosts(p, 10, cat ?? undefined)
+      setPosts((prev) => (p === 1 ? d.list : [...prev, ...d.list]))
+      setTotal(d.total)
+      setPage(p)
+    } catch {
+      Taro.showToast({ title: '加载失败', icon: 'none' })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    load(1, null)
+    // 首页流里的 TIL 迷你卡
+    api<TilListResponse>('/til?size=1')
+      .then((d) => setTil(d.list[0] ?? null))
+      .catch(() => {})
+  }, [])
+
+  // 触底翻页
+  useReachBottom(() => {
+    if (!loading && posts.length < total) load(page + 1, category)
+  })
+
+  const switchCategory = (c: string) => {
+    const cat = c === 'all' ? null : c
+    setCategory(cat)
+    load(1, cat)
+  }
+
+  const openPost = (id: number) => Taro.navigateTo({ url: `/pages/detail/index?id=${id}` })
+
+  return (
+    <View className="page">
+      {/* 搜索条 + AI 入口（搜索小程序版规划中，先给提示） */}
+      <View className="search-row" onClick={() => Taro.showToast({ title: '搜索小程序版规划中', icon: 'none' })}>
+        <Text className="search-ph">搜索文章…</Text>
+        <Text className="ai-btn" onClick={(e) => { e.stopPropagation(); Taro.navigateTo({ url: '/pages/ask/index' }) }}>
+          ✦ AI
+        </Text>
+      </View>
+
+      {/* 分类筛选 */}
+      <View className="chips-row">
+        {CATEGORIES.map((c) => (
+          <Text key={c} className={`chip ${category === (c === 'all' ? null : c) ? 'on' : ''}`} onClick={() => switchCategory(c)}>
+            {c}
+          </Text>
+        ))}
+      </View>
+
+      <View className="count-row">
+        <Text className="count">$ ls -lt ./posts · 共 {total} 篇</Text>
+      </View>
+
+      {/* 文章卡（第一条带 pinned 角标；第一条后面穿插 TIL 迷你卡） */}
+      {posts.map((p, i) => (
+        <View key={p.id}>
+          <View className="mp-post" onClick={() => openPost(p.id)}>
+            {i === 0 && page === 1 && !category && <Text className="pin">📌 pinned</Text>}
+            <View className="meta">
+              <Text>{p.created_at.slice(0, 10)}</Text>
+              {p.reading_minutes != null && <Text>⏱ {p.reading_minutes} min</Text>}
+            </View>
+            <Text className="title">{p.title}</Text>
+            {p.summary ? <Text className="summary">{p.summary}</Text> : null}
+            {p.tags.length > 0 && (
+              <View className="chips">
+                {p.tags.map((t) => (
+                  <Text key={t} className="tag">{t}</Text>
+                ))}
+              </View>
+            )}
+          </View>
+          {i === 0 && til && (
+            <View className="mp-til">
+              <Text className="bolt">⚡</Text>
+              <View className="t-main">
+                <View className="t-meta">
+                  <Text className="t-tag">#{til.tags[0] ?? 'TIL'}</Text>
+                  <Text className="t-date">{til.created_at.slice(5, 10)}</Text>
+                </View>
+                <Text className="t-title">{til.title}</Text>
+                <Text className="t-sum">{til.content.replace(/```[\s\S]*?```/g, ' ').slice(0, 40)}…</Text>
+              </View>
+              <Text className="go">TIL</Text>
+            </View>
+          )}
+        </View>
+      ))}
+
+      {/* 列表尾 */}
+      {posts.length > 0 && posts.length >= total && (
+        <View className="end-row">
+          <Text className="end">— end of list · 已到底部 —</Text>
+        </View>
+      )}
+      {loading && (
+        <View className="end-row">
+          <Text className="end">loading…</Text>
+        </View>
+      )}
+    </View>
+  )
+}

@@ -1,0 +1,162 @@
+/* 【样式】首页（对照设计稿 miniapp.css，值按 750 设计稿宽度） */
+.page {
+  padding: 24px 28px 40px;
+}
+
+.search-row {
+  display: flex;
+  align-items: center;
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 12px;
+  padding: 18px 24px;
+}
+.search-ph {
+  flex: 1;
+  color: #8b949e;
+  font-size: 26px;
+}
+.ai-btn {
+  color: #bc8cff;
+  font-size: 22px;
+  letter-spacing: 0.12em;
+  border: 1px solid rgba(188, 140, 255, 0.45);
+  border-radius: 99px;
+  padding: 4px 18px;
+}
+
+.chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 24px 0 8px;
+}
+.chip {
+  border: 1px solid #30363d;
+  border-radius: 99px;
+  padding: 8px 24px;
+  font-size: 22px;
+  color: #8b949e;
+  background: #161b22;
+}
+.chip.on {
+  color: #58a6ff;
+  border-color: #58a6ff;
+  background: rgba(88, 166, 255, 0.12);
+}
+
+.count-row {
+  margin: 12px 0 20px;
+}
+.count {
+  font-size: 22px;
+  color: #8b949e;
+}
+
+.mp-post {
+  position: relative;
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 20px;
+  padding: 28px;
+  margin-bottom: 22px;
+}
+.pin {
+  position: absolute;
+  top: 24px;
+  right: 28px;
+  font-size: 20px;
+  color: #f0883e;
+}
+.mp-post .meta {
+  display: flex;
+  gap: 28px;
+  font-size: 22px;
+  color: #8b949e;
+}
+.mp-post .title {
+  display: block;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.5;
+  margin: 12px 0;
+}
+.mp-post .summary {
+  display: block;
+  font-size: 25px;
+  color: #8b949e;
+  line-height: 1.7;
+}
+.mp-post .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+.mp-post .tag {
+  border: 1px solid rgba(88, 166, 255, 0.4);
+  color: #58a6ff;
+  border-radius: 99px;
+  padding: 4px 18px;
+  font-size: 20px;
+}
+
+.mp-til {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  border: 1px dashed #30363d;
+  border-left: 6px solid #f0883e;
+  border-radius: 12px;
+  background: rgba(240, 136, 62, 0.05);
+  padding: 20px 24px;
+  margin-bottom: 22px;
+}
+.mp-til .bolt {
+  font-size: 30px;
+}
+.mp-til .t-main {
+  flex: 1;
+  min-width: 0;
+}
+.mp-til .t-meta {
+  display: flex;
+  gap: 18px;
+  font-size: 20px;
+  color: #8b949e;
+  margin-bottom: 6px;
+}
+.mp-til .t-tag {
+  color: #bc8cff;
+}
+.mp-til .t-title {
+  display: block;
+  font-size: 27px;
+  font-weight: 600;
+}
+.mp-til .t-sum {
+  display: block;
+  font-size: 21px;
+  color: #8b949e;
+  margin-top: 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mp-til .go {
+  font-size: 19px;
+  color: #f0883e;
+  border: 1px solid rgba(240, 136, 62, 0.4);
+  border-radius: 99px;
+  padding: 4px 18px;
+}
+
+.end-row {
+  text-align: center;
+  padding: 28px 0 40px;
+}
+.end {
+  font-size: 20px;
+  letter-spacing: 0.22em;
+  color: #8b949e;
+}
