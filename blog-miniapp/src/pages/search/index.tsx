@@ -26,6 +26,8 @@ export default function Search() {
   const [total, setTotal] = useState(0)
   const [busy, setBusy] = useState(false)
   const [openTil, setOpenTil] = useState<Til | null>(null)
+  // 进页自动聚焦一次就撤：focus 常驻会在每次重渲染（点标签搜索）时把键盘弹回来挡结果
+  const [autoFocus, setAutoFocus] = useState(true)
   // 标签直达：站内真实标签（按量取前 12），点击直接搜这个词
   const [tags, setTags] = useState<string[]>([])
 
@@ -41,6 +43,7 @@ export default function Search() {
       Taro.showToast({ title: '输入关键词再搜', icon: 'none' })
       return
     }
+    Taro.hideKeyboard() // 收起键盘，别挡住结果
     setBusy(true)
     try {
       const d = await search(word, t || undefined)
@@ -82,10 +85,23 @@ export default function Search() {
           placeholder="搜文章 / TIL…"
           placeholderClass="ph"
           confirmType="search"
-          focus
+          focus={autoFocus}
+          onBlur={() => setAutoFocus(false)}
           onInput={(e) => setQ(e.detail.value)}
           onConfirm={() => doSearch()}
         />
+        {q !== '' && (
+          <Text
+            className="clear"
+            onClick={() => {
+              setQ('')
+              setList(null)
+              setTotal(0)
+            }}
+          >
+            ✕
+          </Text>
+        )}
         <View className={`go ${busy ? 'busy' : ''}`} onClick={() => !busy && doSearch()}>
           <Text>{busy ? '…' : '搜索'}</Text>
         </View>
