@@ -3,10 +3,8 @@
 import Taro from '@tarojs/taro'
 import { View, Text, Image } from '@tarojs/components'
 import { setTheme, useTheme } from '../lib/theme'
-import sunIcon from '../assets/tab/sun.png'
-import moonIcon from '../assets/tab/moon.png'
-import sunDark from '../assets/tab/sun-d.png'
-import moonDark from '../assets/tab/moon-d.png'
+import sunIcon from '../assets/tab/sun-c.png'
+import moonIcon from '../assets/tab/moon-c.png'
 import './nav-bar.css'
 
 // 状态栏高度（px）→ rpx 写进 CSS 变量（rpx 不吃 pxtransform，数值准确）
@@ -26,10 +24,10 @@ export default function NavBar({ title, onBack }: { title: string; onBack?: () =
           </Text>
         )}
         <Text className="title">{title}</Text>
-        {/* 日夜切换滑块：紧凑胶囊，紧跟标题 */}
+        {/* 日夜切换滑块：紧凑胶囊，紧跟标题（彩色日月图标，两主题都醒目） */}
         <View className="theme-slide" title="切换主题" onClick={() => setTheme(light ? 'dark' : 'light')}>
-          <Image className="slide-ico" src={light ? sunDark : sunIcon} mode="aspectFit" />
-          <Image className="slide-ico" src={light ? moonDark : moonIcon} mode="aspectFit" />
+          <Image className="slide-ico" src={sunIcon} mode="aspectFit" />
+          <Image className="slide-ico" src={moonIcon} mode="aspectFit" />
           <View className={`slide-knob ${light ? 'right' : ''}`} />
         </View>
       </View>

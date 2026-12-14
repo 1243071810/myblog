@@ -29,37 +29,36 @@
   font-size: 26px;
   color: var(--text);
 }
-/* 日夜切换滑块：紧随标题的窄胶囊，毛玻璃轨道 + 两端图标 + 白滑钮滑动 */
+/* 日夜切换滑块：紧随标题的窄胶囊，毛玻璃轨道 + 彩色日月 + 白滑钮滑动 */
 .theme-slide {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  width: 64px;
-  height: 36px;
+  width: 72px;
+  height: 40px;
   border-radius: 99px;
-  padding: 0 6px;
+  padding: 0 7px;
   background: rgba(127, 127, 127, 0.14);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--line);
 }
 .slide-ico {
-  width: 13px;
-  height: 13px;
-  opacity: 0.85;
+  width: 22px;
+  height: 22px;
 }
 .slide-knob {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   border-radius: 99px;
   background: #ffffff;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
   transition: left 0.25s ease;
 }
 .slide-knob.right {
-  left: calc(100% - 32px);
+  left: calc(100% - 36px);
 }
