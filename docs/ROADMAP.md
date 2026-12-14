@@ -60,7 +60,7 @@
 - [x] token 存取（localStorage）、请求头自动带 Bearer、路由守卫（未登录跳登录页）
 - [x] 我的文章管理：改（PUT）/删（DELETE）自己的文章
 - [x] 退出登录、登录态全局管理
-- [ ] 站主资料后台化（C 方案）：把 `blog-web/src/config/site.ts` 里的 Hero/名片资料迁到数据库，加设置页（配合账号鉴权）
+- [x] 站主资料后台化（C 方案）：站主资料迁数据库（site_settings + /api/site），小程序设置页 + web /settings 编辑，登录后完善资料引导
 
 **练 React**：受控表单、Context/轻量状态库管登录态、路由守卫、useRef、防抖（预览联动）
 
