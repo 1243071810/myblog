@@ -22,15 +22,22 @@ export class ApiError extends Error {
 
 export async function api<T>(path: string, init?: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; data?: unknown }): Promise<T> {
   const token = Taro.getStorageSync('token')
-  const res = await Taro.request({
-    url: `${BASE_URL}${path}`,
-    method: init?.method ?? 'GET',
-    data: init?.data,
-    header: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  })
+  let res
+  try {
+    res = await Taro.request({
+      url: `${BASE_URL}${path}`,
+      method: init?.method ?? 'GET',
+      data: init?.data,
+      header: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    })
+  } catch (err) {
+    // 网络层失败（域名白名单/连不通等）——errMsg 是微信给的原因，透传出去让页面能显示
+    const errMsg = (err as { errMsg?: string })?.errMsg ?? '网络异常'
+    throw new ApiError(-1, errMsg)
+  }
 
   const body = res.data as { message?: string } | T
   if (res.statusCode < 200 || res.statusCode >= 300) {

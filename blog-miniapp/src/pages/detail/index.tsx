@@ -12,6 +12,7 @@ export default function Detail() {
   const [id, setId] = useState(0)
   const [post, setPost] = useState<Post | null>(null)
   const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading')
+  const [errMsg, setErrMsg] = useState('')
   const [progress, setProgress] = useState(0)
   const [liked, setLiked] = useState(false)
   const [starred, setStarred] = useState(false)
@@ -26,7 +27,10 @@ export default function Detail() {
         setState('ok')
         Taro.setNavigationBarTitle({ title: p.title.slice(0, 12) })
       })
-      .catch(() => setState('error'))
+      .catch((e) => {
+        setErrMsg((e as Error)?.message || '文章加载失败')
+        setState('error')
+      })
   })
 
   // 顶部阅读进度条（对照设计稿 #progress）
@@ -55,7 +59,7 @@ export default function Detail() {
       )}
       {state === 'error' && (
         <View className="state-box">
-          <Text className="state-txt err">文章加载失败</Text>
+          <Text className="state-txt err">加载失败：{errMsg}</Text>
           <Text className="retry" onClick={() => Taro.navigateBack()}>← 返回</Text>
         </View>
       )}

@@ -16,17 +16,20 @@ export default function Home() {
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(false)
+  const [err, setErr] = useState('')
   const [til, setTil] = useState<Til | null>(null)
 
   const load = async (p: number, cat: string | null) => {
     setLoading(true)
+    setErr('')
     try {
       const d = await fetchPosts(p, 10, cat ?? undefined)
       setPosts((prev) => (p === 1 ? d.list : [...prev, ...d.list]))
       setTotal(d.total)
       setPage(p)
-    } catch {
-      Taro.showToast({ title: '加载失败', icon: 'none' })
+    } catch (e) {
+      // 把失败原因显示在页面上（只 toast 一闪看不见，空白页最难排查）
+      setErr((e as Error)?.message || '加载失败')
     } finally {
       setLoading(false)
     }
@@ -75,6 +78,14 @@ export default function Home() {
       <View className="count-row">
         <Text className="count">$ ls -lt ./posts · 共 {total} 篇</Text>
       </View>
+
+      {/* 加载失败：把真实原因亮在页面上（域名白名单/网络不通一眼可见） */}
+      {err !== '' && (
+        <View className="err-box" onClick={() => load(1, category)}>
+          <Text className="err-txt">加载失败：{err}</Text>
+          <Text className="err-retry">↑ 点这里重试</Text>
+        </View>
+      )}
 
       {/* 文章卡（第一条带 pinned 角标；第一条后面穿插 TIL 迷你卡） */}
       {posts.map((p, i) => (
