@@ -27,8 +27,10 @@ export function decodeToken(token: string): AuthUser | null {
   try {
     const payload = token.split('.')[1]
     // base64url → base64（JWT 用的是 URL 安全的 Base64 变体，要先还原）
-    const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'))
-    const data = JSON.parse(json) as { id?: number; username?: string }
+    const bin = atob(payload.replace(/-/g, '+').replace(/_/g, '/'))
+    // atob 只还原出字节（Latin-1 字符串），payload 是 UTF-8——直接 parse 中文用户名会变乱码，先按 UTF-8 解码
+    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0))
+    const data = JSON.parse(new TextDecoder('utf-8').decode(bytes)) as { id?: number; username?: string }
     if (typeof data.id === 'number' && typeof data.username === 'string') {
       return { id: data.id, username: data.username }
     }
