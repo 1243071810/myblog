@@ -29,9 +29,9 @@
   font-size: 26px;
   color: var(--text);
 }
-/* 日夜切换滑块：毛玻璃轨道（backdrop-filter）+ 两端图标 + 白滑钮滑动 */
+/* 日夜切换滑块：绝对定位到微信胶囊左侧（坐标由 JS 按实测胶囊位置给），毛玻璃轨道 */
 .theme-slide {
-  position: relative;
+  position: absolute;
   display: flex;
   align-items: center;
   justify-content: space-between;
