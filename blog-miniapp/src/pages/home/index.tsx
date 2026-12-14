@@ -3,12 +3,9 @@ import { useEffect, useState } from 'react'
 import Taro, { useReachBottom } from '@tarojs/taro'
 import { View, Text } from '@tarojs/components'
 import { fetchPosts } from '../../api/posts'
-import { api } from '../../api/client'
+import { api, apiHost } from '../../api/client'
 import type { PostListItem, Til, TilListResponse } from '../../api/types'
 import './index.css'
-
-// 自检信息用：显示当前打的接口地址（一眼看出跑的是新包还是旧包）
-const BASE_HOST = '91.153'
 
 // 分类四选一（和 web 的 lib/categories.ts 保持一致）
 const CATEGORIES = ['all', 'frontend', 'backend', 'ai', 'engineering']
@@ -80,7 +77,7 @@ export default function Home() {
 
       <View className="count-row">
         <Text className="count">
-          $ ls -lt ./posts · 共 {total} 篇 · API {BASE_HOST}
+          $ ls -lt ./posts · 共 {total} 篇 · API {apiHost()}
         </Text>
       </View>
 
