@@ -4,17 +4,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { askAI, type AiSource } from '@/api/ai'
+import { getLlmConfig } from '@/api/llm'
 import { useAi } from '@/contexts/ai'
 import { usePosts } from '@/hooks/use-posts'
 import { site } from '@/config/site'
 import MarkdownView from '@/components/markdown-view'
+import LlmSettings from '@/components/llm-settings'
 
 interface Msg {
   role: 'user' | 'ai'
   text: string
   sources?: AiSource[]
   streaming?: boolean
-  mock?: boolean
   error?: boolean
 }
 
@@ -43,6 +44,7 @@ export default function AiOverlay() {
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [input, setInput] = useState('')
   const [suggest, setSuggest] = useState<string[]>(() => pickSuggestions())
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
   const msgsRef = useRef<HTMLDivElement>(null)
 
@@ -78,6 +80,11 @@ export default function AiOverlay() {
   const ask = async (question: string, postId?: number) => {
     const q = question.trim()
     if (!q) return
+    // BYOK：没配自己的 key 就先弹设置（key 只存本机，直连服务商）
+    if (!getLlmConfig()) {
+      setSettingsOpen(true)
+      return
+    }
     setInput('')
     abortRef.current?.abort()   // 上一问还没完就问下一问：先掐掉旧流
 
@@ -93,7 +100,7 @@ export default function AiOverlay() {
         q,
         postId,
         {
-          onSources: (sources, meta) => patch((m) => ({ ...m, sources, mock: meta.mock })),
+          onSources: (sources) => patch((m) => ({ ...m, sources })),
           onToken: (text) => patch((m) => ({ ...m, text: m.text + text })),
           onDone: () => patch((m) => ({ ...m, streaming: false })),
           onError: (message) => patch((m) => ({ ...m, text: message, streaming: false, error: true })),
@@ -117,6 +124,7 @@ export default function AiOverlay() {
   if (!isOpen) return null
 
   return (
+    <>
     <div
       className="fixed inset-0 z-[200] bg-black/40"
       onClick={(e) => {
@@ -138,6 +146,18 @@ export default function AiOverlay() {
               </span>
             </div>
             <div className="ml-auto flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(true)}
+                title="AI 设置（自带 Key）"
+                className={`cursor-pointer rounded-full border px-3 py-1 font-mono text-[11px] transition-colors ${
+                  getLlmConfig()
+                    ? 'border-line text-muted-foreground hover:border-blue hover:text-blue'
+                    : 'border-orange text-orange hover:brightness-110'
+                }`}
+              >
+                ⚙{getLlmConfig() ? '' : ' 配 key'}
+              </button>
               <button
                 type="button"
                 onClick={newChat}
@@ -195,9 +215,6 @@ export default function AiOverlay() {
                     ) : null}
                     {m.streaming && m.text && (
                       <i className="ml-0.5 inline-block h-[1.05em] w-[0.55em] animate-[blink_1s_steps(1)_infinite] bg-green align-[-2px]" />
-                    )}
-                    {m.mock && (
-                      <div className="mt-1.5 font-mono text-[10px] text-orange">⚠ mock 模式（LLM_API_KEY 未配置）</div>
                     )}
                     {/* 引用来源卡片 */}
                     {m.sources && m.sources.length > 0 && (
@@ -275,5 +292,7 @@ export default function AiOverlay() {
         </div>
       </div>
     </div>
+    <LlmSettings open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+    </>
   )
 }

@@ -1,22 +1,13 @@
-// 【接口】AI 问答：askAI 调 POST /api/ai/ask 流式接口（SSE）。
-//
-// 为什么不走 client.ts 的 api()：那个把响应当一次性 JSON 读；SSE 是"一段段到货"的
-// ReadableStream，要自己拆 data: 事件行，每到一拍就回调 onToken，前端才能做打字机效果。
-// （设计稿原话：EventSource 只支持 GET，带不了 Authorization 头，所以用 fetch + ReadableStream）
-import { getToken } from '@/lib/auth'
+// 【接口】AI 问答：askAI 是 BYOK 两段式——
+//   ① GET /api/ai/context 向本站要 RAG 资料（公开内容，不碰 key）
+//   ② 用**用户自己的 key** 直连模型服务商流式取回答（key 只存本机，不经过本站）
+// 另有 fetchAiSuggest：「读完可以问」的出题（服务端按篇缓存，不需要模型 key）。
 import { api } from './client'
+import { getLlmConfig, llmChatStream, type LlmMessage } from './llm'
 import type { AiSource } from './types'
 
 export type { AiSource }
-
-export interface AskHandlers {
-  /** 检索到的引用来源（先到，立刻渲染来源卡片） */
-  onSources: (sources: AiSource[], meta: { mock: boolean }) => void
-  /** 回答增量文本（每到一小段调一次，拼起来就是全文） */
-  onToken: (text: string) => void
-  onDone: () => void
-  onError: (message: string) => void
-}
+export type { LlmMessage }
 
 // 文章尾「读完可以问」：按文章内容生成 3 个预设问题（需登录）。
 // 后端按篇缓存（posts.ai_questions）：出过一次的文章再来秒回；force=true（换一批）强制重新生成。
@@ -27,56 +18,36 @@ export function fetchAiSuggest(postId: number, force = false) {
   )
 }
 
+export interface AskHandlers {
+  /** 检索到的引用来源（先到，立刻渲染来源卡片） */
+  onSources: (sources: AiSource[]) => void
+  /** 回答增量文本（每到一小段调一次，拼起来就是全文） */
+  onToken: (text: string) => void
+  onDone: () => void
+  onError: (message: string) => void
+}
+
 export async function askAI(
   question: string,
   postId: number | undefined,
   handlers: AskHandlers,
   signal: AbortSignal,
 ): Promise<void> {
-  const res = await fetch('/api/ai/ask', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      // 需要登录：client.ts 同款 Bearer 头
-      ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}),
-    },
-    body: JSON.stringify({ question, post_id: postId }),
-    signal,
-  })
-
-  // 401（未登录）/ 400（问题为空）等：后端返回的是普通 JSON，不是流
-  if (!res.ok) {
-    const body = await res.json().catch(() => null)
-    handlers.onError((body as { message?: string } | null)?.message ?? `请求失败（${res.status}）`)
+  const cfg = getLlmConfig()
+  if (!cfg) {
+    handlers.onError('请先配置 API Key')
     return
   }
 
-  // 手动解析 SSE：一行行 "data: {...}"，事件之间空行分隔
-  const reader = res.body!.getReader()
-  const decoder = new TextDecoder()
-  let buffer = ''
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    buffer += decoder.decode(value, { stream: true })
-    let sep
-    while ((sep = buffer.indexOf('\n\n')) >= 0) {
-      const event = buffer.slice(0, sep).trim()
-      buffer = buffer.slice(sep + 2)
-      if (!event.startsWith('data: ')) continue
-      try {
-        const msg = JSON.parse(event.slice(6)) as
-          | { type: 'sources'; sources: AiSource[]; mock: boolean }
-          | { type: 'token'; text: string }
-          | { type: 'done' }
-          | { type: 'error'; message: string }
-        if (msg.type === 'sources') handlers.onSources(msg.sources, { mock: msg.mock })
-        else if (msg.type === 'token') handlers.onToken(msg.text)
-        else if (msg.type === 'done') handlers.onDone()
-        else if (msg.type === 'error') handlers.onError(msg.message)
-      } catch {
-        // 半包 JSON 跳过
-      }
-    }
+  // ① 检索资料（本站，快）
+  const ctx = await api<{ sources: AiSource[]; messages: LlmMessage[] }>(
+    `/ai/context?q=${encodeURIComponent(question)}${postId ? `&post_id=${postId}` : ''}`,
+  )
+  handlers.onSources(ctx.sources)
+
+  // ② 直连模型流式（用户自己的 key，全程不过本站）
+  for await (const text of llmChatStream(ctx.messages, cfg, signal)) {
+    handlers.onToken(text)
   }
+  handlers.onDone()
 }

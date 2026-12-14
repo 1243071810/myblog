@@ -118,6 +118,25 @@ function buildMessages(question, sources) {
     ];
 }
 
+// GET /api/ai/context?q=&post_id=  → { sources, messages }
+// BYOK 模式专用：只做 RAG 检索 + 提示词拼装，**不调模型、不碰任何 key**——
+// 用户自己的 key 存在客户端，由浏览器/小程序直连模型服务商（CORS 已验证放行）。
+router.get('/context', (req, res) => {
+    const q = String(req.query.q ?? '').trim()
+    if (!q) return res.status(400).json({ message: '问题不能为空' })
+    const sources = retrieve(q, req.query.post_id ? Number(req.query.post_id) : undefined)
+    res.json({
+        sources: sources.map((s, i) => ({
+            n: i + 1,
+            kind: s.kind,
+            id: s.id,
+            title: s.title,
+            excerpt: s.excerpt,
+        })),
+        messages: buildMessages(q, sources),
+    })
+})
+
 // 流式问答  POST /api/ai/ask  { question: string, post_id?: number }
 // 需登录（产品决策：AI 问答是登录功能，未登录一律 401——大模型调用要花钱，不对匿名开放）
 router.post('/ask', auth, async (req, res) => {
