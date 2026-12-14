@@ -1,0 +1,190 @@
+/* 【样式】文章详情（深色打底 + 显式铺满，防微信默认白底外露） */
+.page {
+  background: #0d1117;
+  min-height: 100vh;
+  padding: 0 28px 160px;
+}
+
+.progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 6px;
+  background: linear-gradient(90deg, #58a6ff, #bc8cff, #ff7b72);
+  z-index: 99;
+  transition: width 0.15s;
+}
+
+.state-box {
+  padding: 120px 0;
+  text-align: center;
+}
+.state-txt {
+  color: #8b949e;
+  font-size: 28px;
+}
+.state-txt.err {
+  color: #ff7b72;
+}
+.retry {
+  display: block;
+  margin-top: 24px;
+  color: #58a6ff;
+  font-size: 26px;
+}
+
+.head {
+  padding-top: 36px;
+}
+.title {
+  display: block;
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1.4;
+  color: #e6edf3;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-top: 18px;
+  font-size: 22px;
+  color: #8b949e;
+}
+.cat {
+  border: 1px solid rgba(88, 166, 255, 0.4);
+  border-radius: 99px;
+  padding: 2px 16px;
+  color: #58a6ff;
+  font-size: 20px;
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+.tag {
+  border: 1px solid rgba(88, 166, 255, 0.4);
+  border-radius: 99px;
+  padding: 4px 18px;
+  color: #58a6ff;
+  font-size: 20px;
+}
+
+.article {
+  margin-top: 28px;
+}
+.article .p {
+  margin: 16px 0;
+  font-size: 29px;
+  line-height: 1.9;
+  color: #d5dce3;
+}
+.article .h2 {
+  margin: 36px 0 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #30363d;
+  font-size: 34px;
+  font-weight: 700;
+  color: #e6edf3;
+}
+.article .h3 {
+  margin: 28px 0 10px;
+  font-size: 31px;
+  font-weight: 700;
+  color: #e6edf3;
+}
+.article .li {
+  margin: 10px 0;
+  font-size: 28px;
+  line-height: 1.8;
+  color: #d5dce3;
+}
+.li-dot {
+  color: #3fb950;
+}
+.code-block {
+  margin: 18px 0;
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.code-lang {
+  display: block;
+  padding: 10px 20px;
+  border-bottom: 1px solid #30363d;
+  color: #8b949e;
+  font-size: 20px;
+}
+.code-txt {
+  display: block;
+  padding: 20px;
+  font-family: monospace;
+  font-size: 24px;
+  line-height: 1.7;
+  color: #e6edf3;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.ask-box {
+  margin-top: 48px;
+  border: 1px dashed rgba(188, 140, 255, 0.4);
+  background: rgba(188, 140, 255, 0.06);
+  border-radius: 16px;
+  padding: 26px;
+}
+.ask-title {
+  display: block;
+  color: #bc8cff;
+  font-size: 24px;
+  margin-bottom: 18px;
+}
+.ask-row {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.ask-input {
+  flex: 1;
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 12px;
+  padding: 18px 22px;
+  color: #e6edf3;
+  font-size: 24px;
+}
+.ph {
+  color: #8b949e;
+}
+.ask-btn {
+  background: linear-gradient(135deg, #58a6ff, #bc8cff);
+  color: #fff;
+  border-radius: 12px;
+  padding: 18px 28px;
+  font-size: 24px;
+  white-space: nowrap;
+}
+
+.action-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #0d1117;
+  border-top: 1px solid #30363d;
+  display: flex;
+  justify-content: space-around;
+  padding: 18px 0 calc(18px + env(safe-area-inset-bottom));
+  z-index: 98;
+}
+.act {
+  font-size: 40px;
+  color: #8b949e;
+  padding: 6px 30px;
+}
+.act.on {
+  color: #ff7b72;
+}
