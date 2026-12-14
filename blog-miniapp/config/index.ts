@@ -21,7 +21,13 @@ export default defineConfig<'webpack5'>(async (merge) => {
     defineConstants: {},
     copy: { patterns: [], options: {} },
     framework: 'react',
-    compiler: 'webpack5',
+    // prebundle（依赖预打包，类似 Vite 的 optimizeDeps）在 dev 产物里会变成 prebundle/ 目录、
+    // 而不是传统的 vendors.js/common.js——微信开发者工具的「自动热重载」编译器找不到这两个文件会崩。
+    // 关掉它：开发/生产产物统一成标准布局，和工具链兼容。
+    compiler: {
+      type: 'webpack5',
+      prebundle: { enable: false },
+    },
     cache: { enable: false },
     mini: {
       postcss: {
