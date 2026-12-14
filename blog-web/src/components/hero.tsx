@@ -1,7 +1,8 @@
 // 【组件】Hero 横幅：徽章 + 渐变大标题 + 简介 + CTA 按钮 + whoami.ts 打字机终端。用在：首页顶部。
-// 备注：文案与代码块内容来自 config/site.ts。
-import { useEffect, useState } from 'react'
+// 备注：文案与代码块内容来自 config/site.ts；me.name 登录后显示当前用户名（whoami = 当前用户）。
+import { useEffect, useMemo, useState } from 'react'
 import { site } from '@/config/site'
+import { useAuth } from '@/contexts/auth'
 
 function buildCode(m: typeof site.whoami): Array<[string, string]> {
   const stackParts: Array<[string, string]> = []
@@ -47,23 +48,20 @@ function buildCode(m: typeof site.whoami): Array<[string, string]> {
   ]
 }
 
-const CODE = buildCode(site.whoami)
-const TOTAL = CODE.reduce((sum, [text]) => sum + text.length, 0)
-
-function Typewriter() {
+function Typewriter({ code, total }: { code: Array<[string, string]>; total: number }) {
   const [shown, setShown] = useState(0)
 
   useEffect(() => {
-    if (shown >= TOTAL) return
+    if (shown >= total) return
     const id = setTimeout(() => setShown((n) => n + 1), 18)
     return () => clearTimeout(id)
-  }, [shown])
+  }, [shown, total])
 
   let consumed = 0
 
   return (
     <pre className="min-h-[250px] overflow-x-auto p-5 font-mono text-[13.5px] leading-[1.85]">
-      {CODE.map(([text, cls], i) => {
+      {code.map(([text, cls], i) => {
         const start = consumed
         consumed += text.length
         const visible = text.slice(0, Math.max(0, shown - start))
@@ -73,7 +71,7 @@ function Typewriter() {
           </span>
         ) : null
       })}
-      {shown < TOTAL && (
+      {shown < total && (
         <span className="ml-0.5 inline-block h-[1.05em] w-[0.55em] animate-[blink_1s_steps(1)_infinite] bg-green align-[-2px]" />
       )}
     </pre>
@@ -81,6 +79,11 @@ function Typewriter() {
 }
 
 export default function Hero() {
+  const { user } = useAuth()
+  // whoami = 当前用户：登录后 me.name 用真名，未登录退回站名
+  const name = user?.username ?? site.whoami.name
+  const code = useMemo(() => buildCode({ ...site.whoami, name }), [name])
+  const total = useMemo(() => code.reduce((sum, [text]) => sum + text.length, 0), [code])
   return (
     <section className="grid grid-cols-1 items-center gap-12 py-14 min-[920px]:grid-cols-2 min-[920px]:py-[72px]">
       <div>
@@ -129,7 +132,8 @@ export default function Hero() {
           <span className="h-3 w-3 rounded-full bg-[#27c93f]" />
           <small className="ml-2.5 font-mono text-xs text-muted-foreground">whoami.ts</small>
         </div>
-        <Typewriter />
+        {/* key=name：登录前后 me.name 变化时重新打字 */}
+        <Typewriter key={name} code={code} total={total} />
       </div>
     </section>
   )
