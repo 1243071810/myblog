@@ -12,7 +12,14 @@ export default defineAppConfig({
     navigationBarBackgroundColor: '#0d1117',
     navigationBarTextStyle: 'white',
     backgroundColor: '#0d1117',
+    backgroundColorTop: '#0d1117',
+    backgroundColorBottom: '#0d1117',
     backgroundTextStyle: 'light',
+  },
+  // 首页就预载其余 tab 页代码 + 组件按需注入：切 tab 不再冷启动白屏
+  lazyCodeLoading: 'requiredComponents',
+  preloadRule: {
+    'pages/home/index': { network: 'all', packages: ['pages/publish/index', 'pages/profile/index'] },
   },
   tabBar: {
     custom: true,

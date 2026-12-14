@@ -1,10 +1,11 @@
 // 【页面】我的（tab me）：未登录 → 登录表单；已登录 → 用户卡 + 统计 + 菜单（对照设计稿 miniapp/profile.html）。
 import { useEffect, useState } from 'react'
 import Taro from '@tarojs/taro'
-import { View, Text, Input } from '@tarojs/components'
+import { View, Text, Input, Switch } from '@tarojs/components'
 import { currentUser, login, logout, type CurrentUser } from '../../api/auth'
 import { fetchPosts } from '../../api/posts'
 import { fetchTils } from '../../api/tils'
+import { getTheme, setTheme, type Theme } from '../../lib/theme'
 import './index.css'
 
 export default function Profile() {
@@ -14,6 +15,7 @@ export default function Profile() {
   const [busy, setBusy] = useState(false)
   const [postCount, setPostCount] = useState(0)
   const [tilCount, setTilCount] = useState(0)
+  const [theme, setThemeState] = useState<Theme>(getTheme())
 
   useEffect(() => {
     setUser(currentUser())
@@ -48,8 +50,14 @@ export default function Profile() {
   // 菜单里还没实现的统一提示
   const todo = () => Taro.showToast({ title: '规划中', icon: 'none' })
 
+  const flipTheme = () => {
+    const next: Theme = theme === 'light' ? 'dark' : 'light'
+    setTheme(next)
+    setThemeState(next)
+  }
+
   return (
-    <View className="page">
+    <View className={`page ${theme === 'light' ? 'theme-light' : ''}`}>
       {/* 用户卡 / 登录表单 */}
       {user ? (
         <View className="hero">
@@ -121,6 +129,11 @@ export default function Profile() {
 
       {/* 菜单二：功能 */}
       <View className="menu-group">
+        <View className="menu-item">
+          <Text className="mi">{theme === 'light' ? '☾' : '☀'}</Text>
+          <Text className="mtxt">亮色模式</Text>
+          <Switch checked={theme === 'light'} onChange={flipTheme} color="#3fb950" />
+        </View>
         <View className="menu-item" onClick={() => Taro.navigateTo({ url: '/pages/ask/index' })}>
           <Text className="mi purple">✦</Text>
           <Text className="mtxt">问问这个博客</Text>

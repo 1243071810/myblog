@@ -1,6 +1,33 @@
-/* 【样式】全局底色（设计稿暗色 GitHub 风） */
+/* 【样式】全局：主题变量（默认暗色；.theme-light 整套翻成亮色）+ 全局底色。
+   所有页面样式只用 var(--*)，不再写死颜色——换主题只翻一套变量。 */
 page {
-  background: #0d1117;
-  color: #e6edf3;
+  --bg: #0d1117;
+  --card: #161b22;
+  --card2: #1c232d;
+  --text: #e6edf3;
+  --muted: #8b949e;
+  --line: #30363d;
+  --green: #3fb950;
+  --blue: #58a6ff;
+  --purple: #bc8cff;
+  --orange: #f0883e;
+  --pink: #ff7b72;
+  background: var(--bg);
+  color: var(--text);
   font-size: 28px;
+}
+
+/* 亮色（和 web 的 tokens.css 同一套值） */
+.theme-light {
+  --bg: #f6f8fa;
+  --card: #ffffff;
+  --card2: #f0f3f6;
+  --text: #1f2328;
+  --muted: #59636e;
+  --line: #d1d9e0;
+  --green: #1a7f37;
+  --blue: #0969da;
+  --purple: #8250df;
+  --orange: #bc4c00;
+  --pink: #cf222e;
 }

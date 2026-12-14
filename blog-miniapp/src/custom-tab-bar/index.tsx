@@ -1,5 +1,6 @@
 // 【组件】自定义底部菜单栏（tabBar.custom，对照设计稿 miniapp.css .tab-bar）：
 // 图标 + 中间凸起的绿色 ➕ write 按钮 + mono 小字标签，当前页蓝色高亮。点按 switchTab。
+import { useEffect, useState } from 'react'
 import Taro from '@tarojs/taro'
 import { View, Text, Image } from '@tarojs/components'
 import homeIcon from '../assets/tab/home.png'
@@ -7,6 +8,7 @@ import homeOn from '../assets/tab/home-on.png'
 import meIcon from '../assets/tab/me.png'
 import meOn from '../assets/tab/me-on.png'
 import plusIcon from '../assets/tab/plus.png'
+import { getTheme, type Theme } from '../lib/theme'
 import './index.css'
 
 const TABS = [
@@ -17,9 +19,17 @@ const TABS = [
 
 export default function CustomTabBar() {
   const path = Taro.getCurrentInstance().router?.path ?? ''
+  const [theme, setThemeState] = useState<Theme>(getTheme())
+
+  // 主题切换是别的页面触发的，订阅事件即时换色
+  useEffect(() => {
+    const onTheme = (t: Theme) => setThemeState(t)
+    Taro.eventCenter.on('theme-change', onTheme)
+    return () => Taro.eventCenter.off('theme-change', onTheme)
+  }, [])
 
   return (
-    <View className="tab-bar">
+    <View className={`tab-bar ${theme === 'light' ? 'theme-light' : ''}`}>
       {TABS.map((t) => {
         const on = path === t.page
         return (

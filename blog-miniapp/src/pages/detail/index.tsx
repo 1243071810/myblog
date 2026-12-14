@@ -10,6 +10,7 @@ import { fetchAiSuggest } from '../../api/ai'
 import { currentUser } from '../../api/auth'
 import type { Post } from '../../api/types'
 import { parseMarkdown, inlineNodes } from '../../lib/markdown'
+import { useTheme } from '../../lib/theme'
 import './index.css'
 
 // 模板出题（0 token）：标题 + 正文小节直接拼，和 web 的 templateQuestions 同算法
@@ -29,6 +30,7 @@ function templateQuestions(post: Post): string[] {
 }
 
 export default function Detail() {
+  const theme = useTheme()
   const [id, setId] = useState(0)
   const [post, setPost] = useState<Post | null>(null)
   const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading')
@@ -95,7 +97,7 @@ export default function Detail() {
   }
 
   return (
-    <View className="page">
+    <View className={`page ${theme}`}>
       {/* 阅读进度条 */}
       <View className="progress" style={{ width: `${progress}%` }} />
 

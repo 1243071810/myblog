@@ -6,6 +6,7 @@ import { View, Text, Input, ScrollView } from '@tarojs/components'
 import { askStream } from '../../api/ai'
 import { currentUser } from '../../api/auth'
 import type { AiSource } from '../../api/types'
+import { useTheme } from '../../lib/theme'
 import './index.css'
 
 interface Msg {
@@ -24,6 +25,7 @@ const SUGGEST = [
 ]
 
 export default function Ask() {
+  const theme = useTheme()
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [input, setInput] = useState('')
   const abortRef = useRef<null | (() => void)>(null)
@@ -68,7 +70,7 @@ export default function Ask() {
   }
 
   return (
-    <View className="page">
+    <View className={`page ${theme}`}>
       {/* 顶栏说明 */}
       <View className="ai-bar">
         <Text className="dot">●</Text>

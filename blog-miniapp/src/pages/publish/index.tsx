@@ -7,11 +7,13 @@ import { createPost } from '../../api/posts'
 import { createTil } from '../../api/tils'
 import { fetchTags } from '../../api/tags'
 import { currentUser } from '../../api/auth'
+import { useTheme } from '../../lib/theme'
 import './index.css'
 
 const CATEGORIES = ['frontend', 'backend', 'ai', 'engineering']
 
 export default function Publish() {
+  const theme = useTheme()
   const [mode, setMode] = useState<'post' | 'til'>('post')
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
@@ -80,7 +82,7 @@ export default function Publish() {
   }
 
   return (
-    <View className="page">
+    <View className={`page ${theme}`}>
       {/* 模式切换 */}
       <View className="chips-row">
         <Text className={`chip ${!isTil ? 'on' : ''}`} onClick={() => setMode('post')}>📝 长文</Text>
