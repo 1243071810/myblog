@@ -2,7 +2,7 @@
   "miniprogramRoot": "dist/",
   "projectname": "blog-miniapp",
   "description": "myBlog 微信小程序",
-  "appid": "touristappid",
+  "appid": "wxc2bb24a52df9eaa5",
   "setting": {
     "urlCheck": false,
     "es6": true,

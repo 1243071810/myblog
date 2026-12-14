@@ -27,7 +27,11 @@
 .title {
   font-family: monospace;
   font-size: 26px;
+  line-height: 1; /* 行盒收紧到字号本身，和滑块一起被 flex 居中，视觉不再偏 */
   color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 /* 日夜切换滑块：紧随标题的窄胶囊，毛玻璃轨道 + 彩色日月 + 白滑钮滑动 */
 .theme-slide {
@@ -37,6 +41,7 @@
   justify-content: space-between;
   width: 72px;
   height: 40px;
+  flex-shrink: 0; /* 不被长标题挤变形 */
   border-radius: 99px;
   padding: 0 7px;
   background: rgba(127, 127, 127, 0.14);
