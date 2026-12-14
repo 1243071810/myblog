@@ -5,7 +5,7 @@ import { View, Text, Input, Switch } from '@tarojs/components'
 import { currentUser, login, logout, type CurrentUser } from '../api/auth'
 import { fetchPosts } from '../api/posts'
 import { fetchTils } from '../api/tils'
-import { getTheme, setTheme, type Theme } from '../lib/theme'
+import { setTheme, useTheme } from '../lib/theme'
 import './profile.css'
 
 export default function Profile() {
@@ -15,7 +15,9 @@ export default function Profile() {
   const [busy, setBusy] = useState(false)
   const [postCount, setPostCount] = useState(0)
   const [tilCount, setTilCount] = useState(0)
-  const [theme, setThemeState] = useState<Theme>(getTheme())
+  // 主题走全局响应式状态（useTheme）——别在页面私存一份，否则和导航滑块两套账会串色
+  const theme = useTheme()
+  const light = theme === 'theme-light'
 
   useEffect(() => {
     setUser(currentUser())
@@ -50,14 +52,10 @@ export default function Profile() {
   // 菜单里还没实现的统一提示
   const todo = () => Taro.showToast({ title: '规划中', icon: 'none' })
 
-  const flipTheme = () => {
-    const next: Theme = theme === 'light' ? 'dark' : 'light'
-    setTheme(next)
-    setThemeState(next)
-  }
+  const flipTheme = () => setTheme(light ? 'dark' : 'light')
 
   return (
-    <View className={`page ${theme === 'light' ? 'theme-light' : ''}`}>
+    <View className="page">
       {/* 用户卡 / 登录表单 */}
       {user ? (
         <View className="hero">
@@ -130,9 +128,9 @@ export default function Profile() {
       {/* 菜单二：功能 */}
       <View className="menu-group">
         <View className="menu-item">
-          <Text className="mi">{theme === 'light' ? '☾' : '☀'}</Text>
+          <Text className="mi">{light ? '☾' : '☀'}</Text>
           <Text className="mtxt">亮色模式</Text>
-          <Switch checked={theme === 'light'} onChange={flipTheme} color="#3fb950" />
+          <Switch checked={light} onChange={flipTheme} color="#3fb950" />
         </View>
         <View className="menu-item" onClick={() => Taro.navigateTo({ url: '/pages/ask/index' })}>
           <Text className="mi purple">✦</Text>
