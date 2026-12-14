@@ -76,7 +76,7 @@ export default function PostDetail() {
   // 「读完可以问」两档出题：默认模板（标题/小节，即时 0 token）；点「AI 出题」才烧一点 token 换更贴文的问题
   const [wantAi, setWantAi] = useState(false)
   // 注意用 isFetching 不用 isPending：查询 enabled:false 时 isPending 也是 true，会把按钮锁死
-  const { data: suggestData, isFetching: suggestFetching } = useAiSuggest(postId, wantAi && !!user)
+  const { data: suggestData, isFetching: suggestFetching, refetch } = useAiSuggest(postId, wantAi && !!user)
 
   // 模板出题（即时 0 token）：拿文章标题和正文小节（##/###）直接拼问题，不用等接口
   const templateQuestions = useMemo(() => {
@@ -93,8 +93,8 @@ export default function PostDetail() {
     if (qs.length < 3) qs.push('能举个实际应用的例子吗？')
     return qs.slice(0, 3)
   }, [data])
-  // AI 出题结果到了就用 AI 的（更贴文），否则用模板的
-  const questions = suggestData?.questions ?? templateQuestions
+  // AI 出题结果：**追加**在默认题后面（不覆盖），紫胶囊 + ✦ 前缀区分；和默认题重复的剔掉
+  const aiQuestions = (suggestData?.questions ?? []).filter((q) => !templateQuestions.includes(q))
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -236,7 +236,7 @@ export default function PostDetail() {
                   <span className="text-green">// </span>✦ 读完可以问
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  {questions.map((q) => (
+                  {templateQuestions.map((q) => (
                     <button
                       key={q}
                       type="button"
@@ -247,24 +247,51 @@ export default function PostDetail() {
                     </button>
                   ))}
                 </div>
-                {/* 没有对口的问题时的升级路径：一句搭话 + 渐变按钮（按本文出题是卖点） */}
-                {!suggestData && (
-                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                {/* AI 出题按钮（常驻）：首次是发现入口，出过题后点一下换一批（默认三问始终不动） */}
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  {aiQuestions.length === 0 && (
                     <span className="text-[11px] text-muted-foreground">没找到想问的？</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!user) {
-                          show('请先登录后再使用 AI 问答', 'error')
-                          return
-                        }
-                        setWantAi(true)
-                      }}
-                      disabled={suggestFetching}
-                      className="cursor-pointer rounded-full border-none bg-linear-to-br from-blue to-purple px-4 py-1.5 text-xs font-medium text-white shadow-[0_4px_14px_rgba(88,166,255,0.35)] transition-[filter] hover:brightness-110 disabled:opacity-60"
-                    >
-                      {suggestFetching ? '✦ 出题中…' : '✦ 让 AI 按本文出题'}
-                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!user) {
+                        show('请先登录后再使用 AI 问答', 'error')
+                        return
+                      }
+                      // 出过题 → refetch 换一批（绕过缓存）；没出过 → 启用查询拉第一次
+                      if (suggestData) refetch()
+                      else setWantAi(true)
+                    }}
+                    disabled={suggestFetching}
+                    className="cursor-pointer rounded-full border-none bg-linear-to-br from-blue to-purple px-4 py-1.5 text-xs font-medium text-white shadow-[0_4px_14px_rgba(88,166,255,0.35)] transition-[filter] hover:brightness-110 disabled:opacity-60"
+                  >
+                    {suggestFetching
+                      ? '✦ 出题中…'
+                      : aiQuestions.length === 0
+                        ? '✦ 让 AI 按本文出题'
+                        : '✦ 让 AI 换一批题'}
+                  </button>
+                </div>
+                {/* AI 出的题追加在这里（默认三问不覆盖），出题中默认题照常可点 */}
+                {aiQuestions.length > 0 && (
+                  <div className="mt-2.5">
+                    <div className="mb-1.5 font-mono text-[10px] tracking-[0.12em] text-muted-foreground">
+                      ✦ AI 按本文出题
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {aiQuestions.map((q) => (
+                        <button
+                          key={q}
+                          type="button"
+                          onClick={() => openAi(q, data.id)}
+                          className="cursor-pointer rounded-full border border-purple/30 bg-purple/8 px-3.5 py-1.5 text-xs text-foreground transition-colors hover:border-purple hover:bg-purple/15 hover:text-purple"
+                        >
+                          <span className="mr-1 text-purple">✦</span>
+                          {q}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
