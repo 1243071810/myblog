@@ -166,43 +166,19 @@
   opacity: 0.55;
 }
 
-/* 点名字改名（行内编辑） */
+/* 用户卡整块可点进设置页 */
+.user-card {
+  position: relative;
+}
 .name-row {
   display: flex;
   align-items: center;
   gap: 14px;
 }
 .pencil {
-  font-size: 26px;
+  font-family: monospace;
+  font-size: 21px;
   color: var(--muted);
-}
-.rename-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.rename-input {
-  flex: 1;
-  padding: 14px 20px;
-  font-size: 28px;
-}
-.rn-btn {
-  width: 60px;
-  height: 60px;
-  border-radius: 12px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--muted);
-  font-size: 28px;
-  flex-shrink: 0;
-}
-.rn-btn.ok {
-  background: #3fb950;
-  border-color: #3fb950;
-  color: #fff;
 }
 
 .stats-row {
@@ -344,4 +320,39 @@
 }
 .panel-btn.busy {
   opacity: 0.55;
+}
+
+/* 完善资料引导横幅（登录后资料未完善时显示） */
+.profile-tip {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  border: 1px solid var(--purple);
+  background: rgba(163, 113, 247, 0.12);
+  border-radius: 16px;
+  padding: 22px 24px;
+  margin: 22px 0;
+}
+.pt-main {
+  flex: 1;
+  min-width: 0;
+}
+.pt-title {
+  display: block;
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--purple);
+}
+.pt-txt {
+  display: block;
+  margin-top: 8px;
+  font-size: 21px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.pt-go {
+  flex-shrink: 0;
+  font-family: monospace;
+  font-size: 22px;
+  color: var(--purple);
 }

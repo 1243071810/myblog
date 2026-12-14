@@ -2,10 +2,10 @@
 import { useEffect, useState } from 'react'
 import Taro from '@tarojs/taro'
 import { View, Text, Input } from '@tarojs/components'
-import { currentUser, login, logout, wechatLogin, rename, setPassword as apiSetPassword, type CurrentUser } from '../api/auth'
+import { currentUser, login, logout, wechatLogin, setPassword as apiSetPassword, type CurrentUser } from '../api/auth'
 import { fetchPosts, fetchMyPosts } from '../api/posts'
 import { fetchMyTils } from '../api/tils'
-import LlmSettings from '../components/llm-settings'
+import { fetchSite } from '../api/site'
 import './profile.css'
 
 export default function Profile() {
@@ -14,13 +14,11 @@ export default function Profile() {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [wxBusy, setWxBusy] = useState(false)
-  const [editing, setEditing] = useState(false) // 改名模式：点名字进入
-  const [newName, setNewName] = useState('')
-  const [settingsVisible, setSettingsVisible] = useState(false) // BYOK 设置面板
   const [pwdVisible, setPwdVisible] = useState(false) // 设置密码面板
   const [pwd1, setPwd1] = useState('')
   const [pwd2, setPwd2] = useState('')
   const [pwdBusy, setPwdBusy] = useState(false)
+  const [profileTip, setProfileTip] = useState(false) // 站主资料未完善 → 引导横幅
   const [postTotal, setPostTotal] = useState(0) // 全站文章数（落地卡 posts）
   const [postCount, setPostCount] = useState(0) // 我的长文数（登录后）
   const [tilCount, setTilCount] = useState(0) // 我的 TIL 数（登录后）
@@ -41,6 +39,24 @@ export default function Profile() {
     fetchMyPosts().then((d) => setPostCount(d.list.length)).catch(() => {})
     fetchMyTils().then((d) => setTilCount(d.list.length)).catch(() => {})
   }, [user])
+
+  // 站主资料没填完（还是默认名/缺 bio/缺技术栈）→ 显示引导横幅；设置页保存后事件清掉
+  useEffect(() => {
+    const check = () =>
+      fetchSite()
+        .then((d) => setProfileTip(d.name === 'xxx' || !d.bio.trim() || d.whoami.stack.length === 0))
+        .catch(() => {})
+    check()
+    Taro.eventCenter.on('site-updated', check)
+    return () => Taro.eventCenter.off('site-updated', check)
+  }, [])
+
+  // 设置页改名后刷新头像卡（token 已换，重新解出用户）
+  useEffect(() => {
+    const onUser = () => setUser(currentUser())
+    Taro.eventCenter.on('user-updated', onUser)
+    return () => Taro.eventCenter.off('user-updated', onUser)
+  }, [])
 
   const doLogin = async () => {
     if (!username.trim() || !password) {
@@ -80,32 +96,6 @@ export default function Profile() {
     }
   }
 
-  // 点名字 → 行内改名（新 token 带新用户名，存回本地后刷新显示）
-  const startEdit = () => {
-    setNewName(user?.username || '')
-    setEditing(true)
-  }
-
-  const doRename = async () => {
-    const name = newName.trim()
-    if (name.length < 2 || name.length > 20) {
-      Taro.showToast({ title: '用户名需 2~20 个字', icon: 'none' })
-      return
-    }
-    if (name === user?.username) {
-      setEditing(false)
-      return
-    }
-    try {
-      await rename(name)
-      setUser(currentUser())
-      setEditing(false)
-      Taro.showToast({ title: '已改名', icon: 'success' })
-    } catch (e) {
-      Taro.showToast({ title: (e as Error)?.message || '改名失败', icon: 'none' })
-    }
-  }
-
   // 设置/重置密码：微信登录的号设完密码，网页端可用「用户名 + 密码」登录
   const doSetPassword = async () => {
     if (pwd1.length < 6 || pwd1.length > 50) {
@@ -135,34 +125,17 @@ export default function Profile() {
 
   return (
     <View className="page">
-      {/* 用户卡 / 落地卡 + 登录卡 */}
+      {/* 用户卡 / 落地卡 + 登录卡。用户卡整块点进设置页（改名/资料都在那） */}
       {user ? (
-        <View className="hero">
+        <View className="hero user-card" onClick={() => Taro.navigateTo({ url: '/pages/settings/index' })}>
           <Text className="kicker">● contributor · 撰稿人</Text>
           <View className="user">
             <View className="avatar">{user.username.slice(0, 1).toUpperCase()}</View>
             <View className="user-meta">
-              {editing ? (
-                <View className="rename-row">
-                  <Input
-                    className="input rename-input"
-                    value={newName}
-                    placeholder="新用户名（2~20 字）"
-                    placeholderClass="ph"
-                    focus
-                    maxlength={20}
-                    onInput={(e) => setNewName(e.detail.value)}
-                    onConfirm={doRename}
-                  />
-                  <View className="rn-btn ok" onClick={doRename}><Text>✓</Text></View>
-                  <View className="rn-btn" onClick={() => setEditing(false)}><Text>✕</Text></View>
-                </View>
-              ) : (
-                <View className="name-row" onClick={startEdit}>
-                  <Text className="name">{user.username}</Text>
-                  <Text className="pencil">✎</Text>
-                </View>
-              )}
+              <View className="name-row">
+                <Text className="name">{user.username}</Text>
+                <Text className="pencil">编辑 ›</Text>
+              </View>
               <Text className="bio">FULL-STACK × AI LEARNER</Text>
             </View>
           </View>
@@ -230,6 +203,17 @@ export default function Profile() {
         </View>
       )}
 
+      {/* 完善资料引导：登录后站主资料还是默认/缺项时提示（产品化的 onboarding） */}
+      {user && profileTip && (
+        <View className="profile-tip" onClick={() => Taro.navigateTo({ url: '/pages/settings/index' })}>
+          <View className="pt-main">
+            <Text className="pt-title">✦ 完善你的资料</Text>
+            <Text className="pt-txt">职业方向、技术栈还没填——名片、首页 whoami、关于页都会用到</Text>
+          </View>
+          <Text className="pt-go">去完善 ›</Text>
+        </View>
+      )}
+
       {/* 我的统计（登录后才看得到，退出归零；未登录时上面的落地卡数据条顶着） */}
       {user && (
         <View className="stats-row">
@@ -286,10 +270,10 @@ export default function Profile() {
           <Text className="mtxt">设置密码</Text>
           <Text className="arrow">网页登录 ›</Text>
         </View>
-        <View className="menu-item" onClick={() => setSettingsVisible(true)}>
+        <View className="menu-item" onClick={() => Taro.navigateTo({ url: '/pages/settings/index' })}>
           <Text className="mi">⚙</Text>
           <Text className="mtxt">设置</Text>
-          <Text className="arrow">AI ›</Text>
+          <Text className="arrow">资料 + AI ›</Text>
         </View>
         <View className="menu-item" onClick={() => Taro.navigateTo({ url: '/pages/about/index' })}>
           <Text className="mi">?</Text>
@@ -308,9 +292,6 @@ export default function Profile() {
       )}
 
       <Text className="version">myBlog miniapp · powered by blog-api · v1.0</Text>
-
-      {/* BYOK 设置面板（AI 问答用的小米 MiMo / OpenAI 兼容配置） */}
-      <LlmSettings visible={settingsVisible} onClose={() => setSettingsVisible(false)} />
 
       {/* 设置密码面板：给微信账号绑定/重置密码，打通网页端账密登录 */}
       {pwdVisible && (
