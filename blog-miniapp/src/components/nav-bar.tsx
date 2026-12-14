@@ -2,8 +2,10 @@
 // 流内布局（不 fixed）：内容自然排在导航下方，结构上不存在"遮挡"；标题靠左（对照设计稿）。
 // 右侧带主题开关（☀/☾ 一个图标，哪里都能切）。
 import Taro from '@tarojs/taro'
-import { View, Text } from '@tarojs/components'
+import { View, Text, Image } from '@tarojs/components'
 import { setTheme, useTheme } from '../lib/theme'
+import sunIcon from '../assets/tab/sun.png'
+import moonIcon from '../assets/tab/moon.png'
 import './nav-bar.css'
 
 // 状态栏高度（px）→ rpx 写进 CSS 变量（rpx 不吃 pxtransform，数值准确）
@@ -22,10 +24,10 @@ export default function NavBar({ title, onBack }: { title: string; onBack?: () =
             ‹
           </Text>
         )}
-        {/* 主题开关放左侧：右上角是微信系统胶囊的地盘，放那会被遮挡 */}
-        <Text className="toggle" title="切换主题" onClick={() => setTheme(light ? 'dark' : 'light')}>
-          {light ? '☾' : '☀'}
-        </Text>
+        {/* 主题开关：渐变圆钮 + 太阳/月亮图标（左上角，避开右上微信胶囊） */}
+        <View className="toggle" title="切换主题" onClick={() => setTheme(light ? 'dark' : 'light')}>
+          <Image className="toggle-ico" src={light ? moonIcon : sunIcon} mode="aspectFit" />
+        </View>
         <Text className="title">{title}</Text>
       </View>
     </View>

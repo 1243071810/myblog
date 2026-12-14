@@ -29,13 +29,18 @@
   font-size: 26px;
   color: var(--text);
 }
-/* 主题开关：独立的紫描边胶囊按钮（和 web 顶栏 ✦ AI 同款语言），别和标题糊在一起 */
+/* 主题开关：渐变圆钮（和问答页发送键同款语言），白描线太阳/月亮图标 */
 .toggle {
-  font-size: 26px;
-  line-height: 1;
-  padding: 8px 12px;
-  border: 1px solid var(--purple);
+  width: 60px;
+  height: 60px;
   border-radius: 99px;
-  color: var(--purple);
-  background: transparent;
+  background: linear-gradient(135deg, var(--blue), var(--purple));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--purple) 40%, transparent);
+}
+.toggle-ico {
+  width: 32px;
+  height: 32px;
 }
