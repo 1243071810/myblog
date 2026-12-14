@@ -114,9 +114,11 @@
 
 **做什么**：
 
-- [ ] 注册微信小程序账号（个人主体）→ 拿 AppID → 装微信开发者工具
-- [ ] 建 `blog-miniapp`（Taro + React + TS），五个页面对着 `miniapp/` 设计稿做：home / detail / publish / profile / ask
-- [ ] 复用 API 层和 TS 类型定义（顺手把共享类型抽进公共包，为 monorepo 做铺垫）
+- [x] 注册微信小程序账号（个人主体）→ 拿 AppID → 装微信开发者工具
+- [x] 建 `blog-miniapp`（Taro + React + TS），五个页面对着 `miniapp/` 设计稿做：home / detail / publish / profile / ask
+- [x] 复用 API 层和 TS 类型定义（顺手把共享类型抽进公共包，为 monorepo 做铺垫）——`shared/types.ts` 两端转发
+- [x] 工程化收尾：单页壳架构（tab=视图切换，根治白闪）+ 自定义导航（含日夜滑块）+ 明暗主题系统 + BYOK 设置面板 + TIL 全文弹层 + Markdown 共用组件（代码块 copy）
+- [ ] 微信一键登录 UI（后端 /api/auth/wechat 与改名接口已好；profile 加按钮 + 点名字改名；AppSecret 待填 .env）
 - [ ] 发布链路：Taro 构建 → 开发者工具导入 → 真机预览 → 上传体验版 → 提交审核 → 发布；体验版勾「不校验合法域名」联调
 
 **练 React**：同一套语法跨端、条件编译、小程序生命周期差异
@@ -147,6 +149,7 @@
 ## 进阶 B（可选，1 天）
 
 - [ ] Redis 阅读量计数器，或写「为什么这个项目不上 Redis」——面试聊起来更专业
+- [ ] blog-web highlight.js 代码分割（当前 bundle 722KB，代码块高亮按需加载）
 - [ ] JWT 登录加固：短时 access token + refresh token（服务端可撤销），改密码/封号时拉黑旧 token——开放注册或上线前做，配合 Redis 黑名单
 
 ## 进阶 C（远期）：Java/Spring 补课
