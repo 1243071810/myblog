@@ -60,8 +60,8 @@ export default function Home() {
 
   return (
     <View className="page">
-      {/* 搜索条 + AI 入口（搜索小程序版规划中，先给提示） */}
-      <View className="search-row" onClick={() => Taro.showToast({ title: '搜索小程序版规划中', icon: 'none' })}>
+      {/* 搜索条 + AI 入口 */}
+      <View className="search-row" onClick={() => Taro.navigateTo({ url: '/pages/search/index' })}>
         <Text className="search-ph">搜索文章…</Text>
         <Text className="ai-btn" onClick={(e) => { e.stopPropagation(); Taro.navigateTo({ url: '/pages/ask/index' }) }}>
           ✦ AI

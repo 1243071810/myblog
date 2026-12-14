@@ -7,6 +7,7 @@ export default defineAppConfig({
     'pages/ask/index',
     'pages/my/index',
     'pages/about/index',
+    'pages/search/index',
   ],
   window: {
     navigationBarTitleText: "~/xxx's notes",
