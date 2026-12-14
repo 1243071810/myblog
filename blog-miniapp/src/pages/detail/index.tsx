@@ -1,12 +1,32 @@
 // 【页面】文章详情：进度条 + 文章头 + Markdown 正文（rich-text）+ 读完可以问 + 底部操作栏（赞/藏/问AI）。
+// 「读完可以问」和 web 同逻辑：模板三问（标题/小节即时拼）+「让 AI 按本文出题」（后端按篇缓存，可换一批），
+// 点任何问题都带 post_id 进问答页——RAG 会把本文当核心资料。
 // 对照设计稿 miniapp/detail.html。用在：首页/搜索点文章进入（navigateTo，带 ?id=）
 import { useState } from 'react'
 import Taro, { useLoad, usePageScroll, useShareAppMessage } from '@tarojs/taro'
 import { View, Text, RichText, Input } from '@tarojs/components'
 import { fetchPost } from '../../api/posts'
+import { fetchAiSuggest } from '../../api/ai'
+import { currentUser } from '../../api/auth'
 import type { Post } from '../../api/types'
 import { parseMarkdown, inlineNodes } from '../../lib/markdown'
 import './index.css'
+
+// 模板出题（0 token）：标题 + 正文小节直接拼，和 web 的 templateQuestions 同算法
+function templateQuestions(post: Post): string[] {
+  const headings = parseMarkdown(post.content)
+    .filter((b) => b.type === 'h2' || b.type === 'h3')
+    .map((b) => (b.text ?? '').replace(/[*`#]/g, ''))
+    .filter(Boolean)
+  const qs = [`《${post.title}》讲了什么？`]
+  for (const h of headings) {
+    if (qs.length >= 3) break
+    qs.push(`文中的「${h}」能展开讲讲吗？`)
+  }
+  if (qs.length < 3) qs.push('文中的核心观点有哪些？')
+  if (qs.length < 3) qs.push('能举个实际应用的例子吗？')
+  return qs.slice(0, 3)
+}
 
 export default function Detail() {
   const [id, setId] = useState(0)
@@ -17,6 +37,8 @@ export default function Detail() {
   const [liked, setLiked] = useState(false)
   const [starred, setStarred] = useState(false)
   const [askText, setAskText] = useState('')
+  const [aiQuestions, setAiQuestions] = useState<string[]>([])
+  const [sugBusy, setSugBusy] = useState(false)
 
   useLoad((options) => {
     const pid = Number(options?.id ?? 0)
@@ -42,10 +64,34 @@ export default function Detail() {
 
   useShareAppMessage(() => ({ title: post?.title ?? "xxx's notes", path: `/pages/detail/index?id=${id}` }))
 
-  const ask = () => {
-    if (!askText.trim()) return
-    // 简化：把问题带到 AI 问答页（阶段⑤ ask 页接入流式后承接）
-    Taro.navigateTo({ url: `/pages/ask/index?q=${encodeURIComponent(askText.trim())}` })
+  // 带着问题和 post_id 进问答页（RAG 以本文为核心资料）
+  const goAsk = (q: string) => {
+    if (!currentUser()) {
+      Taro.showToast({ title: '请先在「我的」登录', icon: 'none' })
+      return
+    }
+    if (!q.trim()) return
+    Taro.navigateTo({ url: `/pages/ask/index?q=${encodeURIComponent(q.trim())}&post_id=${id}` })
+  }
+
+  // AI 按本文出题：首次生成；已有 AI 题再点 = force 换一批（默认三问不动）
+  const loadAiQuestions = async () => {
+    if (!currentUser()) {
+      Taro.showToast({ title: '请先在「我的」登录', icon: 'none' })
+      return
+    }
+    if (!post || sugBusy) return
+    setSugBusy(true)
+    try {
+      const d = await fetchAiSuggest(post.id, aiQuestions.length > 0)
+      const tpl = templateQuestions(post)
+      setAiQuestions((d.questions ?? []).filter((q) => !tpl.includes(q)))
+      if ((d.questions ?? []).length === 0) Taro.showToast({ title: d.error || '没出成，可再试', icon: 'none' })
+    } catch (e) {
+      Taro.showToast({ title: (e as Error)?.message || '出题失败', icon: 'none' })
+    } finally {
+      setSugBusy(false)
+    }
   }
 
   return (
@@ -102,9 +148,34 @@ export default function Detail() {
             })}
           </View>
 
-          {/* 读完可以问 */}
+          {/* 读完可以问（和 web 同逻辑）：模板三问 + AI 按本文出题/换一批 + 自由提问，全带 post_id */}
           <View className="ask-box">
             <Text className="ask-title">✦ 读完可以问</Text>
+            {/* 模板三问（即时 0 token，默认题永不覆盖） */}
+            <View className="q-chips">
+              {templateQuestions(post).map((q) => (
+                <Text key={q} className="q-chip" onClick={() => goAsk(q)}>{q}</Text>
+              ))}
+            </View>
+            {/* AI 出题入口（常驻）：首次=按本文出题，出过=换一批 */}
+            <View className="ai-row">
+              {aiQuestions.length === 0 && <Text className="ai-pre">没找到想问的？</Text>}
+              <Text className={`ai-gen ${sugBusy ? 'busy' : ''}`} onClick={loadAiQuestions}>
+                {sugBusy ? '✦ 出题中…' : aiQuestions.length === 0 ? '✦ 让 AI 按本文出题' : '✦ 让 AI 换一批题'}
+              </Text>
+            </View>
+            {/* AI 出的题追加显示 */}
+            {aiQuestions.length > 0 && (
+              <View>
+                <Text className="ai-lbl">✦ AI 按本文出题</Text>
+                <View className="q-chips">
+                  {aiQuestions.map((q) => (
+                    <Text key={q} className="q-chip ai" onClick={() => goAsk(q)}>✦ {q}</Text>
+                  ))}
+                </View>
+              </View>
+            )}
+            {/* 自由提问 */}
             <View className="ask-row">
               <Input
                 className="ask-input"
@@ -113,9 +184,9 @@ export default function Detail() {
                 placeholderClass="ph"
                 confirmType="send"
                 onInput={(e) => setAskText(e.detail.value)}
-                onConfirm={ask}
+                onConfirm={() => goAsk(askText)}
               />
-              <Text className="ask-btn" onClick={ask}>问 AI</Text>
+              <Text className="ask-btn" onClick={() => goAsk(askText)}>问 AI</Text>
             </View>
           </View>
 
@@ -127,7 +198,7 @@ export default function Detail() {
             <Text className={`act ${starred ? 'on' : ''}`} onClick={() => setStarred(!starred)}>
               {starred ? '★' : '☆'}
             </Text>
-            <Text className="act" onClick={() => Taro.navigateTo({ url: `/pages/ask/index?q=${encodeURIComponent(post.title)}` })}>💬</Text>
+            <Text className="act" onClick={() => goAsk(post.title)}>💬</Text>
             <Text className="act" onClick={() => Taro.showToast({ title: '点右上角可分享', icon: 'none' })}>↗</Text>
           </View>
         </View>

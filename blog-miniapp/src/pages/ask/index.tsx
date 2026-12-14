@@ -27,8 +27,11 @@ export default function Ask() {
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [input, setInput] = useState('')
   const abortRef = useRef<null | (() => void)>(null)
+  // 从文章详情带过来的 post_id：RAG 会把该文当核心资料
+  const postIdRef = useRef<number | undefined>(undefined)
 
   useLoad((options) => {
+    postIdRef.current = options?.post_id ? Number(options.post_id) : undefined
     const q = decodeURIComponent(options?.q ?? '')
     if (q) setTimeout(() => ask(q), 200)
   })
@@ -50,7 +53,7 @@ export default function Ask() {
     const patch = (fn: (m: Msg) => Msg) =>
       setMsgs((list) => list.map((m, i) => (i === list.length - 1 && m.role === 'ai' ? fn(m) : m)))
 
-    abortRef.current = askStream(q, undefined, {
+    abortRef.current = askStream(q, postIdRef.current, {
       onSources: (sources, meta) => patch((m) => ({ ...m, sources, mock: meta.mock })),
       onToken: (text) => patch((m) => ({ ...m, text: m.text + text })),
       onDone: () => patch((m) => ({ ...m, streaming: false })),

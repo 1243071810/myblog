@@ -142,10 +142,56 @@
   font-size: 24px;
   margin-bottom: 18px;
 }
+.q-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.q-chip {
+  border: 1px solid #30363d;
+  background: #161b22;
+  border-radius: 99px;
+  padding: 12px 22px;
+  color: #d5dce3;
+  font-size: 22px;
+}
+.q-chip.ai {
+  border-color: rgba(188, 140, 255, 0.35);
+  background: rgba(188, 140, 255, 0.08);
+}
+.ai-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
+}
+.ai-pre {
+  color: #8b949e;
+  font-size: 21px;
+}
+.ai-gen {
+  background: linear-gradient(135deg, #58a6ff, #bc8cff);
+  color: #fff;
+  border-radius: 99px;
+  padding: 12px 26px;
+  font-size: 22px;
+}
+.ai-gen.busy {
+  opacity: 0.6;
+}
+.ai-lbl {
+  display: block;
+  margin: 20px 0 12px;
+  color: #8b949e;
+  font-family: monospace;
+  font-size: 19px;
+  letter-spacing: 0.12em;
+}
 .ask-row {
   display: flex;
   gap: 16px;
   align-items: center;
+  margin-top: 20px;
 }
 .ask-input {
   flex: 1;

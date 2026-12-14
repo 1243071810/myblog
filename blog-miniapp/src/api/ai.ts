@@ -83,6 +83,13 @@ export function askStream(question: string, postId: number | undefined, handlers
   }
 }
 
+// 文章尾「读完可以问」：按文章内容出 3 个预设问题（后端按篇缓存，force=1 换一批）
+export function fetchAiSuggest(postId: number, force = false) {
+  return api<{ questions: string[]; error?: string }>(
+    `/ai/suggest?post_id=${postId}${force ? '&force=1' : ''}`,
+  )
+}
+
 // 兜底：不用流式时的一次性问答（暂未用到，留作简单场景）
 export function askOnce(question: string, postId?: number) {
   return api<{ answer?: string }>('/ai/ask', { method: 'POST', data: { question, post_id: postId } })
