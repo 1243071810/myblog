@@ -5,6 +5,7 @@ import { View, Text } from '@tarojs/components'
 import { fetchPosts } from '../api/posts'
 import { api, apiHost } from '../api/client'
 import type { PostListItem, Til, TilListResponse } from '../api/types'
+import TilViewer from '../components/til-viewer'
 import './home.css'
 
 // 分类四选一（和 web 的 lib/categories.ts 保持一致）
@@ -16,6 +17,7 @@ export default function Home() {
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(false)
+  const [openTil, setOpenTil] = useState<Til | null>(null)
   const [err, setErr] = useState('')
   const [til, setTil] = useState<Til | null>(null)
 
@@ -109,7 +111,7 @@ export default function Home() {
             )}
           </View>
           {i === 0 && til && (
-            <View className="mp-til">
+            <View className="mp-til" onClick={() => setOpenTil(til)}>
               <Text className="bolt">⚡</Text>
               <View className="t-main">
                 <View className="t-meta">
@@ -136,6 +138,8 @@ export default function Home() {
           <Text className="end">loading…</Text>
         </View>
       )}
+        {/* TIL 全文弹层（点迷你卡弹出） */}
+        <TilViewer til={openTil} onClose={() => setOpenTil(null)} />
     </View>
   )
 }

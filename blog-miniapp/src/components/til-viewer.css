@@ -1,0 +1,118 @@
+/* 【样式】TIL 全文弹层 */
+.til-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+}
+.til-panel {
+  width: 100%;
+  max-height: 82vh;
+  overflow-y: auto;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 28px;
+}
+.til-head {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.til-date {
+  font-family: monospace;
+  font-size: 20px;
+  color: var(--muted);
+}
+.til-close {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 26px;
+  padding: 4px 8px;
+}
+.til-title {
+  display: block;
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.5;
+}
+.til-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0;
+}
+.til-tag {
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 4px 16px;
+  font-size: 19px;
+  color: var(--muted);
+}
+.til-body {
+  margin-top: 8px;
+}
+.til-body .p {
+  margin: 12px 0;
+  font-size: 27px;
+  line-height: 1.9;
+  color: var(--text);
+}
+.til-body .h2 {
+  margin: 22px 0 10px;
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--text);
+}
+.til-body .h3 {
+  margin: 18px 0 8px;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text);
+}
+.til-body .li {
+  margin: 8px 0;
+  font-size: 26px;
+  line-height: 1.8;
+  color: var(--text);
+}
+.li-dot {
+  color: var(--green);
+}
+.code-block {
+  margin: 14px 0;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.code-lang {
+  display: block;
+  padding: 8px 18px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 19px;
+}
+.code-txt {
+  display: block;
+  padding: 18px;
+  font-family: monospace;
+  font-size: 22px;
+  line-height: 1.7;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.til-src {
+  display: block;
+  margin-top: 18px;
+  font-family: monospace;
+  font-size: 19px;
+  color: var(--blue);
+  word-break: break-all;
+}
