@@ -99,12 +99,13 @@ export default function Ask() {
       <View className="ai-bar">
         <Text className="dot">●</Text>
         <Text>myBlog AI · RAG 检索问答</Text>
-        <Text
+        <View
           className={`gear ${getLlmConfig() ? '' : 'warn'}`}
           onClick={() => setSettingsVisible(true)}
         >
-          ⚙ 配 key
-        </Text>
+          <Text className="gear-ico">⚙</Text>
+          <Text className="gear-lbl">{getLlmConfig() ? '模型设置' : '配置 API Key'}</Text>
+        </View>
       </View>
 
       {/* 消息区 */}
