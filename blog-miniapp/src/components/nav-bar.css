@@ -29,18 +29,37 @@
   font-size: 26px;
   color: var(--text);
 }
-/* 主题开关：渐变圆钮（和问答页发送键同款语言），白描线太阳/月亮图标 */
-.toggle {
-  width: 60px;
-  height: 60px;
-  border-radius: 99px;
-  background: linear-gradient(135deg, var(--blue), var(--purple));
+/* 日夜切换滑块：毛玻璃轨道（backdrop-filter）+ 两端图标 + 白滑钮滑动 */
+.theme-slide {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--purple) 40%, transparent);
+  justify-content: space-between;
+  width: 124px;
+  height: 54px;
+  border-radius: 99px;
+  padding: 0 11px;
+  background: rgba(127, 127, 127, 0.14);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--line);
 }
-.toggle-ico {
-  width: 32px;
-  height: 32px;
+.slide-ico {
+  width: 22px;
+  height: 22px;
+  opacity: 0.85;
+}
+.slide-knob {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 44px;
+  height: 44px;
+  border-radius: 99px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  transition: left 0.25s ease;
+}
+.slide-knob.right {
+  left: calc(100% - 48px);
 }
