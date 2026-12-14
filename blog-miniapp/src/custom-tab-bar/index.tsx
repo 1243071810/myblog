@@ -21,12 +21,17 @@ export default function CustomTabBar() {
   const path = Taro.getCurrentInstance().router?.path ?? ''
   const [theme, setThemeState] = useState<Theme>(getTheme())
 
-  // 主题切换是别的页面触发的，订阅事件即时换色
+  // 主题切换是别的页面触发的，订阅事件即时换色；点按时再兜底读一次（防事件丢失导致残留旧色）
   useEffect(() => {
     const onTheme = (t: Theme) => setThemeState(t)
     Taro.eventCenter.on('theme-change', onTheme)
     return () => Taro.eventCenter.off('theme-change', onTheme)
   }, [])
+
+  const go = (page: string) => {
+    setThemeState(getTheme())
+    Taro.switchTab({ url: '/' + page })
+  }
 
   return (
     <View className={`tab-bar ${theme === 'light' ? 'theme-light' : ''}`}>
@@ -36,7 +41,7 @@ export default function CustomTabBar() {
           <View
             key={t.page}
             className={`tab ${on ? 'active' : ''}`}
-            onClick={() => Taro.switchTab({ url: '/' + t.page })}
+            onClick={() => go(t.page)}
           >
             {t.center ? (
               <View className="plus">
