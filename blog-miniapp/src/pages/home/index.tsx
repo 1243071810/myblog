@@ -7,6 +7,9 @@ import { api } from '../../api/client'
 import type { PostListItem, Til, TilListResponse } from '../../api/types'
 import './index.css'
 
+// 自检信息用：显示当前打的接口地址（一眼看出跑的是新包还是旧包）
+const BASE_HOST = '91.153'
+
 // 分类四选一（和 web 的 lib/categories.ts 保持一致）
 const CATEGORIES = ['all', 'frontend', 'backend', 'ai', 'engineering']
 
@@ -76,7 +79,9 @@ export default function Home() {
       </View>
 
       <View className="count-row">
-        <Text className="count">$ ls -lt ./posts · 共 {total} 篇</Text>
+        <Text className="count">
+          $ ls -lt ./posts · 共 {total} 篇 · API {BASE_HOST}
+        </Text>
       </View>
 
       {/* 加载失败：把真实原因亮在页面上（域名白名单/网络不通一眼可见） */}
