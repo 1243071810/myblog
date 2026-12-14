@@ -19,9 +19,9 @@
   padding: 0 28px;
 }
 .back {
-  font-size: 42px;
+  font-size: 60px;
   line-height: 1;
-  padding: 6px 10px 6px 0;
+  padding: 12px 28px 12px 4px; /* 热区撑大，手指点得到 */
   color: var(--text);
 }
 .title {
