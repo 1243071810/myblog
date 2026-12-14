@@ -1,12 +1,13 @@
 // 【页面】搜索（栈页）：关键词搜全站（GET /api/search，FTS5 中文子串 + 短词 LIKE 兜底）。
 // 文章结果 → detail 详情页；TIL 结果 → 弹 TilViewer 全文（复用 home 同款弹层）。
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Taro from '@tarojs/taro'
 import { View, Text, Input } from '@tarojs/components'
 import NavBar from '../../components/nav-bar'
 import TilViewer from '../../components/til-viewer'
 import { search } from '../../api/search'
 import { fetchTil } from '../../api/tils'
+import { fetchTags } from '../../api/tags'
 import type { SearchHit, Til } from '../../api/types'
 import { useTheme } from '../../lib/theme'
 import './index.css'
@@ -25,6 +26,14 @@ export default function Search() {
   const [total, setTotal] = useState(0)
   const [busy, setBusy] = useState(false)
   const [openTil, setOpenTil] = useState<Til | null>(null)
+  // 标签直达：站内真实标签（按量取前 12），点击直接搜这个词
+  const [tags, setTags] = useState<string[]>([])
+
+  useEffect(() => {
+    fetchTags()
+      .then((d) => setTags(d.list.slice(0, 12).map((t) => t.name)))
+      .catch(() => {})
+  }, [])
 
   const doSearch = async (kw = q, t: '' | 'post' | 'til' = type) => {
     const word = kw.trim()
@@ -93,6 +102,27 @@ export default function Search() {
           </Text>
         ))}
       </View>
+
+      {/* 标签直达：点一下就搜这个词 */}
+      {tags.length > 0 && (
+        <View className="tag-row">
+          <Text className="tag-hint"># 标签直达 · 点击搜索</Text>
+          <View className="tag-chips">
+            {tags.map((t) => (
+              <Text
+                key={t}
+                className={`tchip ${q.trim() === t ? 'on' : ''}`}
+                onClick={() => {
+                  setQ(t)
+                  doSearch(t)
+                }}
+              >
+                #{t}
+              </Text>
+            ))}
+          </View>
+        </View>
+      )}
 
       {list && (
         <Text className="result-count">

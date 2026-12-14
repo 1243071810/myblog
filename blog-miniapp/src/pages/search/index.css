@@ -56,6 +56,38 @@
   background: rgba(88, 166, 255, 0.12);
 }
 
+/* 标签直达：站内真实标签，点击即搜 */
+.tag-row {
+  margin-top: 18px;
+}
+.tag-hint {
+  display: block;
+  font-family: monospace;
+  font-size: 20px;
+  color: var(--muted);
+  letter-spacing: 0.12em;
+  margin-bottom: 14px;
+}
+.tag-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.tchip {
+  border: 1px dashed var(--line);
+  border-radius: 99px;
+  padding: 8px 22px;
+  font-family: monospace;
+  font-size: 21px;
+  color: var(--purple);
+  background: var(--card);
+}
+.tchip.on {
+  border-style: solid;
+  border-color: var(--purple);
+  background: rgba(163, 113, 247, 0.14);
+}
+
 .result-count {
   display: block;
   font-family: monospace;
