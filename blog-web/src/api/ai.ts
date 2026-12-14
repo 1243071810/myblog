@@ -23,9 +23,10 @@ export interface AskHandlers {
   onError: (message: string) => void
 }
 
-// 文章尾「读完可以问」：按文章内容生成 3 个预设问题（需登录）
+// 文章尾「读完可以问」：按文章内容生成 3 个预设问题（需登录）。
+// 失败时 questions 为空数组 + error 文案（前端按钮可重试，不兜底废话问题）
 export function fetchAiSuggest(postId: number) {
-  return api<{ questions: string[] }>(`/ai/suggest?post_id=${postId}`)
+  return api<{ questions: string[]; error?: string }>(`/ai/suggest?post_id=${postId}`)
 }
 
 export async function askAI(

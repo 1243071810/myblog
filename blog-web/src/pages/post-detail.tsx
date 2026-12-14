@@ -95,6 +95,11 @@ export default function PostDetail() {
   }, [data])
   // AI 出题结果：**追加**在默认题后面（不覆盖），紫胶囊 + ✦ 前缀区分；和默认题重复的剔掉
   const aiQuestions = (suggestData?.questions ?? []).filter((q) => !templateQuestions.includes(q))
+
+  // 出题失败提示一次（按钮仍在，可重点）
+  useEffect(() => {
+    if (suggestData?.error) show(suggestData.error, 'error')
+  }, [suggestData, show])
   const navigate = useNavigate()
 
   useEffect(() => {

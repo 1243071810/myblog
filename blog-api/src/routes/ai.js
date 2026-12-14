@@ -178,7 +178,8 @@ router.post('/ask', auth, async (req, res) => {
 
 // 文章尾"读完可以问"的预设问题：**根据这篇文章内容生成** 3 个读者可能问的问题。
 // GET /api/ai/suggest?post_id=N  → { questions: ['...', '...', '...'] }
-// 需登录（和问答同一道门）；生成失败/没配 key 时退回通用三问，接口永远有输出。
+// 需登录（和问答同一道门）。生成失败返回空数组（前端按钮可重试），
+// **不兜底通用问题**——兜底话术放哪都对=智障问题，还会和前端默认模板题撞车去重成一条。
 router.get('/suggest', auth, async (req, res) => {
     const post = db.prepare(`
         SELECT id, title, summary, content FROM posts
@@ -186,37 +187,45 @@ router.get('/suggest', auth, async (req, res) => {
     `).get(req.query.post_id);
     if (!post) return res.status(404).json({ message: '文章不存在' });
 
-    // 通用兜底三问（生成失败 / mock 模式时用）
-    const fallback = ['这篇文章讲了什么？', '文中的核心观点有哪些？', '能举个实际应用的例子吗？'];
-    if (isMock()) return res.json({ questions: fallback });   // 没配 key：假流抠不出正经问题，别硬来
+    if (isMock()) return res.json({ questions: [] });   // 没配 key：不硬凑问题
 
     try {
         const answer = await chat([
             {
                 role: 'system',
-                content: '你是博客站主的助手。根据用户给的文章，生成 3 个读者读完后可能会问的简短问题（每个不超过 20 字，要针对文章具体内容，不要泛泛而谈）。只输出 JSON 字符串数组，不要任何解释，例如：["问题一","问题二","问题三"]',
+                content: [
+                    '你是博客站主的助手。根据下面的文章，生成 3 个读者读完后可能会问的技术问题。',
+                    '要求：',
+                    '- 针对文章里出现的具体技术点（API、方法、工具、参数、踩坑点），让懂行的人一看就知道出自这篇',
+                    '- 禁止「这篇文章讲了什么」「核心观点有哪些」「举个例子」这类放哪都对的问题',
+                    '- 每个问题不超过 20 字',
+                    '- 只输出 JSON 字符串数组，如 ["问题一","问题二","问题三"]，不要任何解释',
+                ].join('\n'),
             },
             {
                 role: 'user',
                 content: `标题：${post.title}\n\n摘要：${post.summary || '（无）'}\n\n正文：\n${post.content.slice(0, 3000)}`,
             },
-        ]);
+        ], AbortSignal.timeout(20000));   // 20 秒出不了题就放弃，别让前端一直转圈
 
-        // 模型可能包一层 ```json 围栏或带一句前缀——把里面的 [ ... ] 抠出来解析
-        const match = answer.match(/\[[\s\S]*\]/);
-        const questions = match ? JSON.parse(match[0]) : null;
-        if (!Array.isArray(questions) || questions.length === 0) throw new Error('生成结果不是数组');
-
-        res.json({
-            questions: questions
-                .map((q) => String(q).trim().replace(/^["'\s]+|["'\s]+$/g, ''))
-                .filter(Boolean)
-                .slice(0, 3),
-        });
+        res.json({ questions: parseQuestions(answer).slice(0, 3) });
     } catch (err) {
         console.error('生成预设问题失败：', err.message);
-        res.json({ questions: fallback });
+        res.json({ questions: [], error: '生成失败，请重试' });
     }
 });
+
+// 解析模型输出：先按 JSON 数组抠，抠不出再抽引号短句（模型偶尔不听话）
+function parseQuestions(answer) {
+    const match = answer.match(/\[[\s\S]*\]/);
+    if (match) {
+        try {
+            const arr = JSON.parse(match[0]);
+            if (Array.isArray(arr)) return arr.map((q) => String(q).trim()).filter(Boolean);
+        } catch { /* 落到宽松抽取 */ }
+    }
+    const quoted = answer.match(/[「"']([^「"'\n]{4,40})[」"']/g) || [];
+    return quoted.map((s) => s.slice(1, -1).trim()).filter(Boolean);
+}
 
 module.exports = router;
