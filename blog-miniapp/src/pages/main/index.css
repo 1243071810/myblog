@@ -1,8 +1,11 @@
-/* 【样式】单页壳：视图 display 切换（常驻不销毁） */
+/* 【样式】单页壳：视图 display 切换（常驻不销毁）。
+   根节点显式设 color——主题变量在此翻转，未设色的后代（菜单小图标等）靠继承才能拿到正确色 */
 .shell {
   background: var(--bg, #0d1117);
   background-color: #0d1117;
+  color: var(--text);
   min-height: 100vh;
+  padding-top: calc(88px + env(safe-area-inset-top));
 }
 .theme-light {
   background-color: #f6f8fa;

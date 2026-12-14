@@ -11,6 +11,7 @@ import { currentUser } from '../../api/auth'
 import type { Post } from '../../api/types'
 import { parseMarkdown, inlineNodes } from '../../lib/markdown'
 import { useTheme } from '../../lib/theme'
+import NavBar from '../../components/nav-bar'
 import './index.css'
 
 // 模板出题（0 token）：标题 + 正文小节直接拼，和 web 的 templateQuestions 同算法
@@ -98,7 +99,8 @@ export default function Detail() {
 
   return (
     <View className={`page ${theme}`}>
-      {/* 阅读进度条 */}
+      <NavBar title="文章" onBack={() => Taro.navigateBack()} />
+      {/* 阅读进度条（贴在自定义导航栏下缘） */}
       <View className="progress" style={{ width: `${progress}%` }} />
 
       {state === 'loading' && (

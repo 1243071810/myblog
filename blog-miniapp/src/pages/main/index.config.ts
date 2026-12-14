@@ -1,4 +1,4 @@
 export default definePageConfig({
-  navigationBarTitleText: "~/xxx's notes",
+  navigationStyle: 'custom',
   backgroundColor: '#0d1117',
 })

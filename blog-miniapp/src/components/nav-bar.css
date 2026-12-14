@@ -1,0 +1,31 @@
+/* 【样式】自定义导航栏：固定顶部，高度 = 状态栏 + 44 逻辑px（88 设计px） */
+.nav-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  height: calc(88px + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+  padding-left: 16px;
+  padding-right: 28px;
+  background: var(--bg);
+  color: var(--text);
+  border-bottom: 1px solid var(--line);
+}
+.back {
+  font-size: 44px;
+  line-height: 1;
+  padding: 8px 16px 8px 8px;
+  color: var(--text);
+}
+.title {
+  flex: 1;
+  text-align: center;
+  margin-left: -40px;
+  font-family: monospace;
+  font-size: 26px;
+  color: var(--text);
+}

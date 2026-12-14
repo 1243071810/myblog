@@ -8,6 +8,7 @@ import HomeView from '../../views/home'
 import PublishView from '../../views/publish'
 import ProfileView from '../../views/profile'
 import TabBar, { type TabKey } from '../../components/tab-bar'
+import NavBar from '../../components/nav-bar'
 import { getTheme, type Theme } from '../../lib/theme'
 import './index.css'
 
@@ -35,6 +36,7 @@ export default function Main() {
 
   return (
     <View className={`shell ${theme === 'light' ? 'theme-light' : ''}`}>
+      <NavBar title={TITLES[tab]} />
       <View className={`view ${tab === 'home' ? 'on' : ''}`}>
         <HomeView />
       </View>

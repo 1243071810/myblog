@@ -9,6 +9,7 @@ import { currentUser } from '../../api/auth'
 import LlmSettings from '../../components/llm-settings'
 import type { AiSource } from '../../api/types'
 import { useTheme } from '../../lib/theme'
+import NavBar from '../../components/nav-bar'
 import './index.css'
 
 interface Msg {
@@ -78,6 +79,7 @@ export default function Ask() {
 
   return (
     <View className={`page ${theme}`}>
+      <NavBar title="✦ 问问这个博客" onBack={() => Taro.navigateBack()} />
       {/* 顶栏说明 */}
       <View className="ai-bar">
         <Text className="dot">●</Text>

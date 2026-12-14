@@ -1,4 +1,4 @@
 export default definePageConfig({
-  navigationBarTitleText: '✦ 问问这个博客',
+  navigationStyle: 'custom',
   backgroundColor: '#0d1117',
 })
