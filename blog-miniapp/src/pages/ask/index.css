@@ -20,6 +20,14 @@
 .dot {
   color: var(--green);
 }
+.gear {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 21px;
+}
+.gear.warn {
+  color: var(--orange);
+}
 
 .msgs {
   flex: 1;

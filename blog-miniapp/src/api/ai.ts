@@ -1,86 +1,19 @@
-// 【接口】AI 问答（流式）：POST /api/ai/ask 是 SSE，小程序用 enableChunked 按字节收流，
-// 自己拼 \n\n 事件边界再解析（中文多字节可能被拆开，必须按字节找边界、整事件再解码）。
-// 事件流和 web 端一致：sources → token×N → done / error。
-import Taro from '@tarojs/taro'
-import { api, apiHost } from './client'
-import { utf8Decode } from '../lib/codec'
+// 【接口】AI 问答：askStream 是 BYOK 两段式——
+//   ① GET /api/ai/context 向本站要 RAG 资料（公开内容，不碰 key）
+//   ② 用**用户自己的 key** 直连模型服务商流式取回答（key 只存本机，不经过本站）
+// 另有 fetchAiSuggest：「读完可以问」的出题（服务端按篇缓存，不需要模型 key）。
+import { api } from './client'
+import { getLlmConfig, llmStream, type LlmMessage } from './llm'
 import type { AiSource } from './types'
 
-// 从 shared 引类型（web 同款）
 export type { AiSource }
+export type { LlmMessage }
 
 export interface AskHandlers {
-  onSources: (sources: AiSource[], meta: { mock: boolean }) => void
+  onSources: (sources: AiSource[]) => void
   onToken: (text: string) => void
   onDone: () => void
   onError: (message: string) => void
-}
-
-export function askStream(question: string, postId: number | undefined, handlers: AskHandlers): () => void {
-  const token = Taro.getStorageSync('token')
-  let finished = false
-
-  const task = Taro.request({
-    url: `http://${apiHost()}/api/ai/ask`,
-    method: 'POST',
-    data: { question, post_id: postId },
-    enableChunked: true,
-    header: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    success: () => {
-      if (!finished) {
-        finished = true
-        handlers.onDone()
-      }
-    },
-    fail: (err) => {
-      if (!finished) {
-        finished = true
-        handlers.onError(err.errMsg || '网络异常')
-      }
-    },
-  })
-
-  // —— 字节缓冲：攒到 \n\n（事件分隔符）才切出来解码解析 ——
-  let buf: number[] = []
-  const flushEvent = (bytes: number[]) => {
-    const text = utf8Decode(new Uint8Array(bytes))
-    const line = text.trim()
-    if (!line.startsWith('data: ')) return
-    try {
-      const msg = JSON.parse(line.slice(6))
-      if (msg.type === 'sources') handlers.onSources(msg.sources ?? [], { mock: !!msg.mock })
-      else if (msg.type === 'token') handlers.onToken(msg.text ?? '')
-      else if (msg.type === 'error') {
-        finished = true
-        handlers.onError(msg.message || '回答失败')
-      }
-    } catch {
-      /* 半包/坏包跳过 */
-    }
-  }
-
-  const onChunk = (res: { data: ArrayBuffer }) => {
-    const bytes = new Uint8Array(res.data)
-    for (let i = 0; i < bytes.length; i++) {
-      buf.push(bytes[i])
-      // \n\n = 10,10：事件边界（ASCII，多字节字符内部不会出现）
-      if (buf.length >= 2 && buf[buf.length - 1] === 10 && buf[buf.length - 2] === 10) {
-        buf = buf.slice(0, -2)
-        flushEvent(buf)
-        buf = []
-      }
-    }
-  }
-  ;(task as any).onChunkReceived?.(onChunk)
-
-  // 返回中断函数（页面卸载/用户点停止时调用）
-  return () => {
-    finished = true
-    task.abort()
-  }
 }
 
 // 文章尾「读完可以问」：按文章内容出 3 个预设问题（后端按篇缓存，force=1 换一批）
@@ -90,7 +23,33 @@ export function fetchAiSuggest(postId: number, force = false) {
   )
 }
 
-// 兜底：不用流式时的一次性问答（暂未用到，留作简单场景）
-export function askOnce(question: string, postId?: number) {
-  return api<{ answer?: string }>('/ai/ask', { method: 'POST', data: { question, post_id: postId } })
+// 流式问答。返回中断函数（页面卸载/用户点停止时调用）。
+export function askStream(question: string, postId: number | undefined, handlers: AskHandlers): () => void {
+  const cfg = getLlmConfig()
+  if (!cfg) {
+    handlers.onError('请先配置 API Key')
+    return () => {}
+  }
+
+  let abortF: null | (() => void) = null
+  let cancelled = false
+
+  // ① 检索资料（本站，快）
+  api<{ sources: AiSource[]; messages: LlmMessage[] }>(
+    `/ai/context?q=${encodeURIComponent(question)}${postId ? `&post_id=${postId}` : ''}`,
+  )
+    .then((ctx) => {
+      if (cancelled) return
+      handlers.onSources(ctx.sources)
+      // ② 直连模型流式（用户自己的 key，全程不过本站）
+      abortF = llmStream(cfg, ctx.messages, handlers)
+    })
+    .catch((e) => {
+      if (!cancelled) handlers.onError((e as Error)?.message || '检索失败')
+    })
+
+  return () => {
+    cancelled = true
+    abortF?.()
+  }
 }

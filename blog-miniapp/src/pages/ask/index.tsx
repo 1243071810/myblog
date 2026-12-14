@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from 'react'
 import Taro, { useLoad } from '@tarojs/taro'
 import { View, Text, Input, ScrollView } from '@tarojs/components'
 import { askStream } from '../../api/ai'
+import { getLlmConfig } from '../../api/llm'
 import { currentUser } from '../../api/auth'
+import LlmSettings from '../../components/llm-settings'
 import type { AiSource } from '../../api/types'
 import { useTheme } from '../../lib/theme'
 import './index.css'
@@ -14,7 +16,6 @@ interface Msg {
   text: string
   sources?: AiSource[]
   streaming?: boolean
-  mock?: boolean
   error?: boolean
 }
 
@@ -28,6 +29,7 @@ export default function Ask() {
   const theme = useTheme()
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [input, setInput] = useState('')
+  const [settingsVisible, setSettingsVisible] = useState(false)
   const abortRef = useRef<null | (() => void)>(null)
   // 从文章详情带过来的 post_id：RAG 会把该文当核心资料
   const postIdRef = useRef<number | undefined>(undefined)
@@ -48,6 +50,11 @@ export default function Ask() {
       Taro.showToast({ title: '请先在「我的」登录', icon: 'none' })
       return
     }
+    // BYOK：没配自己的 key 就先弹设置（key 只存本机，直连服务商）
+    if (!getLlmConfig()) {
+      setSettingsVisible(true)
+      return
+    }
     setInput('')
     abortRef.current?.()
 
@@ -56,7 +63,7 @@ export default function Ask() {
       setMsgs((list) => list.map((m, i) => (i === list.length - 1 && m.role === 'ai' ? fn(m) : m)))
 
     abortRef.current = askStream(q, postIdRef.current, {
-      onSources: (sources, meta) => patch((m) => ({ ...m, sources, mock: meta.mock })),
+      onSources: (sources) => patch((m) => ({ ...m, sources })),
       onToken: (text) => patch((m) => ({ ...m, text: m.text + text })),
       onDone: () => patch((m) => ({ ...m, streaming: false })),
       onError: (message) => patch((m) => ({ ...m, text: message, streaming: false, error: true })),
@@ -75,6 +82,12 @@ export default function Ask() {
       <View className="ai-bar">
         <Text className="dot">●</Text>
         <Text>myBlog AI · RAG 检索问答</Text>
+        <Text
+          className={`gear ${getLlmConfig() ? '' : 'warn'}`}
+          onClick={() => setSettingsVisible(true)}
+        >
+          {getLlmConfig() ? '⚙' : '⚙ 配 key'}
+        </Text>
       </View>
 
       {/* 消息区 */}
@@ -94,7 +107,6 @@ export default function Ask() {
                 {m.streaming && m.text !== '' ? ' ▌' : ''}
               </Text>
               {m.streaming && m.text === '' && <Text className="pending">检索站内资料中…</Text>}
-              {m.mock && <Text className="mock-tip">⚠ mock 模式（LLM_API_KEY 未配置）</Text>}
               {m.sources && m.sources.length > 0 && (
                 <View className="cites">
                   {m.sources.map((s) => (
@@ -145,6 +157,9 @@ export default function Ask() {
           <Text className="send" onClick={() => ask(input)}>↑</Text>
         )}
       </View>
+
+      {/* BYOK 设置：填自己的 key（只存本机，直连服务商） */}
+      <LlmSettings visible={settingsVisible} onClose={() => setSettingsVisible(false)} />
     </View>
   )
 }

@@ -5,7 +5,7 @@ import Taro from '@tarojs/taro'
 
 // 接口地址：手机预览用电脑的局域网 IP（换网络/换电脑改这一行）
 // 正式发布前换成 HTTPS + 备案域名（见 ROADMAP 部署清单）
-const BASE_URL = 'http://192.168.0.120:3000/api'
+const BASE_URL = 'http://192.168.250.113:3000/api'
 
 // 首页自检行显示用
 export function apiHost(): string {
