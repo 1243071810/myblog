@@ -84,6 +84,10 @@ if (!postCols.includes('category')) {
     // 分类是"筛选与归档"的粗粒度维度（frontend/backend/ai/engineering 四选一），和细粒度的 tags 并存
     db.exec('ALTER TABLE posts ADD COLUMN category TEXT');
 }
+if (!postCols.includes('ai_questions')) {
+    // AI 出题结果按篇缓存（JSON 数组文本）：出过一次的文章以后秒回零 token；文章一改即作废（PUT 时清空）
+    db.exec('ALTER TABLE posts ADD COLUMN ai_questions TEXT');
+}
 
 // 全文检索：FTS5 虚拟表。trigram 分词对中文友好（按 3 字滑窗切，子串能搜到）；
 // 但它要求查询词 ≥3 字符，所以短词（如「JWT」「Vue」）由路由层降级成 LIKE 查询。

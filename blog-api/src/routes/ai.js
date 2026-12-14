@@ -177,15 +177,24 @@ router.post('/ask', auth, async (req, res) => {
 });
 
 // 文章尾"读完可以问"的预设问题：**根据这篇文章内容生成** 3 个读者可能问的问题。
-// GET /api/ai/suggest?post_id=N  → { questions: ['...', '...', '...'] }
-// 需登录（和问答同一道门）。生成失败返回空数组（前端按钮可重试），
-// **不兜底通用问题**——兜底话术放哪都对=智障问题，还会和前端默认模板题撞车去重成一条。
+// GET /api/ai/suggest?post_id=N[&force=1]  → { questions: ['...', '...', '...'] }
+// 需登录（和问答同一道门）。出题结果**按篇存库**（posts.ai_questions）：
+//   首次出题后入库，之后再来秒回（零 token）；文章一改即作废（见 posts.js PUT）；
+//   force=1（前端「换一批」）强制重新生成并覆盖。生成失败返回空数组，不兜底废话问题。
 router.get('/suggest', auth, async (req, res) => {
     const post = db.prepare(`
-        SELECT id, title, summary, content FROM posts
+        SELECT id, title, summary, content, ai_questions FROM posts
         WHERE id = ? AND status = 'published'
     `).get(req.query.post_id);
     if (!post) return res.status(404).json({ message: '文章不存在' });
+
+    // 库里有且不是「换一批」→ 直接回缓存，一次模型都不调
+    const force = req.query.force === '1';
+    if (!force && post.ai_questions) {
+        try {
+            return res.json({ questions: JSON.parse(post.ai_questions), cached: true });
+        } catch { /* 缓存坏了就当没有，重新生成 */ }
+    }
 
     if (isMock()) return res.json({ questions: [] });   // 没配 key：不硬凑问题
 
@@ -208,7 +217,12 @@ router.get('/suggest', auth, async (req, res) => {
             },
         ], AbortSignal.timeout(20000));   // 20 秒出不了题就放弃，别让前端一直转圈
 
-        res.json({ questions: parseQuestions(answer).slice(0, 3) });
+        const questions = parseQuestions(answer).slice(0, 3);
+        // 生成成功才入库（空结果不缓存，留给下次重试）
+        if (questions.length > 0) {
+            db.prepare('UPDATE posts SET ai_questions = ? WHERE id = ?').run(JSON.stringify(questions), post.id);
+        }
+        res.json({ questions });
     } catch (err) {
         console.error('生成预设问题失败：', err.message);
         res.json({ questions: [], error: '生成失败，请重试' });

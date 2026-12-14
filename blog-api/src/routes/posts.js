@@ -136,7 +136,8 @@ router.put('/:id', auth, (req, res) => {
     const sid = series_id === undefined ? post.series_id : series_id;
     const sorder = series_order === undefined ? post.series_order : series_order;
     const cat = category === undefined ? post.category : category;
-    db.prepare("UPDATE posts SET title = ?, content = ?, summary = ?, reading_minutes = ?, status = ?, category = ?, series_id = ?, series_order = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
+    // ai_questions 一并清空：文章改了，旧的出题缓存就过时了（下次点出题重新生成）
+    db.prepare("UPDATE posts SET title = ?, content = ?, summary = ?, reading_minutes = ?, status = ?, category = ?, series_id = ?, series_order = ?, ai_questions = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
         .run(title, content, summary ?? null, minutes, postStatus, cat ?? null, sid ?? null, sorder ?? null, post.id);
 
     if (tags !== undefined) setPostTags(post.id, normalizeTags(tags, 3));

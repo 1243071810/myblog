@@ -24,9 +24,12 @@ export interface AskHandlers {
 }
 
 // 文章尾「读完可以问」：按文章内容生成 3 个预设问题（需登录）。
+// 后端按篇缓存（posts.ai_questions）：出过一次的文章再来秒回；force=true（换一批）强制重新生成。
 // 失败时 questions 为空数组 + error 文案（前端按钮可重试，不兜底废话问题）
-export function fetchAiSuggest(postId: number) {
-  return api<{ questions: string[]; error?: string }>(`/ai/suggest?post_id=${postId}`)
+export function fetchAiSuggest(postId: number, force = false) {
+  return api<{ questions: string[]; error?: string }>(
+    `/ai/suggest?post_id=${postId}${force ? '&force=1' : ''}`,
+  )
 }
 
 export async function askAI(
