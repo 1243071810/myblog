@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react'
 import Taro from '@tarojs/taro'
 import { View, Text, Input, Textarea, Switch } from '@tarojs/components'
-import { createPost } from '../api/posts'
-import { createTil } from '../api/tils'
+import { createPost, fetchPost, updatePost } from '../api/posts'
+import { createTil, fetchTil, updateTil } from '../api/tils'
 import { fetchTags } from '../api/tags'
 import { currentUser } from '../api/auth'
 import './publish.css'
@@ -22,6 +22,8 @@ export default function Publish() {
   const [busy, setBusy] = useState(false)
   // 已有标签（GET /api/tags）渲染成可点选胶囊，和 web 写作台同款
   const [allTags, setAllTags] = useState<string[]>([])
+  // 编辑模式：管理页点「改」→ Taro.eventCenter 投递 edit-request（发布视图常驻壳内，事件直达）
+  const [edit, setEdit] = useState<{ mode: 'post' | 'til'; id: number } | null>(null)
 
   const isTil = mode === 'til'
   const maxTags = isTil ? 2 : 3
@@ -31,6 +33,53 @@ export default function Publish() {
       .then((d) => setAllTags(d.list.map((t) => t.name)))
       .catch(() => {})
   }, [])
+
+  // 编辑请求：拉详情填进表单（草稿仅作者可见，token 由 client 自动带）
+  useEffect(() => {
+    const onEdit = async (e: { mode: 'post' | 'til'; id: number }) => {
+      setEdit(e)
+      setMode(e.mode)
+      try {
+        if (e.mode === 'post') {
+          const p = await fetchPost(e.id)
+          setTitle(p.title)
+          setContent(p.content)
+          setCategory(p.category)
+          setTags(p.tags ?? [])
+          setPublishNow(p.status !== 'draft')
+        } else {
+          const t = await fetchTil(e.id)
+          setTitle(t.title)
+          setContent(t.content)
+          setTags(t.tags ?? [])
+        }
+        Taro.showToast({ title: '已载入，可修改', icon: 'none' })
+      } catch (err) {
+        Taro.showToast({ title: (err as Error)?.message || '载入失败', icon: 'none' })
+        setEdit(null)
+      }
+    }
+    Taro.eventCenter.on('edit-request', onEdit)
+    return () => Taro.eventCenter.off('edit-request', onEdit)
+  }, [])
+
+  // 手动切模式 = 放弃当前编辑
+  const switchMode = (m: 'post' | 'til') => {
+    if (m !== mode) {
+      setMode(m)
+      setEdit(null)
+    }
+  }
+
+  const cancelEdit = () => {
+    setEdit(null)
+    setTitle('')
+    setContent('')
+    setCategory(null)
+    setTags([])
+    setTagText('')
+    Taro.showToast({ title: '已退出编辑', icon: 'none' })
+  }
 
   const toggleTag = (t: string) => {
     if (tags.includes(t)) setTags(tags.filter((x) => x !== t))
@@ -54,7 +103,22 @@ export default function Publish() {
     }
     setBusy(true)
     try {
-      if (isTil) {
+      if (edit) {
+        // 编辑保存：PUT（字段没传就沿用旧值）
+        if (edit.mode === 'til') {
+          await updateTil(edit.id, { title: title.trim(), content, tags })
+        } else {
+          await updatePost(edit.id, {
+            title: title.trim(),
+            content,
+            category,
+            tags,
+            status: publishNow ? 'published' : 'draft',
+          })
+        }
+        setEdit(null)
+        Taro.showToast({ title: '已保存修改', icon: 'success' })
+      } else if (isTil) {
         await createTil({ title: title.trim(), content, tags })
         Taro.showToast({ title: 'TIL 已发布', icon: 'success' })
       } else {
@@ -73,7 +137,7 @@ export default function Publish() {
       setTags([])
       setTagText('')
     } catch (e) {
-      Taro.showToast({ title: (e as Error)?.message || '发布失败', icon: 'none' })
+      Taro.showToast({ title: (e as Error)?.message || (edit ? '保存失败' : '发布失败'), icon: 'none' })
     } finally {
       setBusy(false)
     }
@@ -83,10 +147,18 @@ export default function Publish() {
     <View className="page">
       {/* 模式切换 */}
       <View className="chips-row">
-        <Text className={`chip ${!isTil ? 'on' : ''}`} onClick={() => setMode('post')}>📝 长文</Text>
-        <Text className={`chip ${isTil ? 'on' : ''}`} onClick={() => setMode('til')}>⚡ TIL 短笔记</Text>
+        <Text className={`chip ${!isTil ? 'on' : ''}`} onClick={() => switchMode('post')}>📝 长文</Text>
+        <Text className={`chip ${isTil ? 'on' : ''}`} onClick={() => switchMode('til')}>⚡ TIL 短笔记</Text>
         {isTil && <Text className="chip dashed">建议 280 字内</Text>}
       </View>
+
+      {/* 编辑模式横幅：从管理页点「改」进来时显示 */}
+      {edit && (
+        <View className="edit-banner">
+          <Text className="eb-txt">✎ 正在编辑{edit.mode === 'til' ? ' TIL' : '文章'} #{edit.id}</Text>
+          <Text className="eb-cancel" onClick={cancelEdit}>取消</Text>
+        </View>
+      )}
 
       <View className="form">
         <View className="field">
@@ -163,9 +235,9 @@ export default function Publish() {
         )}
       </View>
 
-      {/* 发布按钮 */}
+      {/* 发布 / 保存按钮 */}
       <View className={`cta ${busy ? 'busy' : ''}`} onClick={() => !busy && submit()}>
-        <Text>{busy ? '…' : isTil ? '$ write til' : publishNow ? '$ publish' : '$ save draft'}</Text>
+        <Text>{busy ? '…' : edit ? '$ save changes' : isTil ? '$ write til' : publishNow ? '$ publish' : '$ save draft'}</Text>
       </View>
     </View>
   )

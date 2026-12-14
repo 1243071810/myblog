@@ -43,6 +43,30 @@
   font-size: 22px;
 }
 
+/* 编辑模式横幅（从管理页点「改」进来） */
+.edit-banner {
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border: 1px solid var(--blue);
+  background: rgba(88, 166, 255, 0.12);
+  border-radius: 12px;
+  padding: 16px 24px;
+}
+.eb-txt {
+  font-family: monospace;
+  font-size: 22px;
+  color: var(--blue);
+}
+.eb-cancel {
+  font-family: monospace;
+  font-size: 22px;
+  color: var(--pink);
+  padding: 4px 12px;
+}
+
 .form {
   margin-top: 24px;
 }

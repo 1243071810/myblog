@@ -21,3 +21,27 @@ export function createPost(input: {
 }) {
   return api<{ id: number }>('/posts', { method: 'POST', data: input })
 }
+
+// 我的文章（含草稿，需登录）：管理页列表用
+export interface MyPostItem {
+  id: number
+  title: string
+  summary: string | null
+  status: string
+  reading_minutes: number | null
+  created_at: string
+  updated_at: string
+}
+
+export function fetchMyPosts() {
+  return api<{ list: MyPostItem[] }>('/posts/mine')
+}
+
+// 改文章：字段没传就沿用旧值（后端语义），只传要改的即可
+export function updatePost(id: number, input: Partial<Parameters<typeof createPost>[0]>) {
+  return api<{ message: string }>(`/posts/${id}`, { method: 'PUT', data: input })
+}
+
+export function deletePost(id: number) {
+  return api<{ message: string }>(`/posts/${id}`, { method: 'DELETE' })
+}

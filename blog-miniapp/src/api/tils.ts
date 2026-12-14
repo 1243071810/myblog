@@ -13,3 +13,16 @@ export function fetchTil(id: number) {
 export function createTil(input: { title: string; content: string; tags?: string[]; source_url?: string }) {
   return api<{ id: number }>('/til', { method: 'POST', data: input })
 }
+
+// 我的 TIL（需登录）：管理页列表用（含 content，改的时候直接能填）
+export function fetchMyTils() {
+  return api<{ list: Til[] }>('/til/mine')
+}
+
+export function updateTil(id: number, input: Partial<Parameters<typeof createTil>[0]>) {
+  return api<{ message: string }>(`/til/${id}`, { method: 'PUT', data: input })
+}
+
+export function deleteTil(id: number) {
+  return api<{ message: string }>(`/til/${id}`, { method: 'DELETE' })
+}

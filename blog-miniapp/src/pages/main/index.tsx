@@ -29,6 +29,13 @@ export default function Main() {
     return () => Taro.eventCenter.off('theme-change', onTheme)
   }, [])
 
+  // 管理页点「改」→ 切到发布视图（发布视图自己监听 edit-request 载入稿件）
+  useEffect(() => {
+    const onEdit = () => setTab('publish')
+    Taro.eventCenter.on('edit-request', onEdit)
+    return () => Taro.eventCenter.off('edit-request', onEdit)
+  }, [])
+
   // 导航栏标题跟着视图走
   useEffect(() => {
     Taro.setNavigationBarTitle({ title: TITLES[tab] })
