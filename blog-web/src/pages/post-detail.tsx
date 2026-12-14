@@ -73,10 +73,13 @@ export default function PostDetail() {
   const { user } = useAuth()
   const { show } = useToast()
   const { open: openAi } = useAi()
-  // 「读完可以问」两档出题：默认模板（标题/小节，即时 0 token）；点「AI 出题」才烧一点 token 换更贴文的问题
-  const [wantAi, setWantAi] = useState(false)
+  // 「读完可以问」两档出题：默认模板（标题/小节，即时 0 token）；点按钮才烧一点 token 换更贴文的问题。
+  // 记录的是"给哪篇点过出题"而不是一个开关——上一篇/下一篇是同组件换参数（不重挂），
+  // 布尔开关会跟着走导致换文章自动出题偷烧 token；askedPostId === postId 才生效，切篇即失效。
+  const [askedPostId, setAskedPostId] = useState<number | null>(null)
+  const userAskedThis = askedPostId === postId
   // 注意用 isFetching 不用 isPending：查询 enabled:false 时 isPending 也是 true，会把按钮锁死
-  const { data: suggestData, isFetching: suggestFetching, refetch } = useAiSuggest(postId, wantAi && !!user)
+  const { data: suggestData, isFetching: suggestFetching, refetch } = useAiSuggest(postId, userAskedThis && !!user)
 
   // 模板出题（即时 0 token）：拿文章标题和正文小节（##/###）直接拼问题，不用等接口
   const templateQuestions = useMemo(() => {
@@ -93,8 +96,11 @@ export default function PostDetail() {
     if (qs.length < 3) qs.push('能举个实际应用的例子吗？')
     return qs.slice(0, 3)
   }, [data])
-  // AI 出题结果：**追加**在默认题后面（不覆盖），紫胶囊 + ✦ 前缀区分；和默认题重复的剔掉
-  const aiQuestions = (suggestData?.questions ?? []).filter((q) => !templateQuestions.includes(q))
+  // AI 出题结果：**追加**在默认题后面（不覆盖），紫胶囊 + ✦ 前缀区分；和默认题重复的剔掉。
+  // 只有对当前这篇出过题才展示（缓存里的别篇结果不外溢）
+  const aiQuestions = (userAskedThis ? suggestData?.questions ?? [] : []).filter(
+    (q) => !templateQuestions.includes(q),
+  )
 
   // 出题失败提示一次（按钮仍在，可重点）
   useEffect(() => {
@@ -264,9 +270,10 @@ export default function PostDetail() {
                         show('请先登录后再使用 AI 问答', 'error')
                         return
                       }
-                      // 出过题 → refetch 换一批（绕过缓存）；没出过 → 启用查询拉第一次
-                      if (suggestData) refetch()
-                      else setWantAi(true)
+                      // 本文已出过题 → refetch 换一批（绕过缓存）；
+                      // 否则开启"给这篇出题"（缓存命中就秒出，不重复请求）
+                      if (userAskedThis && suggestData) refetch()
+                      else setAskedPostId(postId)
                     }}
                     disabled={suggestFetching}
                     className="cursor-pointer rounded-full border-none bg-linear-to-br from-blue to-purple px-4 py-1.5 text-xs font-medium text-white shadow-[0_4px_14px_rgba(88,166,255,0.35)] transition-[filter] hover:brightness-110 disabled:opacity-60"
