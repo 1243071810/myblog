@@ -15,7 +15,7 @@
   height: 88px;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 12px;
   padding: 0 28px;
 }
 .back {
@@ -29,9 +29,13 @@
   font-size: 26px;
   color: var(--text);
 }
+/* 主题开关：独立的紫描边胶囊按钮（和 web 顶栏 ✦ AI 同款语言），别和标题糊在一起 */
 .toggle {
-  font-size: 30px;
+  font-size: 26px;
   line-height: 1;
-  padding: 6px 8px 6px 0;
-  color: var(--muted);
+  padding: 8px 12px;
+  border: 1px solid var(--purple);
+  border-radius: 99px;
+  color: var(--purple);
+  background: transparent;
 }
