@@ -23,10 +23,15 @@
 .gear {
   margin-left: auto;
   color: var(--muted);
-  font-size: 21px;
+  font-size: 32px;
+  line-height: 1;
+  padding: 16px 24px; /* 热区放大，手指点得到 */
+  border: 1px solid var(--line);
+  border-radius: 12px;
 }
 .gear.warn {
   color: var(--orange);
+  border-color: var(--orange);
 }
 
 .msgs {
