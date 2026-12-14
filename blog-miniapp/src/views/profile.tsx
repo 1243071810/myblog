@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import Taro from '@tarojs/taro'
 import { View, Text, Input } from '@tarojs/components'
-import { currentUser, login, logout, wechatLogin, rename, type CurrentUser } from '../api/auth'
+import { currentUser, login, logout, wechatLogin, rename, setPassword as apiSetPassword, type CurrentUser } from '../api/auth'
 import { fetchPosts, fetchMyPosts } from '../api/posts'
 import { fetchMyTils } from '../api/tils'
 import LlmSettings from '../components/llm-settings'
@@ -17,6 +17,10 @@ export default function Profile() {
   const [editing, setEditing] = useState(false) // 改名模式：点名字进入
   const [newName, setNewName] = useState('')
   const [settingsVisible, setSettingsVisible] = useState(false) // BYOK 设置面板
+  const [pwdVisible, setPwdVisible] = useState(false) // 设置密码面板
+  const [pwd1, setPwd1] = useState('')
+  const [pwd2, setPwd2] = useState('')
+  const [pwdBusy, setPwdBusy] = useState(false)
   const [postTotal, setPostTotal] = useState(0) // 全站文章数（落地卡 posts）
   const [postCount, setPostCount] = useState(0) // 我的长文数（登录后）
   const [tilCount, setTilCount] = useState(0) // 我的 TIL 数（登录后）
@@ -99,6 +103,30 @@ export default function Profile() {
       Taro.showToast({ title: '已改名', icon: 'success' })
     } catch (e) {
       Taro.showToast({ title: (e as Error)?.message || '改名失败', icon: 'none' })
+    }
+  }
+
+  // 设置/重置密码：微信登录的号设完密码，网页端可用「用户名 + 密码」登录
+  const doSetPassword = async () => {
+    if (pwd1.length < 6 || pwd1.length > 50) {
+      Taro.showToast({ title: '密码需 6~50 个字符', icon: 'none' })
+      return
+    }
+    if (pwd1 !== pwd2) {
+      Taro.showToast({ title: '两次输入不一致', icon: 'none' })
+      return
+    }
+    setPwdBusy(true)
+    try {
+      await apiSetPassword(pwd1)
+      setPwdVisible(false)
+      setPwd1('')
+      setPwd2('')
+      Taro.showToast({ title: '已设置，网页版可登录', icon: 'success' })
+    } catch (e) {
+      Taro.showToast({ title: (e as Error)?.message || '设置失败', icon: 'none' })
+    } finally {
+      setPwdBusy(false)
     }
   }
 
@@ -242,6 +270,22 @@ export default function Profile() {
           <Text className="mtxt">问问这个博客</Text>
           <Text className="arrow purple">AI ›</Text>
         </View>
+        <View
+          className="menu-item"
+          onClick={() => {
+            if (!user) {
+              Taro.showToast({ title: '请先登录', icon: 'none' })
+              return
+            }
+            setPwd1('')
+            setPwd2('')
+            setPwdVisible(true)
+          }}
+        >
+          <Text className="mi">🔑</Text>
+          <Text className="mtxt">设置密码</Text>
+          <Text className="arrow">网页登录 ›</Text>
+        </View>
         <View className="menu-item" onClick={() => setSettingsVisible(true)}>
           <Text className="mi">⚙</Text>
           <Text className="mtxt">设置</Text>
@@ -267,6 +311,37 @@ export default function Profile() {
 
       {/* BYOK 设置面板（AI 问答用的小米 MiMo / OpenAI 兼容配置） */}
       <LlmSettings visible={settingsVisible} onClose={() => setSettingsVisible(false)} />
+
+      {/* 设置密码面板：给微信账号绑定/重置密码，打通网页端账密登录 */}
+      {pwdVisible && (
+        <View className="mask" onClick={() => setPwdVisible(false)}>
+          <View className="panel" onClick={(e) => e.stopPropagation()}>
+            <Text className="panel-title">🔑 设置密码</Text>
+            <Text className="panel-hint">
+              微信登录的号没有密码，设一个就能在网页端用「用户名 + 密码」登录。当前用户名：{user?.username}
+            </Text>
+            <Input
+              className="input"
+              password
+              value={pwd1}
+              placeholder="新密码（6~50 个字符）"
+              placeholderClass="ph"
+              onInput={(e) => setPwd1(e.detail.value)}
+            />
+            <Input
+              className="input"
+              password
+              value={pwd2}
+              placeholder="再输一遍"
+              placeholderClass="ph"
+              onInput={(e) => setPwd2(e.detail.value)}
+            />
+            <View className={`panel-btn ${pwdBusy ? 'busy' : ''}`} onClick={() => !pwdBusy && doSetPassword()}>
+              <Text>{pwdBusy ? '…' : '保存密码'}</Text>
+            </View>
+          </View>
+        </View>
+      )}
     </View>
   )
 }

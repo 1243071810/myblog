@@ -104,4 +104,16 @@ router.put('/me', auth, (req, res) => {
     res.json({ token: signToken({ id: req.user.id, username }), username });
 });
 
+// 设置/重置密码：PUT /api/auth/password  { password }  （登录后）
+// 微信登录的号本来没有密码（随机哈希占位），设完密码就能在网页端用「用户名 + 密码」登录；
+// 已有密码的号调它等于改密码（小程序里两用一个入口）。
+router.put('/password', auth, (req, res) => {
+    const password = String(req.body?.password ?? '');
+    if (password.length < 6 || password.length > 50) {
+        return res.status(400).json({ message: '密码需 6~50 个字符' });
+    }
+    db.prepare('UPDATE users SET password = ? WHERE id = ?').run(bcrypt.hashSync(password, 10), req.user.id);
+    res.json({ message: '密码已设置' });
+});
+
 module.exports = router;

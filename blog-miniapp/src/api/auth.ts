@@ -39,6 +39,11 @@ export async function rename(username: string) {
   return d
 }
 
+// 设置/重置密码：微信登录的号设完密码，网页端就能用「用户名 + 密码」登录
+export async function setPassword(password: string) {
+  return api<{ message: string }>('/auth/password', { method: 'PUT', data: { password } })
+}
+
 export function logout() {
   Taro.removeStorageSync('token')
 }
