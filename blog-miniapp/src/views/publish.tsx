@@ -3,17 +3,15 @@
 import { useEffect, useState } from 'react'
 import Taro from '@tarojs/taro'
 import { View, Text, Input, Textarea, Switch } from '@tarojs/components'
-import { createPost } from '../../api/posts'
-import { createTil } from '../../api/tils'
-import { fetchTags } from '../../api/tags'
-import { currentUser } from '../../api/auth'
-import { useTheme } from '../../lib/theme'
-import './index.css'
+import { createPost } from '../api/posts'
+import { createTil } from '../api/tils'
+import { fetchTags } from '../api/tags'
+import { currentUser } from '../api/auth'
+import './publish.css'
 
 const CATEGORIES = ['frontend', 'backend', 'ai', 'engineering']
 
 export default function Publish() {
-  const theme = useTheme()
   const [mode, setMode] = useState<'post' | 'til'>('post')
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
@@ -82,7 +80,7 @@ export default function Publish() {
   }
 
   return (
-    <View className={`page ${theme}`}>
+    <View className="page">
       {/* 模式切换 */}
       <View className="chips-row">
         <Text className={`chip ${!isTil ? 'on' : ''}`} onClick={() => setMode('post')}>📝 长文</Text>

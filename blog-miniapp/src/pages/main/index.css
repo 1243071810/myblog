@@ -1,0 +1,15 @@
+/* 【样式】单页壳：视图 display 切换（常驻不销毁） */
+.shell {
+  background: var(--bg, #0d1117);
+  background-color: #0d1117;
+  min-height: 100vh;
+}
+.theme-light {
+  background-color: #f6f8fa;
+}
+.view {
+  display: none;
+}
+.view.on {
+  display: block;
+}

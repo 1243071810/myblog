@@ -2,11 +2,11 @@
 import { useEffect, useState } from 'react'
 import Taro from '@tarojs/taro'
 import { View, Text, Input, Switch } from '@tarojs/components'
-import { currentUser, login, logout, type CurrentUser } from '../../api/auth'
-import { fetchPosts } from '../../api/posts'
-import { fetchTils } from '../../api/tils'
-import { getTheme, setTheme, type Theme } from '../../lib/theme'
-import './index.css'
+import { currentUser, login, logout, type CurrentUser } from '../api/auth'
+import { fetchPosts } from '../api/posts'
+import { fetchTils } from '../api/tils'
+import { getTheme, setTheme, type Theme } from '../lib/theme'
+import './profile.css'
 
 export default function Profile() {
   const [user, setUser] = useState<CurrentUser | null>(null)

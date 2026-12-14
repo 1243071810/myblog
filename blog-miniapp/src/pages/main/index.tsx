@@ -1,0 +1,50 @@
+// 【页面】单页壳（tab 容器）：home / write / me 是**同页内的视图切换**——
+// 点 tab 不销毁重建页面，切换零白闪、零白边、瞬间完成；三个视图常驻（display 切换），
+// 发布草稿、滚动位置等状态都留着。用在：路由 /（tab 由底部菜单组件承担）。
+import { useEffect, useState } from 'react'
+import Taro from '@tarojs/taro'
+import { View } from '@tarojs/components'
+import HomeView from '../../views/home'
+import PublishView from '../../views/publish'
+import ProfileView from '../../views/profile'
+import TabBar, { type TabKey } from '../../components/tab-bar'
+import { getTheme, type Theme } from '../../lib/theme'
+import './index.css'
+
+const TITLES: Record<TabKey, string> = {
+  home: "~/xxx's notes",
+  publish: 'new post',
+  profile: '~/me',
+}
+
+export default function Main() {
+  const [tab, setTab] = useState<TabKey>('home')
+  const [theme, setThemeState] = useState<Theme>(getTheme())
+
+  // 主题切换（可能在 profile 视图里触发）→ 壳和菜单即时换色
+  useEffect(() => {
+    const onTheme = (t: Theme) => setThemeState(t)
+    Taro.eventCenter.on('theme-change', onTheme)
+    return () => Taro.eventCenter.off('theme-change', onTheme)
+  }, [])
+
+  // 导航栏标题跟着视图走
+  useEffect(() => {
+    Taro.setNavigationBarTitle({ title: TITLES[tab] })
+  }, [tab])
+
+  return (
+    <View className={`shell ${theme === 'light' ? 'theme-light' : ''}`}>
+      <View className={`view ${tab === 'home' ? 'on' : ''}`}>
+        <HomeView />
+      </View>
+      <View className={`view ${tab === 'publish' ? 'on' : ''}`}>
+        <PublishView />
+      </View>
+      <View className={`view ${tab === 'profile' ? 'on' : ''}`}>
+        <ProfileView />
+      </View>
+      <TabBar active={tab} onSelect={setTab} theme={theme} />
+    </View>
+  )
+}

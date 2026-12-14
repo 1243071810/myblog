@@ -116,7 +116,7 @@ export default function Ask() {
                       onClick={() =>
                         s.kind === 'post'
                           ? Taro.navigateTo({ url: `/pages/detail/index?id=${s.id}` })
-                          : Taro.switchTab({ url: '/pages/home/index' })
+                          : Taro.reLaunch({ url: '/pages/main/index' })
                       }
                     >
                       <Text>{s.kind === 'til' ? '⚡' : '📄'}</Text>

@@ -1,10 +1,9 @@
-// 【路由】全局配置：五个页面 + 底部三 tab（home / write / me）+ 暗色导航。
+// 【路由】全局配置：单页壳 main（内含 home/write/me 三视图）+ detail/ask 两个栈页。
+// 不配原生 tabBar——tab 由壳内的组件承担，切换视图不换页面（无白闪）。
 export default defineAppConfig({
   pages: [
-    'pages/home/index',
+    'pages/main/index',
     'pages/detail/index',
-    'pages/publish/index',
-    'pages/profile/index',
     'pages/ask/index',
   ],
   window: {
@@ -16,18 +15,5 @@ export default defineAppConfig({
     backgroundColorBottom: '#0d1117',
     backgroundTextStyle: 'light',
   },
-  // 组件按需注入：首屏 JS 量更小、切页更快（同包 tab 页无法用 preloadRule 预载）
   lazyCodeLoading: 'requiredComponents',
-  tabBar: {
-    custom: true,
-    color: '#8b949e',
-    selectedColor: '#58a6ff',
-    backgroundColor: '#161b22',
-    borderStyle: 'black',
-    list: [
-      { pagePath: 'pages/home/index', text: 'home' },
-      { pagePath: 'pages/publish/index', text: 'write' },
-      { pagePath: 'pages/profile/index', text: 'me' },
-    ],
-  },
 })

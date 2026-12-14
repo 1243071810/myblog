@@ -2,17 +2,15 @@
 import { useEffect, useState } from 'react'
 import Taro, { useReachBottom } from '@tarojs/taro'
 import { View, Text } from '@tarojs/components'
-import { fetchPosts } from '../../api/posts'
-import { api, apiHost } from '../../api/client'
-import type { PostListItem, Til, TilListResponse } from '../../api/types'
-import { useTheme } from '../../lib/theme'
-import './index.css'
+import { fetchPosts } from '../api/posts'
+import { api, apiHost } from '../api/client'
+import type { PostListItem, Til, TilListResponse } from '../api/types'
+import './home.css'
 
 // 分类四选一（和 web 的 lib/categories.ts 保持一致）
 const CATEGORIES = ['all', 'frontend', 'backend', 'ai', 'engineering']
 
 export default function Home() {
-  const theme = useTheme()
   const [category, setCategory] = useState<string | null>(null)
   const [posts, setPosts] = useState<PostListItem[]>([])
   const [total, setTotal] = useState(0)
@@ -59,7 +57,7 @@ export default function Home() {
   const openPost = (id: number) => Taro.navigateTo({ url: `/pages/detail/index?id=${id}` })
 
   return (
-    <View className={`page ${theme}`}>
+    <View className="page">
       {/* 搜索条 + AI 入口（搜索小程序版规划中，先给提示） */}
       <View className="search-row" onClick={() => Taro.showToast({ title: '搜索小程序版规划中', icon: 'none' })}>
         <Text className="search-ph">搜索文章…</Text>
