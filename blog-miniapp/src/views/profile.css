@@ -24,6 +24,10 @@
   align-items: center;
   gap: 22px;
 }
+.user-meta {
+  flex: 1;
+  min-width: 0;
+}
 .avatar {
   width: 96px;
   height: 96px;
@@ -56,6 +60,57 @@
   flex-direction: column;
   gap: 16px;
 }
+
+/* 未登录落地卡：站点感先行（标题 + 简介 + 数据条），登录卡随其后 */
+.land {
+  padding-bottom: 26px;
+}
+.land-title {
+  display: block;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.55;
+  color: var(--text);
+}
+.grad {
+  background: linear-gradient(90deg, var(--blue), var(--purple), var(--pink));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.land-intro {
+  display: block;
+  margin-top: 18px;
+  font-size: 24px;
+  line-height: 1.9;
+  color: var(--muted);
+}
+.land-stats {
+  display: flex;
+  gap: 48px;
+  margin-top: 26px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+.ls-num {
+  display: block;
+  font-family: monospace;
+  font-size: 38px;
+  font-weight: 700;
+  color: var(--text);
+}
+.ls-lbl {
+  display: block;
+  margin-top: 6px;
+  font-family: monospace;
+  font-size: 18px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+}
+.login-card {
+  margin-top: 22px;
+}
 .input {
   background: var(--bg);
   border: 1px solid var(--line);
@@ -78,6 +133,76 @@
 }
 .login-btn.busy {
   opacity: 0.55;
+}
+
+/* 登录表单分隔线「或」+ 微信一键登录 */
+.or-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.or-line {
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.or-txt {
+  font-family: monospace;
+  font-size: 20px;
+  color: var(--muted);
+  letter-spacing: 0.12em;
+  flex-shrink: 0;
+}
+.wx-btn {
+  background: #07c160; /* 微信品牌绿，主登录按钮 */
+  border-radius: 99px;
+  text-align: center;
+  padding: 24px;
+  color: #fff;
+  font-size: 30px;
+  font-weight: 600;
+}
+.wx-btn.busy {
+  opacity: 0.55;
+}
+
+/* 点名字改名（行内编辑） */
+.name-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.pencil {
+  font-size: 26px;
+  color: var(--muted);
+}
+.rename-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rename-input {
+  flex: 1;
+  padding: 14px 20px;
+  font-size: 28px;
+}
+.rn-btn {
+  width: 60px;
+  height: 60px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 28px;
+  flex-shrink: 0;
+}
+.rn-btn.ok {
+  background: #3fb950;
+  border-color: #3fb950;
+  color: #fff;
 }
 
 .stats-row {
