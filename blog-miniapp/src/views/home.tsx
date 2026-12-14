@@ -97,6 +97,7 @@ export default function Home() {
           <View className="mp-post" onClick={() => openPost(p.id)}>
             {i === 0 && page === 1 && !category && <Text className="pin">📌 pinned</Text>}
             <View className="meta">
+              <Text>@ {p.author}</Text>
               <Text>{p.created_at.slice(0, 10)}</Text>
               {p.reading_minutes != null && <Text>⏱ {p.reading_minutes} min</Text>}
             </View>

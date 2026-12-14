@@ -122,6 +122,7 @@ export default function Detail() {
           <View className="head">
             <Text className="title">{post.title}</Text>
             <View className="meta">
+              <Text>@ {post.author}</Text>
               <Text>{post.created_at.slice(0, 10)}</Text>
               {post.reading_minutes != null && <Text>⏱ {post.reading_minutes} min</Text>}
               {post.category && <Text className="cat">📁 {post.category}</Text>}
