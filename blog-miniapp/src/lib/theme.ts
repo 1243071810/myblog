@@ -1,6 +1,6 @@
 // 【工具】明暗主题：默认暗色，.theme-light 挂在页面根节点上翻转 CSS 变量。
 // 原生导航栏/窗口背景不吃 CSS 变量，切主题时用 API 单独换。
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import Taro from '@tarojs/taro'
 
 export type Theme = 'dark' | 'light'
@@ -14,13 +14,16 @@ export function themeClass(): string {
   return getTheme() === 'light' ? 'theme-light' : ''
 }
 
-/** 在页面里调用：返回主题 class，并让原生导航/窗口背景跟上 */
+/** 在页面/组件里调用：返回主题 class，原生 chrome 跟上；订阅事件保持响应（哪里切都当场重绘） */
 export function useTheme(): string {
-  const cls = themeClass()
+  const [t, setT] = useState<Theme>(getTheme())
   useEffect(() => {
     applyNative(getTheme())
+    const on = (nt: Theme) => setT(nt)
+    Taro.eventCenter.on('theme-change', on)
+    return () => Taro.eventCenter.off('theme-change', on)
   }, [])
-  return cls
+  return t === 'light' ? 'theme-light' : ''
 }
 
 export function setTheme(t: Theme) {
