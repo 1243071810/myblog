@@ -1,10 +1,11 @@
 // 【页面】发布（tab write）：长文 / TIL 双模式表单（对照设计稿 miniapp/publish.html）。
 // 长文：分类 + 标签≤3 + 发布状态；TIL：标签≤2 + 建议 280 字。登录后才能发（token 在「我的」登录）。
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Taro from '@tarojs/taro'
 import { View, Text, Input, Textarea, Switch } from '@tarojs/components'
 import { createPost } from '../../api/posts'
 import { createTil } from '../../api/tils'
+import { fetchTags } from '../../api/tags'
 import { currentUser } from '../../api/auth'
 import './index.css'
 
@@ -19,9 +20,22 @@ export default function Publish() {
   const [tags, setTags] = useState<string[]>([])
   const [publishNow, setPublishNow] = useState(true)
   const [busy, setBusy] = useState(false)
+  // 已有标签（GET /api/tags）渲染成可点选胶囊，和 web 写作台同款
+  const [allTags, setAllTags] = useState<string[]>([])
 
   const isTil = mode === 'til'
   const maxTags = isTil ? 2 : 3
+
+  useEffect(() => {
+    fetchTags()
+      .then((d) => setAllTags(d.list.map((t) => t.name)))
+      .catch(() => {})
+  }, [])
+
+  const toggleTag = (t: string) => {
+    if (tags.includes(t)) setTags(tags.filter((x) => x !== t))
+    else if (tags.length < maxTags) setTags([...tags, t])
+  }
 
   const addTag = () => {
     const t = tagText.trim().replace(/^#/, '')
@@ -113,13 +127,13 @@ export default function Publish() {
           </View>
         )}
 
-        {/* 标签 */}
+        {/* 标签：已有标签点选（胶囊）+ 新标签输入 */}
         <View className="field">
-          <Text className="label">tags · 标签（≤{maxTags}）</Text>
+          <Text className="label">tags · 标签（≤{maxTags}，点选或输入）</Text>
           <View className="chips-row pad0">
-            {tags.map((t) => (
-              <Text key={t} className="chip on" onClick={() => setTags(tags.filter((x) => x !== t))}>
-                #{t} ×
+            {[...tags, ...allTags.filter((t) => !tags.includes(t))].map((t) => (
+              <Text key={t} className={`chip ${tags.includes(t) ? 'on' : ''}`} onClick={() => toggleTag(t)}>
+                #{t}{tags.includes(t) ? ' ×' : ''}
               </Text>
             ))}
             {tags.length < maxTags && (
@@ -127,7 +141,7 @@ export default function Publish() {
                 <Input
                   className="mini-input"
                   value={tagText}
-                  placeholder="+ 标签"
+                  placeholder="+ 新标签"
                   placeholderClass="ph"
                   onInput={(e) => setTagText(e.detail.value)}
                   onConfirm={addTag}
