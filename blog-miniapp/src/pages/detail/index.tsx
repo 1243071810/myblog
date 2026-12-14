@@ -4,12 +4,13 @@
 // 对照设计稿 miniapp/detail.html。用在：首页/搜索点文章进入（navigateTo，带 ?id=）
 import { useState } from 'react'
 import Taro, { useLoad, usePageScroll, useShareAppMessage } from '@tarojs/taro'
-import { View, Text, RichText, Input } from '@tarojs/components'
+import { View, Text, Input } from '@tarojs/components'
 import { fetchPost } from '../../api/posts'
 import { fetchAiSuggest } from '../../api/ai'
 import { currentUser } from '../../api/auth'
 import type { Post } from '../../api/types'
-import { parseMarkdown, inlineNodes } from '../../lib/markdown'
+import { parseMarkdown } from '../../lib/markdown'
+import MdBody from '../../components/md-body'
 import { useTheme } from '../../lib/theme'
 import NavBar from '../../components/nav-bar'
 import './index.css'
@@ -135,22 +136,7 @@ export default function Detail() {
           </View>
 
           {/* Markdown 正文 → rich-text */}
-          <View className="article">
-            {parseMarkdown(post.content).map((b, i) => {
-              if (b.type === 'pre') {
-                return (
-                  <View key={i} className="code-block">
-                    {b.text ? <Text className="code-lang">{b.text}</Text> : null}
-                    <Text className="code-txt">{b.code}</Text>
-                  </View>
-                )
-              }
-              if (b.type === 'h2') return <View key={i} className="h2"><RichText nodes={inlineNodes(b.text ?? '')} /></View>
-              if (b.type === 'h3') return <View key={i} className="h3"><RichText nodes={inlineNodes(b.text ?? '')} /></View>
-              if (b.type === 'li') return <View key={i} className="li"><Text className="li-dot">▸ </Text><RichText nodes={inlineNodes(b.text ?? '')} /></View>
-              return <View key={i} className="p"><RichText nodes={inlineNodes(b.text ?? '')} /></View>
-            })}
-          </View>
+          <MdBody content={post.content} />
 
           {/* 读完可以问（和 web 同逻辑）：模板三问 + AI 按本文出题/换一批 + 自由提问，全带 post_id */}
           <View className="ask-box">

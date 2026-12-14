@@ -1,0 +1,66 @@
+/* 【样式】Markdown 正文块（值随主题变量翻转） */
+.p {
+  margin: 12px 0;
+  font-size: 27px;
+  line-height: 1.9;
+  color: var(--text);
+}
+.h2 {
+  margin: 26px 0 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--text);
+}
+.h3 {
+  margin: 20px 0 10px;
+  font-size: 29px;
+  font-weight: 700;
+  color: var(--text);
+}
+.li {
+  margin: 9px 0;
+  font-size: 26px;
+  line-height: 1.8;
+  color: var(--text);
+}
+.li-dot {
+  color: var(--green);
+}
+.code-block {
+  margin: 16px 0;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.code-head {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+.code-lang {
+  padding: 10px 18px;
+  color: var(--muted);
+  font-size: 19px;
+  font-family: monospace;
+}
+.code-copy {
+  margin-left: auto;
+  padding: 10px 18px;
+  color: var(--muted);
+  font-size: 19px;
+  font-family: monospace;
+  border-left: 1px solid var(--line);
+}
+.code-txt {
+  display: block;
+  padding: 18px;
+  font-family: monospace;
+  font-size: 22px;
+  line-height: 1.7;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-all;
+}

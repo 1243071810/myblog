@@ -30,9 +30,8 @@
   color: var(--text);
 }
 .toggle {
-  margin-left: auto;
-  font-size: 32px;
+  font-size: 30px;
   line-height: 1;
-  padding: 6px 4px;
+  padding: 6px 8px 6px 0;
   color: var(--muted);
 }

@@ -57,57 +57,6 @@
 .til-body {
   margin-top: 8px;
 }
-.til-body .p {
-  margin: 12px 0;
-  font-size: 27px;
-  line-height: 1.9;
-  color: var(--text);
-}
-.til-body .h2 {
-  margin: 22px 0 10px;
-  font-size: 30px;
-  font-weight: 700;
-  color: var(--text);
-}
-.til-body .h3 {
-  margin: 18px 0 8px;
-  font-size: 28px;
-  font-weight: 700;
-  color: var(--text);
-}
-.til-body .li {
-  margin: 8px 0;
-  font-size: 26px;
-  line-height: 1.8;
-  color: var(--text);
-}
-.li-dot {
-  color: var(--green);
-}
-.code-block {
-  margin: 14px 0;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  overflow: hidden;
-}
-.code-lang {
-  display: block;
-  padding: 8px 18px;
-  border-bottom: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 19px;
-}
-.code-txt {
-  display: block;
-  padding: 18px;
-  font-family: monospace;
-  font-size: 22px;
-  line-height: 1.7;
-  color: var(--text);
-  white-space: pre-wrap;
-  word-break: break-all;
-}
 .til-src {
   display: block;
   margin-top: 18px;

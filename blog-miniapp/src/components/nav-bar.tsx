@@ -22,14 +22,11 @@ export default function NavBar({ title, onBack }: { title: string; onBack?: () =
             ‹
           </Text>
         )}
-        <Text className="title">{title}</Text>
-        <Text
-          className="toggle"
-          title="切换主题"
-          onClick={() => setTheme(light ? 'dark' : 'light')}
-        >
+        {/* 主题开关放左侧：右上角是微信系统胶囊的地盘，放那会被遮挡 */}
+        <Text className="toggle" title="切换主题" onClick={() => setTheme(light ? 'dark' : 'light')}>
           {light ? '☾' : '☀'}
         </Text>
+        <Text className="title">{title}</Text>
       </View>
     </View>
   )

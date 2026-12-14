@@ -75,60 +75,7 @@
 .article {
   margin-top: 28px;
 }
-.article .p {
-  margin: 16px 0;
-  font-size: 29px;
-  line-height: 1.9;
-  color: var(--text);
-}
-.article .h2 {
-  margin: 36px 0 14px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--line);
-  font-size: 34px;
-  font-weight: 700;
-  color: var(--text);
-}
-.article .h3 {
-  margin: 28px 0 10px;
-  font-size: 31px;
-  font-weight: 700;
-  color: var(--text);
-}
-.article .li {
-  margin: 10px 0;
-  font-size: 28px;
-  line-height: 1.8;
-  color: var(--text);
-}
-.li-dot {
-  color: var(--green);
-}
-.code-block {
-  margin: 18px 0;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  overflow: hidden;
-}
-.code-lang {
-  display: block;
-  padding: 10px 20px;
-  border-bottom: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 20px;
-}
-.code-txt {
-  display: block;
-  padding: 20px;
-  font-family: monospace;
-  font-size: 24px;
-  line-height: 1.7;
-  color: var(--text);
-  white-space: pre-wrap;
-  word-break: break-all;
-}
-
+.article .article .article .article 
 .ask-box {
   margin-top: 48px;
   border: 1px dashed rgba(188, 140, 255, 0.4);
