@@ -63,6 +63,15 @@ export default function Search() {
           <b className="text-foreground">{data ? `· ${data.total} 条结果` : ''}</b>
         </h1>
         <p className="mt-2 text-[13.5px] text-muted-foreground">在文章与 TIL 里全文检索。找不到？可以换个关键词。</p>
+        {q && (
+          <button
+            type="button"
+            onClick={() => setParams({ q: '' })}
+            className="mt-2 cursor-pointer rounded-md border border-line bg-card px-3 py-1 font-mono text-xs text-muted-foreground transition-colors hover:border-pink hover:text-pink"
+          >
+            ✕ 清除「{q}」
+          </button>
+        )}
         <div className="mt-4 mb-5 flex flex-wrap gap-2">
           {TYPES.map((t) => (
             <button
@@ -90,7 +99,7 @@ export default function Search() {
                 <button
                   key={t.name}
                   type="button"
-                  onClick={() => setParams({ q: t.name })}
+                  onClick={() => setParams({ q: q === t.name ? '' : t.name })}
                   className={`cursor-pointer rounded-full border px-[9px] py-0.5 font-mono text-[11.5px] leading-[1.3] transition-colors hover:opacity-80 ${tagClass(t.name)} ${
                     q === t.name ? 'bg-purple/10' : ''
                   }`}

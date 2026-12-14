@@ -3,9 +3,10 @@ import { api } from './client'
 import type { Post, PostListResponse } from './types'
 
 //列表分页（category/tag 可选：按分类或标签筛选）
-export function fetchPosts(page = 1, size = 10, category?: string) {
+export function fetchPosts(page = 1, size = 10, category?: string, tag?: string) {
   const q = new URLSearchParams({ page: String(page), size: String(size) })
   if (category) q.set('category', category)
+  if (tag) q.set('tag', tag)
   return api<PostListResponse>(`/posts?${q}`)
 }
 //详情

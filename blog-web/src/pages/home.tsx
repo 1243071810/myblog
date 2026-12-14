@@ -1,13 +1,15 @@
-// 【页面】首页：Hero + 分类筛选 + 文章列表（置顶卡/TIL 卡/分页）+ 侧栏。用在：路由 /
+// 【页面】首页：Hero + 分类/标签筛选 + 文章列表（置顶卡/TIL 卡/分页）+ 侧栏。用在：路由 /
 import { useState } from 'react'
 import { usePosts } from '@/hooks/use-posts'
 import { useTils } from '@/hooks/use-tils'
+import { useTags } from '@/hooks/use-catalog'
 import Hero from '@/components/hero'
 import PostCard from '@/components/post-card'
 import TilMini from '@/components/til-mini'
 import Pagination from '@/components/pagination'
 import Sidebar from '@/components/sidebar'
 import { CATEGORIES } from '@/lib/categories'
+import { tagClass } from '@/lib/tag-colors'
 
 const PAGE_SIZE = 5
 
@@ -25,13 +27,19 @@ export default function Home() {
   const [page, setPage] = useState(1)
   // category: null = all。筛选按钮是四大分类（设计稿），和文章卡片上的技术标签是两套东西
   const [category, setCategory] = useState<string | null>(null)
-  const { data, isPending, isError, error } = usePosts(page, PAGE_SIZE, category ?? undefined)
+  // 标签筛选：默认收起，用户点开才显示（和分类并列的第二维度）
+  const [tag, setTag] = useState<string | null>(null)
+  const [tagsOpen, setTagsOpen] = useState(false)
+  const { data, isPending, isError, error } = usePosts(page, PAGE_SIZE, category ?? undefined, tag ?? undefined)
   const { data: tilData } = useTils(1, 1)
+  const { data: tagData } = useTags()
+  const tags = (tagData?.list ?? []).slice(0, 12)
 
   const posts = data?.list ?? []
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1
-  const pinned = page === 1 && !category ? posts[0] : undefined
-  const rest = page === 1 && !category ? posts.slice(1) : posts
+  const unfiltered = !category && !tag
+  const pinned = page === 1 && unfiltered ? posts[0] : undefined
+  const rest = page === 1 && unfiltered ? posts.slice(1) : posts
   const latestTil = tilData?.list[0]
 
   return (
@@ -50,6 +58,7 @@ export default function Home() {
               type="button"
               onClick={() => {
                 setCategory(null)
+                setTag(null)
                 setPage(1)
               }}
               className={`cursor-pointer rounded-md border px-3 py-[5px] font-mono text-xs transition-colors ${
@@ -77,7 +86,52 @@ export default function Home() {
                 {c}
               </button>
             ))}
+            {/* 标签筛选开关：默认收起，选中过标签时常开并在按钮上标数 */}
+            <button
+              type="button"
+              onClick={() => setTagsOpen((o) => !o)}
+              className={`cursor-pointer rounded-md border border-dashed px-3 py-[5px] font-mono text-xs transition-colors ${
+                tag
+                  ? 'border-purple bg-purple/10 text-purple'
+                  : 'border-line bg-card text-muted-foreground hover:border-purple hover:text-purple'
+              }`}
+            >
+              # tags {tag ? `· ${tag} ${tagsOpen ? '▴' : '▾'}` : tagsOpen ? '▴' : '▾'}
+            </button>
           </div>
+
+          {/* 标签行（可折叠）：点选按标签筛文章，再点一次取消 */}
+          {tagsOpen && tags.length > 0 && (
+            <div className="mb-5 flex flex-wrap gap-2">
+              {tags.map((t) => (
+                <button
+                  key={t.name}
+                  type="button"
+                  onClick={() => {
+                    setTag(tag === t.name ? null : t.name)
+                    setPage(1)
+                  }}
+                  className={`cursor-pointer rounded-full border px-[9px] py-0.5 font-mono text-[11.5px] leading-[1.3] transition-colors ${tagClass(t.name)} ${
+                    tag === t.name ? 'bg-purple/15 ring-1 ring-purple/50' : ''
+                  }`}
+                >
+                  #{t.name}
+                </button>
+              ))}
+              {tag && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTag(null)
+                    setPage(1)
+                  }}
+                  className="cursor-pointer rounded-full border border-line px-[9px] py-0.5 font-mono text-[11.5px] text-muted-foreground transition-colors hover:text-pink hover:border-pink"
+                >
+                  ✕ 清除标签
+                </button>
+              )}
+            </div>
+          )}
 
           {isPending && (
             <>
@@ -98,9 +152,11 @@ export default function Home() {
               <div className="mb-3 font-mono text-4xl font-bold text-transparent [-webkit-text-stroke:1px_var(--muted)]">
                 404
               </div>
-              <h3 className="text-[17px] font-bold">{category ? `没有 ${category} 分类的文章` : '还没有文章'}</h3>
+              <h3 className="text-[17px] font-bold">
+                {tag ? `没有带 #${tag} 的文章` : category ? `没有 ${category} 分类的文章` : '还没有文章'}
+              </h3>
               <p className="mt-2 text-[13px] text-muted-foreground">
-                {category ? '换个分类看看？' : '用 seed.mjs 灌几篇样例数据，或者去写作台写第一篇。'}
+                {tag || category ? '换个筛选条件看看？' : '用 seed.mjs 灌几篇样例数据，或者去写作台写第一篇。'}
               </p>
             </div>
           )}

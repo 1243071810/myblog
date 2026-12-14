@@ -89,6 +89,19 @@ export default function SiteHeader() {
                 placeholder="搜索文章…"
                 className="min-w-0 flex-1 bg-transparent font-mono text-[13px] text-foreground outline-none placeholder:text-muted-foreground"
               />
+              {keyword && (
+                <button
+                  type="button"
+                  aria-label="清除关键词"
+                  className="cursor-pointer font-mono text-[11px] text-muted-foreground hover:text-foreground"
+                  onClick={() => {
+                    setKeyword('')
+                    searchRef.current?.focus()
+                  }}
+                >
+                  ✕
+                </button>
+              )}
               <kbd className="shrink-0 rounded border border-line px-1.5 font-mono text-[11px] text-muted-foreground">
                 Ctrl K
               </kbd>
