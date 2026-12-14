@@ -2,7 +2,6 @@
 .page {
   background: var(--bg);
   height: 100vh;
-  padding-top: calc(88px + env(safe-area-inset-top));
   display: flex;
   flex-direction: column;
 }

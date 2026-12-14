@@ -17,6 +17,28 @@ export async function login(username: string, password: string) {
   return d
 }
 
+// 微信一键登录（静默）：wx.login 拿临时 code → 服务端换 openid 并签发本站 JWT。
+// 首次登录自动建号（随机中文名），返回 created=true。
+export async function wechatLogin() {
+  const { code } = await Taro.login()
+  const d = await api<{ token: string; id: number; username: string; created: boolean }>('/auth/wechat', {
+    method: 'POST',
+    data: { code },
+  })
+  Taro.setStorageSync('token', d.token) // 新 token（首次登录带新用户名）
+  return d
+}
+
+// 改名：返回新 token（JWT 里带用户名），存回本地
+export async function rename(username: string) {
+  const d = await api<{ token: string; username: string }>('/auth/me', {
+    method: 'PUT',
+    data: { username },
+  })
+  Taro.setStorageSync('token', d.token)
+  return d
+}
+
 export function logout() {
   Taro.removeStorageSync('token')
 }

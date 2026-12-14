@@ -2,12 +2,12 @@
 .page {
   background: var(--bg);
   min-height: 100vh;
-  padding: calc(88px + env(safe-area-inset-top)) 28px 160px;
+  padding: 0 28px 160px;
 }
 
 .progress {
   position: fixed;
-  top: calc(88px + env(safe-area-inset-top));
+  top: 0;
   left: 0;
   height: 6px;
   background: linear-gradient(90deg, var(--blue), var(--purple), var(--pink));
