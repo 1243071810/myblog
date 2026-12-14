@@ -8,6 +8,7 @@ const seriesRouter = require('./routes/series');
 const projectsRouter = require('./routes/projects');
 const searchRouter = require('./routes/search');
 const aiRouter = require('./routes/ai');
+const siteRouter = require('./routes/site');
 
 // 载入 .env（LLM_API_KEY 等）。文件不存在就跳过——变量也可以由外部环境注入。
 try { process.loadEnvFile(); } catch { /* 没有 .env 就用环境变量/默认值 */ }
@@ -23,6 +24,7 @@ app.use('/api/series', seriesRouter);
 app.use('/api/projects', projectsRouter);
 app.use('/api/search', searchRouter);
 app.use('/api/ai', aiRouter);
+app.use('/api/site', siteRouter);
 
 app.use((req, res) => res.status(404).json({ message: '接口不存在' }));
 app.use((err, req, res, next) => {       // 统一错误处理：4 个参数

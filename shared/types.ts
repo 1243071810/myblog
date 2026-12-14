@@ -111,3 +111,16 @@ export interface AiSource {
   title: string
   excerpt: string
 }
+
+/** 站主资料（C 方案）：GET /api/site 公开读 / PUT /api/site 登录后改；小程序设置页编辑，web 端渲染 */
+export interface SiteInfo {
+  name: string
+  avatar: string
+  role: string
+  intro: string
+  bio: string
+  /** Hero 终端打字机里那个 me 对象（name 跟着顶层 name 走） */
+  whoami: { role: string; stack: string[]; years: number; line1: string; line2: string }
+  /** 名片联系方式（空串 = 不显示该项） */
+  contacts: { email: string; github: string; rss: string }
+}
