@@ -16,11 +16,8 @@ export default defineAppConfig({
     backgroundColorBottom: '#0d1117',
     backgroundTextStyle: 'light',
   },
-  // 首页就预载其余 tab 页代码 + 组件按需注入：切 tab 不再冷启动白屏
+  // 组件按需注入：首屏 JS 量更小、切页更快（同包 tab 页无法用 preloadRule 预载）
   lazyCodeLoading: 'requiredComponents',
-  preloadRule: {
-    'pages/home/index': { network: 'all', packages: ['pages/publish/index', 'pages/profile/index'] },
-  },
   tabBar: {
     custom: true,
     color: '#8b949e',

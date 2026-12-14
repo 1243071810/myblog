@@ -13,6 +13,8 @@ page {
   --orange: #f0883e;
   --pink: #ff7b72;
   background: var(--bg);
+  /* 原生预绘层不用 var（变量解析慢一拍会闪白）：直接字面深色垫底 */
+  background-color: #0d1117;
   color: var(--text);
   font-size: 28px;
 }
