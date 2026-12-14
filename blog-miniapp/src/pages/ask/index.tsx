@@ -103,7 +103,7 @@ export default function Ask() {
           className={`gear ${getLlmConfig() ? '' : 'warn'}`}
           onClick={() => setSettingsVisible(true)}
         >
-          {getLlmConfig() ? '⚙' : '⚙ 配 key'}
+          ⚙ 配 key
         </Text>
       </View>
 
