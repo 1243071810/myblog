@@ -5,10 +5,10 @@ import Taro from '@tarojs/taro'
 
 // 接口地址：
 //   电脑模拟器 → localhost 就行；**手机预览必须用电脑的局域网 IP**（手机的 localhost 是手机自己）。
-//   这里先填了本机当前局域网 IP（192.168.250.113）；换网络后用 ipconfig 重新看，改这里。
-//   （本机有两块网卡：192.168.91.153 多半是虚拟网卡，手机连不上；真连不上再试它）
+//   实测：手机在 192.168.91.x 网段，走 192.168.91.153 通；192.168.250.113 那块网卡手机够不着。
+//   换网络后用 ipconfig 重新看，改这里（哪个 IP 手机浏览器能打开 /api/posts 就填哪个）。
 //   正式发布前换成 HTTPS + 备案域名（见 ROADMAP 部署清单）
-const BASE_URL = 'http://192.168.250.113:3000/api'
+const BASE_URL = 'http://192.168.91.153:3000/api'
 
 export class ApiError extends Error {
   status: number
