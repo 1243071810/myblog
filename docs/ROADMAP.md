@@ -118,7 +118,7 @@
 - [x] 建 `blog-miniapp`（Taro + React + TS），五个页面对着 `miniapp/` 设计稿做：home / detail / publish / profile / ask
 - [x] 复用 API 层和 TS 类型定义（顺手把共享类型抽进公共包，为 monorepo 做铺垫）——`shared/types.ts` 两端转发
 - [x] 工程化收尾：单页壳架构（tab=视图切换，根治白闪）+ 自定义导航（含日夜滑块）+ 明暗主题系统 + BYOK 设置面板 + TIL 全文弹层 + Markdown 共用组件（代码块 copy）
-- [ ] 微信一键登录 UI（后端 /api/auth/wechat 与改名接口已好；profile 加按钮 + 点名字改名；AppSecret 待填 .env）
+- [x] 微信一键登录 UI（profile 微信一键登录按钮 + 点名字行内改名；后端 /api/auth/wechat + /api/auth/me 已验；AppSecret 已填 .env）
 - [ ] 发布链路：Taro 构建 → 开发者工具导入 → 真机预览 → 上传体验版 → 提交审核 → 发布；体验版勾「不校验合法域名」联调
 
 **练 React**：同一套语法跨端、条件编译、小程序生命周期差异
