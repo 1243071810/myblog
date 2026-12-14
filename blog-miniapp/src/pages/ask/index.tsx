@@ -4,10 +4,12 @@ import { useEffect, useRef, useState } from 'react'
 import Taro, { useLoad } from '@tarojs/taro'
 import { View, Text, Input, ScrollView } from '@tarojs/components'
 import { askStream } from '../../api/ai'
+import { fetchTil } from '../../api/tils'
 import { getLlmConfig } from '../../api/llm'
 import { currentUser } from '../../api/auth'
 import LlmSettings from '../../components/llm-settings'
-import type { AiSource } from '../../api/types'
+import TilViewer from '../../components/til-viewer'
+import type { AiSource, Til } from '../../api/types'
 import { useTheme } from '../../lib/theme'
 import NavBar from '../../components/nav-bar'
 import './index.css'
@@ -31,6 +33,7 @@ export default function Ask() {
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [input, setInput] = useState('')
   const [settingsVisible, setSettingsVisible] = useState(false)
+  const [openTil, setOpenTil] = useState<Til | null>(null)
   const abortRef = useRef<null | (() => void)>(null)
   // 从文章详情带过来的 post_id：RAG 会把该文当核心资料
   const postIdRef = useRef<number | undefined>(undefined)
@@ -77,6 +80,18 @@ export default function Ask() {
     setMsgs((list) => list.map((m) => (m.streaming ? { ...m, streaming: false } : m)))
   }
 
+  // TIL 引用：按 id 取全文弹层展示（引用里只有摘要）
+  const openTilCite = async (id: number) => {
+    Taro.showLoading({ title: '加载中' })
+    try {
+      setOpenTil(await fetchTil(id))
+    } catch (e) {
+      Taro.showToast({ title: (e as Error)?.message || 'TIL 加载失败', icon: 'none' })
+    } finally {
+      Taro.hideLoading()
+    }
+  }
+
   return (
     <View className={`page ${theme}`}>
       <NavBar title="✦ 问问这个博客" onBack={() => Taro.navigateBack()} />
@@ -118,7 +133,7 @@ export default function Ask() {
                       onClick={() =>
                         s.kind === 'post'
                           ? Taro.navigateTo({ url: `/pages/detail/index?id=${s.id}` })
-                          : Taro.reLaunch({ url: '/pages/main/index' })
+                          : openTilCite(s.id)
                       }
                     >
                       <Text>{s.kind === 'til' ? '⚡' : '📄'}</Text>
@@ -162,6 +177,7 @@ export default function Ask() {
 
       {/* BYOK 设置：填自己的 key（只存本机，直连服务商） */}
       <LlmSettings visible={settingsVisible} onClose={() => setSettingsVisible(false)} />
+      <TilViewer til={openTil} onClose={() => setOpenTil(null)} />
     </View>
   )
 }
