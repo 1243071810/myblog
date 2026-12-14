@@ -11,3 +11,13 @@ export function fetchPosts(page = 1, size = 10, category?: string) {
 export function fetchPost(id: number) {
   return api<Post>(`/posts/${id}`)
 }
+
+export function createPost(input: {
+  title: string
+  content: string
+  category?: string | null
+  tags?: string[]
+  status?: 'draft' | 'published'
+}) {
+  return api<{ id: number }>('/posts', { method: 'POST', data: input })
+}

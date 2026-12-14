@@ -1,6 +1,6 @@
 // 【页面】文章详情：进度条 + 文章头 + Markdown 正文（rich-text）+ 读完可以问 + 底部操作栏（赞/藏/问AI）。
 // 对照设计稿 miniapp/detail.html。用在：首页/搜索点文章进入（navigateTo，带 ?id=）
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Taro, { useLoad, usePageScroll, useShareAppMessage } from '@tarojs/taro'
 import { View, Text, RichText, Input } from '@tarojs/components'
 import { fetchPost } from '../../api/posts'
@@ -35,7 +35,8 @@ export default function Detail() {
 
   // 顶部阅读进度条（对照设计稿 #progress）
   usePageScroll((e) => {
-    const h = (e.scrollHeight || 1) - (Taro.getSystemInfoSync().windowHeight || 1)
+    // scrollHeight 运行时有、类型没声明
+    const h = ((e as { scrollHeight?: number }).scrollHeight || 1) - (Taro.getSystemInfoSync().windowHeight || 1)
     setProgress(h > 0 ? Math.min(100, Math.round((e.scrollTop / h) * 100)) : 0)
   })
 

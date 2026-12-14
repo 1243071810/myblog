@@ -1,3 +1,3 @@
 export default definePageConfig({
-  navigationBarTitleText: 'ask',
+  navigationBarTitleText: '✦ 问问这个博客',
 })

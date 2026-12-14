@@ -1,0 +1,173 @@
+/* 【样式】我的页 */
+.page {
+  background: #0d1117;
+  min-height: 100vh;
+  padding: 28px 28px 60px;
+}
+
+.hero {
+  border: 1px solid #30363d;
+  background: #161b22;
+  border-radius: 18px;
+  padding: 28px;
+}
+.kicker {
+  display: block;
+  font-family: monospace;
+  font-size: 20px;
+  color: #3fb950;
+  letter-spacing: 0.14em;
+  margin-bottom: 20px;
+}
+.user {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+.avatar {
+  width: 96px;
+  height: 96px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #58a6ff, #bc8cff);
+  color: #fff;
+  font-family: monospace;
+  font-size: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.name {
+  display: block;
+  font-size: 34px;
+  font-weight: 700;
+  color: #e6edf3;
+}
+.bio {
+  display: block;
+  margin-top: 8px;
+  font-family: monospace;
+  font-size: 20px;
+  color: #8b949e;
+  letter-spacing: 0.12em;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.input {
+  background: #0d1117;
+  border: 1px solid #30363d;
+  border-radius: 12px;
+  padding: 20px 24px;
+  color: #e6edf3;
+  font-size: 27px;
+}
+.ph {
+  color: #8b949e;
+}
+.login-btn {
+  background: linear-gradient(135deg, #58a6ff, #bc8cff);
+  border-radius: 99px;
+  text-align: center;
+  padding: 22px;
+  color: #fff;
+  font-family: monospace;
+  font-size: 26px;
+}
+.login-btn.busy {
+  opacity: 0.55;
+}
+
+.stats-row {
+  display: flex;
+  gap: 18px;
+  margin: 24px 0;
+}
+.stat {
+  flex: 1;
+  border: 1px solid #30363d;
+  background: #161b22;
+  border-radius: 16px;
+  padding: 22px;
+}
+.num {
+  display: block;
+  font-family: monospace;
+  font-size: 40px;
+  font-weight: 700;
+  color: #e6edf3;
+}
+.lbl {
+  display: block;
+  margin-top: 6px;
+  font-family: monospace;
+  font-size: 19px;
+  color: #8b949e;
+  letter-spacing: 0.12em;
+}
+
+.menu-group {
+  border: 1px solid #30363d;
+  background: #161b22;
+  border-radius: 16px;
+  margin-bottom: 22px;
+  overflow: hidden;
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 26px 28px;
+  border-bottom: 1px solid #21262d;
+}
+.menu-item:last-child {
+  border-bottom: none;
+}
+.menu-item.center {
+  justify-content: center;
+}
+.mi {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: #0d1117;
+  border: 1px solid #30363d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+}
+.mi.purple {
+  color: #bc8cff;
+}
+.mtxt {
+  flex: 1;
+  font-size: 28px;
+  color: #e6edf3;
+}
+.arrow {
+  font-family: monospace;
+  font-size: 22px;
+  color: #8b949e;
+}
+.arrow.purple {
+  color: #bc8cff;
+}
+.signout {
+  font-family: monospace;
+  font-size: 22px;
+  color: #ff7b72;
+  letter-spacing: 0.22em;
+}
+.version {
+  display: block;
+  text-align: center;
+  margin-top: 30px;
+  font-family: monospace;
+  font-size: 19px;
+  color: #484f58;
+  letter-spacing: 0.14em;
+  line-height: 1.9;
+}

@@ -102,3 +102,12 @@ export interface SearchResponse {
   list: SearchHit[]
   total: number
 }
+
+/** AI 问答的引用来源卡片（/api/ai/ask 的 sources 事件） */
+export interface AiSource {
+  n: number
+  kind: 'post' | 'til'
+  id: number
+  title: string
+  excerpt: string
+}

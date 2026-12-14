@@ -1,10 +1,145 @@
-// 【页面】ask（占位）：阶段⑤实现中，先保底让 tabBar/路由跑通。
-import { View, Text } from '@tarojs/components'
+// 【页面】问问这个博客（对照设计稿 miniapp/ask.html）：流式打字机回答 + 引用来源 + 推荐问题。
+// 流式用 enableChunked 按字节收 SSE（见 api/ai.ts）；带 ?q= 进来会自动问那句。
+import { useEffect, useRef, useState } from 'react'
+import Taro, { useLoad } from '@tarojs/taro'
+import { View, Text, Input, ScrollView } from '@tarojs/components'
+import { askStream } from '../../api/ai'
+import { currentUser } from '../../api/auth'
+import type { AiSource } from '../../api/types'
+import './index.css'
+
+interface Msg {
+  role: 'user' | 'ai'
+  text: string
+  sources?: AiSource[]
+  streaming?: boolean
+  mock?: boolean
+  error?: boolean
+}
+
+const SUGGEST = [
+  '这个博客最近在写什么？',
+  'Express 5 的异步错误怎么处理的？',
+  'JWT 存在哪里比较安全？',
+]
 
 export default function Ask() {
+  const [msgs, setMsgs] = useState<Msg[]>([])
+  const [input, setInput] = useState('')
+  const abortRef = useRef<null | (() => void)>(null)
+
+  useLoad((options) => {
+    const q = decodeURIComponent(options?.q ?? '')
+    if (q) setTimeout(() => ask(q), 200)
+  })
+
+  // 页面卸载中断流
+  useEffect(() => () => abortRef.current?.(), [])
+
+  const ask = (question: string) => {
+    const q = question.trim()
+    if (!q) return
+    if (!currentUser()) {
+      Taro.showToast({ title: '请先在「我的」登录', icon: 'none' })
+      return
+    }
+    setInput('')
+    abortRef.current?.()
+
+    setMsgs((m) => [...m, { role: 'user', text: q }, { role: 'ai', text: '', streaming: true }])
+    const patch = (fn: (m: Msg) => Msg) =>
+      setMsgs((list) => list.map((m, i) => (i === list.length - 1 && m.role === 'ai' ? fn(m) : m)))
+
+    abortRef.current = askStream(q, undefined, {
+      onSources: (sources, meta) => patch((m) => ({ ...m, sources, mock: meta.mock })),
+      onToken: (text) => patch((m) => ({ ...m, text: m.text + text })),
+      onDone: () => patch((m) => ({ ...m, streaming: false })),
+      onError: (message) => patch((m) => ({ ...m, text: message, streaming: false, error: true })),
+    })
+  }
+
+  const stop = () => {
+    abortRef.current?.()
+    abortRef.current = null
+    setMsgs((list) => list.map((m) => (m.streaming ? { ...m, streaming: false } : m)))
+  }
+
   return (
-    <View style={{ padding: '60px 40px', textAlign: 'center', background: '#0d1117', minHeight: '100vh' }}>
-      <Text style={{ fontSize: '30px', color: '#8b949e' }}>ask · 页面开发中</Text>
+    <View className="page">
+      {/* 顶栏说明 */}
+      <View className="ai-bar">
+        <Text className="dot">●</Text>
+        <Text>myBlog AI · RAG 检索问答</Text>
+      </View>
+
+      {/* 消息区 */}
+      <ScrollView scrollY className="msgs">
+        {msgs.length === 0 && (
+          <View className="msg a">
+            你好 👋 我读过站内全部文章和 TIL，可以问我前端 / 后端 / AI 相关的问题，回答会附上出处。
+          </View>
+        )}
+        {msgs.map((m, i) =>
+          m.role === 'user' ? (
+            <View key={i} className="msg q">{m.text}</View>
+          ) : (
+            <View key={i} className={`msg a ${m.error ? 'err' : ''}`}>
+              <Text>
+                {m.text}
+                {m.streaming && m.text !== '' ? ' ▌' : ''}
+              </Text>
+              {m.streaming && m.text === '' && <Text className="pending">检索站内资料中…</Text>}
+              {m.mock && <Text className="mock-tip">⚠ mock 模式（LLM_API_KEY 未配置）</Text>}
+              {m.sources && m.sources.length > 0 && (
+                <View className="cites">
+                  {m.sources.map((s) => (
+                    <View
+                      key={`${s.kind}-${s.id}`}
+                      className="cite"
+                      onClick={() =>
+                        s.kind === 'post'
+                          ? Taro.navigateTo({ url: `/pages/detail/index?id=${s.id}` })
+                          : Taro.switchTab({ url: '/pages/home/index' })
+                      }
+                    >
+                      <Text>{s.kind === 'til' ? '⚡' : '📄'}</Text>
+                      <Text className="cite-t">{s.title}</Text>
+                      <Text className="cite-n">引用 {s.n}</Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+            </View>
+          ),
+        )}
+      </ScrollView>
+
+      {/* 推荐问题 */}
+      {msgs.length === 0 && (
+        <View className="suggest">
+          {SUGGEST.map((s) => (
+            <Text key={s} className="sug" onClick={() => ask(s)}>✦ {s}</Text>
+          ))}
+        </View>
+      )}
+
+      {/* 输入行 */}
+      <View className="input-row">
+        <Input
+          className="q-input"
+          value={input}
+          placeholder="问问这个博客…"
+          placeholderClass="ph"
+          confirmType="send"
+          onInput={(e) => setInput(e.detail.value)}
+          onConfirm={() => ask(input)}
+        />
+        {msgs.some((m) => m.streaming) ? (
+          <Text className="send stop" onClick={stop}>■</Text>
+        ) : (
+          <Text className="send" onClick={() => ask(input)}>↑</Text>
+        )}
+      </View>
     </View>
   )
 }

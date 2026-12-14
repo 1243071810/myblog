@@ -1,0 +1,140 @@
+/* 【样式】AI 问答页 */
+.page {
+  background: #0d1117;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.ai-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 28px;
+  border-bottom: 1px solid #30363d;
+  color: #8b949e;
+  font-family: monospace;
+  font-size: 21px;
+  letter-spacing: 0.1em;
+}
+.dot {
+  color: #3fb950;
+}
+
+.msgs {
+  flex: 1;
+  padding: 24px 28px;
+  box-sizing: border-box;
+}
+.msg {
+  max-width: 86%;
+  margin-bottom: 20px;
+  padding: 20px 24px;
+  border-radius: 18px;
+  font-size: 26px;
+  line-height: 1.8;
+}
+.msg.a {
+  background: #161b22;
+  border: 1px solid #30363d;
+  color: #d5dce3;
+}
+.msg.q {
+  margin-left: auto;
+  background: rgba(88, 166, 255, 0.14);
+  border: 1px solid rgba(88, 166, 255, 0.35);
+  color: #e6edf3;
+}
+.msg.err {
+  border-color: rgba(255, 123, 114, 0.4);
+  background: rgba(255, 123, 114, 0.1);
+  color: #ff7b72;
+}
+.pending {
+  color: #8b949e;
+}
+.mock-tip {
+  display: block;
+  margin-top: 10px;
+  color: #f0883e;
+  font-size: 19px;
+}
+.cites {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cite {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid rgba(188, 140, 255, 0.35);
+  background: rgba(188, 140, 255, 0.08);
+  border-radius: 12px;
+  padding: 14px 18px;
+}
+.cite-t {
+  flex: 1;
+  color: #bc8cff;
+  font-size: 21px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cite-n {
+  color: #8b949e;
+  font-family: monospace;
+  font-size: 18px;
+}
+
+.suggest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 28px;
+  border-top: 1px solid #30363d;
+}
+.sug {
+  border: 1px solid rgba(188, 140, 255, 0.35);
+  background: rgba(188, 140, 255, 0.08);
+  border-radius: 99px;
+  padding: 12px 22px;
+  color: #d5dce3;
+  font-size: 21px;
+}
+
+.input-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 28px calc(18px + env(safe-area-inset-bottom));
+  border-top: 1px solid #30363d;
+  background: #161b22;
+}
+.q-input {
+  flex: 1;
+  background: #0d1117;
+  border: 1px solid #30363d;
+  border-radius: 99px;
+  padding: 18px 26px;
+  color: #e6edf3;
+  font-size: 25px;
+}
+.ph {
+  color: #8b949e;
+}
+.send {
+  width: 84px;
+  height: 84px;
+  border-radius: 99px;
+  background: linear-gradient(135deg, #58a6ff, #bc8cff);
+  color: #fff;
+  font-size: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.send.stop {
+  background: linear-gradient(135deg, #f0883e, #ff7b72);
+}

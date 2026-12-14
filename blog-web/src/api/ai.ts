@@ -5,14 +5,9 @@
 // （设计稿原话：EventSource 只支持 GET，带不了 Authorization 头，所以用 fetch + ReadableStream）
 import { getToken } from '@/lib/auth'
 import { api } from './client'
+import type { AiSource } from './types'
 
-export interface AiSource {
-  n: number
-  kind: 'post' | 'til'
-  id: number
-  title: string
-  excerpt: string
-}
+export type { AiSource }
 
 export interface AskHandlers {
   /** 检索到的引用来源（先到，立刻渲染来源卡片） */
