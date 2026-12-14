@@ -35,6 +35,7 @@ export default function Settings() {
   const [rss, setRss] = useState('')
 
   useEffect(() => {
+    if (!user) return // 未登录不拉资料——表单不给看（内容是站主隐私，也能看不能改没意义）
     setUsername(currentUser()?.username ?? '')
     fetchSite()
       .then((d) => {
@@ -117,6 +118,16 @@ export default function Settings() {
     <View className={`page ${theme}`}>
       <NavBar title="~/settings" onBack={() => Taro.navigateBack()} />
 
+      {/* 未登录：只给登录引导，资料表单不渲染（和 my 页同款空态） */}
+      {!user ? (
+        <View className="empty">
+          <Text className="empty-txt">未登录 · 登录后才能编辑资料与设置</Text>
+          <View className="login-cta" onClick={() => Taro.navigateBack()}>
+            <Text>$ 去登录</Text>
+          </View>
+        </View>
+      ) : (
+        <>
       {/* 用户名：登录名 / 显示名（改名后网页端 ~/xxx 也跟着变） */}
       <Text className="sec-title">$ username · 用户名</Text>
       <View className="rename-row">
@@ -179,6 +190,8 @@ export default function Settings() {
       <View className={`save ${busy ? 'busy' : ''}`} onClick={() => !busy && save()}>
         <Text>{busy ? '…' : '$ save profile'}</Text>
       </View>
+        </>
+      )}
 
       <LlmSettings visible={llmVisible} onClose={() => setLlmVisible(false)} />
     </View>
