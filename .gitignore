@@ -10,3 +10,6 @@ dist
 
 # Taro/SWC 本地编译缓存
 .swc/
+
+# 微信小程序私有配置（真 AppID 放这里，不进 git）
+project.private.config.json
