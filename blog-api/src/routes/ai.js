@@ -196,10 +196,11 @@ router.post('/ask', auth, async (req, res) => {
 });
 
 // 文章尾"读完可以问"的预设问题：**根据这篇文章内容生成** 3 个读者可能问的问题。
-// GET /api/ai/suggest?post_id=N[&force=1]  → { questions: ['...', '...', '...'] }
+// GET /api/ai/suggest?post_id=N[&force=1][&cached=1]  → { questions: ['...', '...', '...'] }
 // 需登录（和问答同一道门）。出题结果**按篇存库**（posts.ai_questions）：
 //   首次出题后入库，之后再来秒回（零 token）；文章一改即作废（见 posts.js PUT）；
 //   force=1（前端「换一批」）强制重新生成并覆盖。生成失败返回空数组，不兜底废话问题。
+//   cached=1 只读缓存绝不生成——没配 key 的用户只给看烧过的题，不给烧新的。
 router.get('/suggest', auth, async (req, res) => {
     const post = db.prepare(`
         SELECT id, title, summary, content, ai_questions FROM posts
@@ -209,11 +210,14 @@ router.get('/suggest', auth, async (req, res) => {
 
     // 库里有且不是「换一批」→ 直接回缓存，一次模型都不调
     const force = req.query.force === '1';
+    const cachedOnly = req.query.cached === '1';
     if (!force && post.ai_questions) {
         try {
             return res.json({ questions: JSON.parse(post.ai_questions), cached: true });
         } catch { /* 缓存坏了就当没有，重新生成 */ }
     }
+    // cached=1：没缓存也不生成（不烧 token）
+    if (cachedOnly) return res.json({ questions: [], cached: true });
 
     if (isMock()) return res.json({ questions: [] });   // 没配 key：不硬凑问题
 
