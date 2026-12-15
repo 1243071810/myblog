@@ -25,6 +25,8 @@ export default function MyPosts() {
   const { data, isPending, isError, error } = useMyPosts()
   const { data: tilData, isPending: tilPending } = useMyTils()
   const { data: favData, isPending: favPending } = useMyFavorites()
+  // 三栏 tab（文章/TIL/收藏）：分开展示，内容多时互不顶替
+  const [tab, setTab] = useState<'posts' | 'tils' | 'favs'>('posts')
   const [target, setTarget] = useState<MyPostItem | null>(null)
   const [tilTarget, setTilTarget] = useState<MyTilItem | null>(null)
   const queryClient = useQueryClient()
@@ -72,8 +74,8 @@ export default function MyPosts() {
     <div className="mx-auto max-w-[880px] px-6 py-12">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <p className="font-mono text-sm text-muted-foreground">$ ls ./my-posts</p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight">我的文章</h1>
+          <p className="font-mono text-sm text-muted-foreground">$ ls ./my</p>
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight">我的管理</h1>
         </div>
         <Link
           to="/write"
@@ -83,18 +85,53 @@ export default function MyPosts() {
         </Link>
       </div>
 
-      {isPending && <p className="mt-8 font-mono text-sm text-muted-foreground">加载中…</p>}
-      {isError && <p className="mt-8 font-mono text-sm text-pink">出错了：{error.message}</p>}
+      {/* 三栏 tab：文章 / TIL / 收藏 各管各的 */}
+      <div className="mt-6 inline-flex overflow-hidden rounded-md border border-line">
+        {(
+          [
+            ['posts', `文章 · ${data?.list.length ?? 0}`],
+            ['tils', `TIL · ${tilData?.list.length ?? 0}`],
+            ['favs', `收藏 · ${favData?.list.length ?? 0}`],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setTab(key)}
+            className={`cursor-pointer border-l border-line px-5 py-1.5 font-mono text-sm transition-colors first:border-l-0 ${
+              tab === key
+                ? key === 'favs'
+                  ? 'bg-yellow/15 text-yellow'
+                  : key === 'tils'
+                    ? 'bg-purple/15 text-purple'
+                    : 'bg-blue/10 text-blue'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
-      {data && data.list.length === 0 && (
-        <div className="mt-8 rounded-xl border border-dashed border-line bg-card p-14 text-center">
-          <div className="mb-3 font-mono text-4xl font-bold text-transparent [-webkit-text-stroke:1px_var(--muted)]">
-            00
-          </div>
-          <h3 className="text-[17px] font-bold">还没有写过文章</h3>
-          <p className="mt-2 text-[13px] text-muted-foreground">点右上角「写新文章」开始你的第一篇。</p>
-        </div>
+      {/* —— 我的文章 —— */}
+      {tab === 'posts' && (
+        <>
+          {isPending && <p className="mt-8 font-mono text-sm text-muted-foreground">加载中…</p>}
+          {isError && <p className="mt-8 font-mono text-sm text-pink">出错了：{error.message}</p>}
+
+          {data && data.list.length === 0 && (
+            <div className="mt-8 rounded-xl border border-dashed border-line bg-card p-14 text-center">
+              <div className="mb-3 font-mono text-4xl font-bold text-transparent [-webkit-text-stroke:1px_var(--muted)]">
+                00
+              </div>
+              <h3 className="text-[17px] font-bold">还没有写过文章</h3>
+              <p className="mt-2 text-[13px] text-muted-foreground">点右上角「写新文章」开始你的第一篇。</p>
+            </div>
+          )}
+        </>
       )}
+
+      {tab === 'posts' && (
 
       <div className="mt-8 flex flex-col gap-3">
         {data?.list.map((post) => (
@@ -127,28 +164,31 @@ export default function MyPosts() {
           </div>
         ))}
       </div>
+      )}
 
       {/* —— 我的 TIL —— */}
-      <div className="mt-14 flex items-end justify-between gap-4">
-        <div>
-          <p className="font-mono text-sm text-muted-foreground">$ ls ./my-tils</p>
-          <h2 className="mt-2 text-2xl font-extrabold tracking-tight">我的 TIL</h2>
-        </div>
-        <Link
-          to="/write?mode=til"
-          className="shrink-0 rounded-md border border-green bg-green px-4 py-2 font-mono text-sm text-white transition-[filter] hover:brightness-110"
-        >
-          ⚡ 记一条 TIL
-        </Link>
-      </div>
+      {tab === 'tils' && (
+        <>
+          <div className="mt-8 flex items-end justify-between gap-4">
+            <div>
+              <p className="font-mono text-sm text-muted-foreground">$ ls ./my-tils</p>
+              <h2 className="mt-2 text-2xl font-extrabold tracking-tight">我的 TIL</h2>
+            </div>
+            <Link
+              to="/write?mode=til"
+              className="shrink-0 rounded-md border border-green bg-green px-4 py-2 font-mono text-sm text-white transition-[filter] hover:brightness-110"
+            >
+              ⚡ 记一条 TIL
+            </Link>
+          </div>
 
-      {tilPending && <p className="mt-6 font-mono text-sm text-muted-foreground">加载中…</p>}
+          {tilPending && <p className="mt-6 font-mono text-sm text-muted-foreground">加载中…</p>}
 
-      {tilData && tilData.list.length === 0 && (
-        <div className="mt-6 rounded-xl border border-dashed border-line bg-card p-10 text-center">
-          <p className="text-[13px] text-muted-foreground">还没有记过 TIL。一两句话 + 一段代码就算一条。</p>
-        </div>
-      )}
+          {tilData && tilData.list.length === 0 && (
+            <div className="mt-6 rounded-xl border border-dashed border-line bg-card p-10 text-center">
+              <p className="text-[13px] text-muted-foreground">还没有记过 TIL。一两句话 + 一段代码就算一条。</p>
+            </div>
+          )}
 
       <div className="mt-6 flex flex-col gap-3">
         {tilData?.list.map((til) => (
@@ -183,14 +223,19 @@ export default function MyPosts() {
             </div>
           </div>
         ))}
-      </div>
+          </div>
+        </>
+      )}
 
       {/* —— 我的收藏 —— */}
-      <div className="mt-14">
-        <div>
-          <p className="font-mono text-sm text-muted-foreground">$ ls ./my-stars</p>
-          <h2 className="mt-2 text-2xl font-extrabold tracking-tight">我的收藏</h2>
-        </div>
+      {tab === 'favs' && (
+        <>
+          <div className="mt-8">
+            <div>
+              <p className="font-mono text-sm text-muted-foreground">$ ls ./my-stars</p>
+              <h2 className="mt-2 text-2xl font-extrabold tracking-tight">我的收藏</h2>
+            </div>
+          </div>
 
         {favPending && <p className="mt-6 font-mono text-sm text-muted-foreground">加载中…</p>}
 
@@ -226,7 +271,8 @@ export default function MyPosts() {
             </div>
           ))}
         </div>
-      </div>
+        </>
+      )}
 
       <ConfirmModal
         open={target !== null}
