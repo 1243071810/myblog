@@ -20,4 +20,14 @@ function auth(req, res, next) {
     }
 }
 
-module.exports = { auth, JWT_SECRET };
+// 可选登录：有 token 就解出 req.user，没有/过期就当游客继续——公开列表的「我的」筛选用
+function optionalAuth(req, res, next) {
+    const header = req.headers.authorization || '';
+    const token = header.replace('Bearer ', '');
+    if (token) {
+        try { req.user = jwt.verify(token, JWT_SECRET); } catch { /* 过期就当没登录 */ }
+    }
+    next();
+}
+
+module.exports = { auth, optionalAuth, JWT_SECRET };

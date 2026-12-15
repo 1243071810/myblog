@@ -6,20 +6,26 @@
 //   PUT / DELETE     改删（登录 + 本人）
 const express = require('express');
 const { db, indexDoc, removeDoc } = require('../db');
-const { auth } = require('../middleware/auth');
+const { auth, optionalAuth } = require('../middleware/auth');
 const { normalizeTags, setTilTags, tagNamesFor } = require('../tag-utils');
 
 const router = express.Router();
 
 // TIL 列表  GET /api/til?tag=CSS&page=1&size=10
-router.get('/', (req, res) => {
+router.get('/', optionalAuth, (req, res) => {
     const page = Math.max(1, parseInt(req.query.page) || 1);
     const size = Math.min(50, parseInt(req.query.size) || 10);
     const tag = (req.query.tag || '').trim().replace(/^#/, '');
+    const mine = req.query.mine === '1' || req.query.mine === 'true'; // 「我的」筛选（需登录）
 
     const where = ['1=1'];
     const params = [];
     let join = '';
+    if (mine) {
+        if (!req.user) return res.status(401).json({ message: '请先登录' });
+        where.push('x.author_id = ?');
+        params.push(req.user.id);
+    }
     if (tag) {
         join = 'JOIN til_tags tt ON tt.til_id = x.id JOIN tags t ON t.id = tt.tag_id';
         where.push('t.name = ?');

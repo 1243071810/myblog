@@ -4,7 +4,7 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
 const { db, indexDoc, removeDoc } = require('../db');
-const { auth, JWT_SECRET } = require('../middleware/auth');
+const { auth, optionalAuth, JWT_SECRET } = require('../middleware/auth');
 const { normalizeTags, setPostTags, tagNamesFor } = require('../tag-utils');
 
 const router = express.Router();
@@ -13,17 +13,23 @@ const router = express.Router();
 const CATEGORIES = ['frontend', 'backend', 'ai', 'engineering'];
 
 // 文章列表（公开，支持分页 + 分类/标签筛选）  GET /api/posts?page=1&size=10&category=backend&tag=React
-router.get('/', (req, res) => {
+router.get('/', optionalAuth, (req, res) => {
     const page = Math.max(1, parseInt(req.query.page) || 1);   // 页码最小 1
     const size = Math.min(50, parseInt(req.query.size) || 10); // 每页最多 50，防有人要 99999
     const tag = (req.query.tag || '').trim().replace(/^#/, '');
     const category = (req.query.category || '').trim();
+    const mine = req.query.mine === '1' || req.query.mine === 'true'; // 「我的」筛选（需登录）
 
     // 有 tag 筛选就 JOIN post_tags + tags，否则只查 posts。
     // WHERE 1=1 是个方便的写法：后面所有条件都能用 AND 拼接，不用管要不要加 WHERE。
     const where = ["p.status = 'published'"];
     const params = [];
     let join = 'JOIN users u ON p.author_id = u.id';
+    if (mine) {
+        if (!req.user) return res.status(401).json({ message: '请先登录' });
+        where.push('p.author_id = ?');
+        params.push(req.user.id);
+    }
     if (tag) {
         join += ' JOIN post_tags pt ON pt.post_id = p.id JOIN tags t ON t.id = pt.tag_id';
         where.push('t.name = ?');
