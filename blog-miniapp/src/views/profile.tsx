@@ -5,7 +5,7 @@ import { View, Text, Input } from '@tarojs/components'
 import { currentUser, login, logout, wechatLogin, setPassword as apiSetPassword, type CurrentUser } from '../api/auth'
 import { fetchPosts, fetchMyPosts } from '../api/posts'
 import { fetchMyTils } from '../api/tils'
-import { fetchSite } from '../api/site'
+import { fetchProfile } from '../api/profile'
 import './profile.css'
 
 export default function Profile() {
@@ -40,16 +40,20 @@ export default function Profile() {
     fetchMyTils().then((d) => setTilCount(d.list.length)).catch(() => {})
   }, [user])
 
-  // 站主资料没填完（还是默认名/缺 bio/缺技术栈）→ 显示引导横幅；设置页保存后事件清掉
+  // 自己的资料没保存过（filled=false）→ 显示引导横幅；登录后才查（GET /profile 要登录），设置页保存后事件再查
   useEffect(() => {
+    if (!user) {
+      setProfileTip(false)
+      return
+    }
     const check = () =>
-      fetchSite()
-        .then((d) => setProfileTip(d.name === 'xxx' || !d.bio.trim() || d.whoami.stack.length === 0))
+      fetchProfile()
+        .then((d) => setProfileTip(!d.filled))
         .catch(() => {})
     check()
     Taro.eventCenter.on('site-updated', check)
     return () => Taro.eventCenter.off('site-updated', check)
-  }, [])
+  }, [user])
 
   // 设置页改名后刷新头像卡（token 已换，重新解出用户）
   useEffect(() => {
@@ -67,6 +71,7 @@ export default function Profile() {
     try {
       await login(username.trim(), password)
       setUser(currentUser())
+      Taro.eventCenter.trigger('user-updated') // 壳标题等跟着换
       Taro.showToast({ title: '登录成功', icon: 'success' })
     } catch (e) {
       Taro.showToast({ title: (e as Error)?.message || '登录失败', icon: 'none' })
@@ -78,6 +83,7 @@ export default function Profile() {
   const doLogout = () => {
     logout()
     setUser(null)
+    Taro.eventCenter.trigger('user-updated')
     Taro.showToast({ title: '已退出', icon: 'none' })
   }
 
@@ -88,6 +94,7 @@ export default function Profile() {
     try {
       const d = await wechatLogin()
       setUser(currentUser()) // token 已存本地，从 JWT 解出新用户
+      Taro.eventCenter.trigger('user-updated') // 壳标题等跟着换
       Taro.showToast({ title: d.created ? '登录成功，欢迎！' : '登录成功', icon: 'success' })
     } catch (e) {
       Taro.showToast({ title: (e as Error)?.message || '微信登录失败', icon: 'none' })

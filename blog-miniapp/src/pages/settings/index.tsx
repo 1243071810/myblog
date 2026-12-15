@@ -1,11 +1,12 @@
-// 【页面】设置（栈页）：AI 配置（BYOK）+ 站主资料编辑（写入 /api/site，web 端渲染同源）。
+// 【页面】设置（栈页）：AI 配置（BYOK）+ 个人资料编辑（写入 /api/profile，按用户隔离）。
+// 名字 = 用户名（上面的 username 区改），资料各改各的互不影响。
 import { useEffect, useState } from 'react'
 import Taro from '@tarojs/taro'
 import { View, Text, Input, Textarea } from '@tarojs/components'
 import NavBar from '../../components/nav-bar'
 import LlmSettings from '../../components/llm-settings'
 import { currentUser, rename } from '../../api/auth'
-import { fetchSite, updateSite } from '../../api/site'
+import { fetchProfile, updateProfile } from '../../api/profile'
 import { useTheme } from '../../lib/theme'
 import './index.css'
 
@@ -20,8 +21,7 @@ export default function Settings() {
   const [username, setUsername] = useState('')
   const [renameBusy, setRenameBusy] = useState(false)
 
-  // 站点资料表单（平铺字段，whoami/contacts 子对象保存时拼回去）
-  const [name, setName] = useState('')
+  // 个人资料表单（平铺字段，whoami/contacts 子对象保存时拼回去；name 不在这存 = 用户名）
   const [role, setRole] = useState('')
   const [intro, setIntro] = useState('')
   const [bio, setBio] = useState('')
@@ -35,11 +35,10 @@ export default function Settings() {
   const [rss, setRss] = useState('')
 
   useEffect(() => {
-    if (!user) return // 未登录不拉资料——表单不给看（内容是站主隐私，也能看不能改没意义）
+    if (!user) return // 未登录不拉资料——表单不给看（内容是个人隐私，能看不能改也没意义）
     setUsername(currentUser()?.username ?? '')
-    fetchSite()
+    fetchProfile()
       .then((d) => {
-        setName(d.name)
         setRole(d.role)
         setIntro(d.intro)
         setBio(d.bio)
@@ -85,14 +84,9 @@ export default function Settings() {
       Taro.showToast({ title: '请先登录再保存', icon: 'none' })
       return
     }
-    if (!name.trim()) {
-      Taro.showToast({ title: '站主名不能为空', icon: 'none' })
-      return
-    }
     setBusy(true)
     try {
-      await updateSite({
-        name: name.trim(),
+      await updateProfile({
         role: role.trim(),
         intro: intro.trim(),
         bio: bio.trim(),
@@ -161,8 +155,8 @@ export default function Settings() {
 
       {loaded && (
         <View className="form">
-          <Text className="label">name · 站主名</Text>
-          <Input className="input" value={name} placeholderClass="ph" placeholder="显示在 ~/xxx" onInput={(e) => setName(e.detail.value)} />
+          <Text className="label">name · 用户名（在上面 username 区改）</Text>
+          <Input className="input" value={username} placeholderClass="ph" placeholder="随账号走" disabled />
 
           <Text className="label">role · 名片头衔</Text>
           <Input className="input" value={role} placeholderClass="ph" placeholder="前端开发 × AI · 4 年经验" onInput={(e) => setRole(e.detail.value)} />

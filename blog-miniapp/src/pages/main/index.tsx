@@ -9,24 +9,34 @@ import PublishView from '../../views/publish'
 import ProfileView from '../../views/profile'
 import TabBar, { type TabKey } from '../../components/tab-bar'
 import NavBar from '../../components/nav-bar'
+import { currentUser } from '../../api/auth'
 import { getTheme, type Theme } from '../../lib/theme'
 import './index.css'
-
-const TITLES: Record<TabKey, string> = {
-  home: "~/xxx's notes",
-  publish: 'new post',
-  profile: '~/me',
-}
 
 export default function Main() {
   const [tab, setTab] = useState<TabKey>('home')
   const [theme, setThemeState] = useState<Theme>(getTheme())
+  const [user, setUser] = useState(currentUser())
+
+  // 标题跟登录用户走：home 标签登录后是 ~/用户名（和 web 顶栏一致），未登录回落站名
+  const TITLES: Record<TabKey, string> = {
+    home: user ? `~/${user.username}` : "~/xxx's notes",
+    publish: 'new post',
+    profile: '~/me',
+  }
 
   // 主题切换（可能在 profile 视图里触发）→ 壳和菜单即时换色
   useEffect(() => {
     const onTheme = (t: Theme) => setThemeState(t)
     Taro.eventCenter.on('theme-change', onTheme)
     return () => Taro.eventCenter.off('theme-change', onTheme)
+  }, [])
+
+  // 登录/退出/改名 → 标题跟着换
+  useEffect(() => {
+    const onUser = () => setUser(currentUser())
+    Taro.eventCenter.on('user-updated', onUser)
+    return () => Taro.eventCenter.off('user-updated', onUser)
   }, [])
 
   // 管理页点「改」→ 切到发布视图（发布视图自己监听 edit-request 载入稿件）
