@@ -1,19 +1,28 @@
-/* 【样式】首页（对照设计稿 miniapp.css，值按 750 设计稿宽度） */
+/* 【样式】首页（对照设计稿 miniapp.css，值按 750 设计稿宽度）。
+   页面 = 固定块（搜索+筛选）+ ScrollView 列表区——列表动，其余一律不动 */
 .page {
-  padding: 24px 28px 170px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
   background: var(--bg);
-  min-height: 100vh;
 }
 
-/* 顶部固定块：搜索 + 筛选整块钉住，只让下面的列表滚（满宽背景条挡内容） */
+/* 顶部固定块：搜索 + 筛选，一开始就钉死 */
 .top-sticky {
-  position: sticky;
-  top: 0;
-  z-index: 60;
-  margin: 0 -28px;
-  padding: 8px 28px 14px;
+  flex-shrink: 0;
+  padding: 24px 28px 14px;
   background: var(--bg);
   border-bottom: 1px solid var(--line);
+}
+
+/* 列表滚动区（ScrollView）：唯一会动的部分 */
+.list-scroll {
+  flex: 1;
+  height: 0;
+  padding: 16px 28px 60px;
+  box-sizing: border-box;
 }
 
 .search-row {

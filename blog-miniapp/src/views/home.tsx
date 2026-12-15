@@ -1,8 +1,8 @@
-// 【页面】小程序首页：搜索吸顶 + all/posts/til 类型 + 全部/我的范围 + 分类/标签筛选 + 混排列表。用在：tab home。
+// 【页面】小程序首页：顶部块（搜索+筛选）钉死不动，列表在 ScrollView 里自己滚。
 // all = 长文与短笔记按时间混排；posts = 只看长文（流里穿插 TIL 迷你卡）；til = 只看短笔记。卡片点开详情/全文弹层。
 import { useEffect, useState } from 'react'
-import Taro, { useReachBottom, usePageScroll } from '@tarojs/taro'
-import { View, Text } from '@tarojs/components'
+import Taro from '@tarojs/taro'
+import { View, Text, ScrollView } from '@tarojs/components'
 import { fetchPosts } from '../api/posts'
 import { fetchTils } from '../api/tils'
 import { fetchTags } from '../api/tags'
@@ -37,9 +37,8 @@ export default function Home() {
   const [loading, setLoading] = useState(false)
   const [openTil, setOpenTil] = useState<Til | null>(null)
   const [err, setErr] = useState('')
-  const [scrollTop, setScrollTop] = useState(0) // 滚动位置：够深才亮「回顶」按钮
-
-  usePageScroll((e) => setScrollTop(e.scrollTop))
+  const [scrollTop, setScrollTop] = useState(0) // 列表滚动位置：够深才亮「回顶」按钮
+  const [scrollIntoView, setScrollIntoView] = useState('') // 回顶锚点（ScrollView 用）
 
   const loadPosts = async (p: number, cat: string | null, m: boolean, tagStr: string | null) => {
     setLoading(true)
@@ -98,8 +97,8 @@ export default function Home() {
     return () => Taro.eventCenter.off('user-updated', onUser)
   }, [])
 
-  // 触底翻页（all = 两路没到底的都翻）
-  useReachBottom(() => {
+  // 触底翻页（ScrollView 的 onScrollToLower，all = 两路没到底的都翻）
+  const onReachListBottom = () => {
     if (loading) return
     const morePosts = type !== 'til' && posts.length < total
     const moreTils = type !== 'posts' && tils.length < tilTotal
@@ -110,7 +109,13 @@ export default function Home() {
     }
     if (type === 'til' && moreTils) loadTils(tilPage + 1, mine, tag)
     if (type === 'posts' && morePosts) loadPosts(page + 1, category, mine, tag)
-  })
+  }
+
+  // 回顶：先清锚点再设，scrollIntoView 同值不重放
+  const goTop = () => {
+    setScrollIntoView('')
+    setTimeout(() => setScrollIntoView('list-top'), 50)
+  }
 
   // 类型切换：清掉 posts 专属的分类，重刷目标列表
   const switchType = (t: ContentType) => {
@@ -222,6 +227,15 @@ export default function Home() {
         )}
       </View>
 
+      {/* 列表滚动区：唯一会动的部分 */}
+      <ScrollView
+        scrollY
+        className="list-scroll"
+        scrollIntoView={scrollIntoView}
+        onScrollToLower={onReachListBottom}
+        onScroll={(e) => setScrollTop(e.detail.scrollTop)}
+      >
+      <View id="list-top" />
       <View className="count-row">
         <Text className="count">
           {type === 'til'
@@ -347,11 +361,13 @@ export default function Home() {
           <Text className="end">loading…</Text>
         </View>
       )}
+      </ScrollView>
+
       {/* 一键回顶：滚深了才出现 */}
       {scrollTop > 400 && (
         <View
           className="to-top"
-          onClick={() => Taro.pageScrollTo({ scrollTop: 0, duration: 200 })}
+          onClick={goTop}
         >
           <Text>↑</Text>
         </View>

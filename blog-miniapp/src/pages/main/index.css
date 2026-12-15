@@ -1,10 +1,14 @@
-/* 【样式】单页壳：视图 display 切换（常驻不销毁）。
-   根节点显式设 color——主题变量在此翻转，未设色的后代（菜单小图标等）靠继承才能拿到正确色 */
+/* 【样式】单页壳：flex 三段（导航 / 视图区 / tab 栏）各占各高，视图 display 切换（常驻不销毁）。
+   根节点显式设 color——主题变量在此翻转，未设色的后代（菜单小图标等）靠继承才能拿到正确色。
+   视图区独立滚动：首页在里面再做「筛选固定 + 列表 ScrollView」，别依赖页面级滚动。 */
 .shell {
   background: var(--bg, #0d1117);
   background-color: #0d1117;
   color: var(--text);
-  min-height: 100vh;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 .theme-light {
   background-color: #f6f8fa;
@@ -14,4 +18,8 @@
 }
 .view.on {
   display: block;
+  flex: 1;
+  height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }

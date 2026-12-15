@@ -1,12 +1,8 @@
-/* 【样式】底部菜单（壳页内组件，fixed 沉底）。
+/* 【样式】底部菜单（壳 flex 布局的末块，流内分高——不 fixed，配合壳层内容区独立滚动）。
    注意：自定义 tabBar 是独立组件（样式隔离），CSS 变量不能靠外面的 page/app.wxss 传进来——
    这里自带一整套两主题变量，theme 类切的就是本地变量。 */
 .tab-bar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 90;
+  flex-shrink: 0;
   /* 暗色（默认） */
   --bg: #0d1117;
   --card: #161b22;
