@@ -1,18 +1,19 @@
-// 【页面】设置：站主资料编辑（写入 /api/site，Hero whoami / 名片 / 关于页同源渲染）+ AI 配置入口。
-// 用在：路由 /settings（登录后）。个人站先不做角色细分——登录即可编辑。
+// 【页面】设置：个人资料编辑（写入 /api/profile，按用户隔离）+ AI 配置入口。
+// 用在：路由 /settings（登录后）。名字 = 用户名（只读展示，改名走 /api/auth/me）。
 import { useEffect, useState, type FormEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { fetchSite, updateSite } from '@/api/catalog'
+import { fetchProfile, updateProfile } from '@/api/catalog'
 import { useToast } from '@/contexts/toast'
+import { useAuth } from '@/contexts/auth'
 import LlmSettings from '@/components/llm-settings'
 
 export default function Settings() {
   const { show } = useToast()
+  const { user } = useAuth()
   const qc = useQueryClient()
   const [llmOpen, setLlmOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [form, setForm] = useState({
-    name: '',
     role: '',
     intro: '',
     bio: '',
@@ -26,12 +27,11 @@ export default function Settings() {
     rss: '',
   })
 
-  // 从接口拉当前值填表（只拉一次；别用 useSite 的合并对象做依赖，它每次渲染都是新引用）
+  // 从接口拉自己的资料填表（只拉一次；别用 useSite 的合并对象做依赖，它每次渲染都是新引用）
   useEffect(() => {
-    fetchSite()
+    fetchProfile()
       .then((d) =>
         setForm({
-          name: d.name,
           role: d.role,
           intro: d.intro,
           bio: d.bio,
@@ -54,14 +54,9 @@ export default function Settings() {
 
   const submit = async (ev: FormEvent) => {
     ev.preventDefault()
-    if (!form.name.trim()) {
-      show('站主名不能为空', 'error')
-      return
-    }
     setBusy(true)
     try {
-      await updateSite({
-        name: form.name.trim(),
+      await updateProfile({
         role: form.role.trim(),
         intro: form.intro.trim(),
         bio: form.bio.trim(),
@@ -74,7 +69,7 @@ export default function Settings() {
         },
         contacts: { email: form.email.trim(), github: form.github.trim(), rss: form.rss.trim() },
       })
-      qc.invalidateQueries({ queryKey: ['site'] })
+      qc.invalidateQueries({ queryKey: ['profile'] })
       show('资料已保存', 'success')
     } catch (e) {
       show((e as Error).message || '保存失败', 'error')
@@ -97,8 +92,8 @@ export default function Settings() {
         </p>
 
         <form onSubmit={submit} className="mt-8">
-          <div className={label}>name · 站主名</div>
-          <input className={field} value={form.name} onChange={set('name')} placeholder="显示在 ~/xxx" />
+          <div className={label}>name · 用户名（改名在小程序「设置」里）</div>
+          <input className={`${field} opacity-70`} value={user?.username ?? ''} readOnly placeholder="随账号走" />
 
           <div className={label}>role · 名片头衔</div>
           <input className={field} value={form.role} onChange={set('role')} placeholder="前端开发 × AI · 4 年经验" />

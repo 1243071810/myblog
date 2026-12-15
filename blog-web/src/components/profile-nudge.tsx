@@ -1,5 +1,5 @@
-// 【组件】完善资料引导：登录后站主资料还是默认/缺项时提示去 /settings 补（产品化 onboarding）。
-// 可关闭（localStorage 记忆）；资料补全后自动消失。用在：Layout 吸顶导航下方。
+// 【组件】完善资料引导：登录后自己的资料还没保存过（filled=false）时提示去 /settings 补。
+// 可关闭（localStorage 记忆）；保存过一次后自动消失。用在：Layout 吸顶导航下方。
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/contexts/auth'
@@ -12,8 +12,8 @@ export default function ProfileNudge() {
   const site = useSite()
   const [off, setOff] = useState(() => localStorage.getItem(OFF_KEY) === '1')
 
-  const incomplete = site.name === 'xxx' || !site.bio.trim() || site.whoami.stack.length === 0
-  if (!user || off || !incomplete) return null
+  // filled：接口回的真值（默认 true 兜底——没拉到数据前不乱提示）
+  if (!user || off || site.filled) return null
 
   return (
     <div className="border-b border-purple/40 bg-purple/10">

@@ -35,4 +35,6 @@ export const site = {
     github: '',
     rss: '',
   },
+  // 没拉到自己资料前 = true（别乱弹完善提示）；接口的 filled 才是真值
+  filled: true,
 }
