@@ -18,6 +18,7 @@
 }
 .view.on {
   display: block;
+  position: relative; /* 首页用绝对定位撑满它（height:100% 对 flex 派生高度在小程序不可靠） */
   flex: 1;
   height: 0;
   overflow-y: auto;

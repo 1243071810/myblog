@@ -2,6 +2,8 @@
    注意：自定义 tabBar 是独立组件（样式隔离），CSS 变量不能靠外面的 page/app.wxss 传进来——
    这里自带一整套两主题变量，theme 类切的就是本地变量。 */
 .tab-bar {
+  position: relative; /* 流内分高，但要定位上下文 + 层级——凸起 ➕ 会探出栏外，不能被内容盖住 */
+  z-index: 90;
   flex-shrink: 0;
   /* 暗色（默认） */
   --bg: #0d1117;
