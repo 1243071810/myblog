@@ -338,6 +338,15 @@ export default function PostDetail() {
                         ? '✦ 让 AI 按本文出题'
                         : '✦ 让 AI 换一批题'}
                   </button>
+                  {/* 没配 key 时的常驻引导（点了按钮也会弹提示）——直接去设置 */}
+                  {!getLlmConfig() && (
+                    <Link
+                      to="/settings"
+                      className="text-[11px] text-purple transition-colors hover:underline"
+                    >
+                      配置 API Key 后才能出题 →
+                    </Link>
+                  )}
                 </div>
                 {/* AI 出的题追加在这里（默认三问不覆盖），出题中默认题照常可点 */}
                 {aiQuestions.length > 0 && (

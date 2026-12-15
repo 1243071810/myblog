@@ -135,9 +135,16 @@ export default function Detail() {
       Taro.showToast({ title: '请先在「我的」登录', icon: 'none' })
       return
     }
-    // BYOK 门禁：没配 API Key 不给出题（不烧 token）；已生成过的题在缓存里，打开就免费显示
+    // BYOK 门禁：没配 API Key 不给出题（不烧 token）；弹窗引导去配置，已生成过的题照常显示
     if (!getLlmConfig()) {
-      Taro.showToast({ title: '先配置 API Key 才能让 AI 出题（设置 → AI 配置）', icon: 'none' })
+      Taro.showModal({
+        title: '需要 API Key',
+        content: '配置自己的 API Key 后才能让 AI 出题（不配置不烧 token）',
+        confirmText: '去设置',
+        success: (r) => {
+          if (r.confirm) Taro.navigateTo({ url: '/pages/settings/index' })
+        },
+      })
       return
     }
     if (!post || sugBusy) return
