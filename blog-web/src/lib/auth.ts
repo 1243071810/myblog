@@ -30,8 +30,10 @@ export function decodeToken(token: string): AuthUser | null {
     const bin = atob(payload.replace(/-/g, '+').replace(/_/g, '/'))
     // atob 只还原出字节（Latin-1 字符串），payload 是 UTF-8——直接 parse 中文用户名会变乱码，先按 UTF-8 解码
     const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0))
-    const data = JSON.parse(new TextDecoder('utf-8').decode(bytes)) as { id?: number; username?: string }
+    const data = JSON.parse(new TextDecoder('utf-8').decode(bytes)) as { id?: number; username?: string; exp?: number }
     if (typeof data.id === 'number' && typeof data.username === 'string') {
+      // 过期 token 当没登录——否则游客态会残留用户信息（「我的」筛选之类的入口穿帮）
+      if (data.exp && data.exp * 1000 < Date.now()) return null
       return { id: data.id, username: data.username }
     }
     return null

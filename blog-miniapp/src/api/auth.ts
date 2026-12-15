@@ -54,6 +54,8 @@ export function currentUser(): CurrentUser | null {
   if (!token) return null
   try {
     const payload = JSON.parse(base64Decode(token.split('.')[1]))
+    // 过期 token 当没登录——否则游客态会残留用户信息（「我的」筛选之类的入口穿帮）
+    if (payload.exp && payload.exp * 1000 < Date.now()) return null
     return { id: payload.id, username: payload.username }
   } catch {
     return null
