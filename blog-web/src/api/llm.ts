@@ -58,6 +58,69 @@ export async function testLlm(cfg: LlmConfig): Promise<void> {
   }
 }
 
+// 一次性补全（非流式）：AI 起草这类小活用，返回整段文本
+export async function llmChat(cfg: LlmConfig, messages: LlmMessage[], maxTokens = 1200): Promise<string> {
+  const res = await fetch(`${cfg.baseUrl}/chat/completions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.apiKey}` },
+    body: JSON.stringify({ model: cfg.model, messages, max_tokens: maxTokens }),
+  })
+  if (!res.ok) {
+    const body = await res.text().catch(() => '')
+    throw new Error(`生成失败（${res.status}）${body.slice(0, 120)}`)
+  }
+  const data = await res.json()
+  return data.choices?.[0]?.message?.content ?? ''
+}
+
+// —— AI 起草：把写作台已输入的标题+正文当提示词，生成草稿填回去 ——
+export interface Draft {
+  title: string
+  content: string
+}
+
+function parseDraft(text: string): Draft {
+  const m = text.match(/\{[\s\S]*\}/)
+  if (m) {
+    try {
+      const j = JSON.parse(m[0])
+      if (j.title || j.content) {
+        return { title: String(j.title ?? '').trim(), content: String(j.content ?? '').trim() }
+      }
+    } catch { /* 兜底走整段 */ }
+  }
+  return { title: '', content: text.trim() }
+}
+
+export async function llmDraft(cfg: LlmConfig, mode: 'post' | 'til', hint: string): Promise<Draft> {
+  const sys =
+    mode === 'til'
+      ? [
+          '你是技术博客写作助手。根据用户的提示生成一条 TIL（Today I Learned）短笔记草稿。',
+          '要求：',
+          '- title：≤20 字，具体有信息量，不要「学习笔记」这类空话',
+          '- content：≤280 字，直接给结论/要点/坑，可含一小段代码（``` 围栏）',
+          '- 言简意赅，口吻自然，不要客套',
+          '只输出 JSON：{"title":"...","content":"..."}，不要任何解释',
+        ].join('\n')
+      : [
+          '你是技术博客写作助手。根据用户的提示生成一篇技术短文草稿（Markdown）。',
+          '要求：',
+          '- title：≤30 字，具体有信息量',
+          '- content：300~800 字，2~4 个 ## 小节，要点式、可执行，不要空话；需要时给代码块',
+          '只输出 JSON：{"title":"...","content":"..."}，不要任何解释',
+        ].join('\n')
+  const answer = await llmChat(
+    cfg,
+    [
+      { role: 'system', content: sys },
+      { role: 'user', content: `以下是我的提示词（标题和正文的草稿输入）：\n${hint}` },
+    ],
+    mode === 'til' ? 700 : 2200,
+  )
+  return parseDraft(answer)
+}
+
 // 流式问答：SSE 逐段吐增量文本（和后端 llm.js 同协议）
 export async function* llmChatStream(
   messages: LlmMessage[],

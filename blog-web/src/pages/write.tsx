@@ -11,6 +11,7 @@ import { useTil } from '@/hooks/use-tils'
 import { useTags } from '@/hooks/use-catalog'
 import MarkdownView from '@/components/markdown-view'
 import TagInput from '@/components/tag-input'
+import { getLlmConfig, llmDraft } from '@/api/llm'
 import { errText, useToast } from '@/contexts/toast'
 import { CATEGORIES } from '@/lib/categories'
 import { site } from '@/config/site'
@@ -46,7 +47,33 @@ export default function Write() {
   const [savedAt, setSavedAt] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
+  const [aiBusy, setAiBusy] = useState(false)
   const taRef = useRef<HTMLTextAreaElement>(null)
+
+  // AI 起草：把已输入的标题+正文当提示词，生成草稿替换两栏（TIL 生成短笔记、文章生成带小节的草稿）
+  const aiDraft = async () => {
+    const cfg = getLlmConfig()
+    if (!cfg) {
+      show('先配置 API Key 才能 AI 起草（⚙ 设置 → AI 配置）', 'error')
+      return
+    }
+    const hint = `${title}\n${content}`.trim()
+    if (!hint) {
+      show('先写两句你想记什么，AI 才有提示词', 'error')
+      return
+    }
+    setAiBusy(true)
+    try {
+      const d = await llmDraft(cfg, mode, hint)
+      if (d.title) setTitle(d.title)
+      if (d.content) setContent(d.content)
+      show('已生成草稿，继续编辑即可', 'success')
+    } catch (e) {
+      show(errText(e), 'error')
+    } finally {
+      setAiBusy(false)
+    }
+  }
   const navigate = useNavigate()
   const { show } = useToast()
 
@@ -268,7 +295,18 @@ export default function Write() {
               <i className="h-2.5 w-2.5 rounded-full bg-[#27c93f]" />
               <span className="ml-2">draft.md</span>
             </div>
-            <span>markdown</span>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={aiDraft}
+                disabled={aiBusy}
+                className="cursor-pointer rounded-full border border-purple/50 bg-purple/10 px-2.5 py-0.5 text-[11px] text-purple transition-colors hover:bg-purple hover:text-white disabled:opacity-60"
+                title="把当前标题+正文当提示词，生成草稿替换"
+              >
+                {aiBusy ? '✦ 起草中…' : '✦ AI 起草'}
+              </button>
+              <span>markdown</span>
+            </div>
           </div>
           <textarea
             ref={taRef}
