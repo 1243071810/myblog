@@ -112,10 +112,9 @@ export interface AiSource {
   excerpt: string
 }
 
-/** 站主资料（C 方案）：GET /api/site 公开读 / PUT /api/site 登录后改；小程序设置页编辑，web 端渲染 */
-export interface SiteInfo {
+/** 个人资料（按用户隔离）：GET/PUT /api/profile（登录后读写自己的）；name 回填用户名，不可写 */
+export interface UserProfile {
   name: string
-  avatar: string
   role: string
   intro: string
   bio: string
@@ -123,4 +122,6 @@ export interface SiteInfo {
   whoami: { role: string; stack: string[]; years: number; line1: string; line2: string }
   /** 名片联系方式（空串 = 不显示该项） */
   contacts: { email: string; github: string; rss: string }
+  /** 保存过一次 = true，「完善资料」引导横幅看它 */
+  filled: boolean
 }

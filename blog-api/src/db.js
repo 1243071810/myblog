@@ -70,13 +70,11 @@ db.exec(`
     created_at  TEXT DEFAULT CURRENT_TIMESTAMP,
     updated_at  TEXT DEFAULT CURRENT_TIMESTAMP
   );
-  CREATE TABLE IF NOT EXISTS site_settings (
-    id   INTEGER PRIMARY KEY CHECK (id = 1),
-    data TEXT NOT NULL DEFAULT '{}'
+  CREATE TABLE IF NOT EXISTS user_profiles (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id),
+    data    TEXT NOT NULL DEFAULT '{}'
   );
 `);
-// 站点资料只有一行（id=1）：没行先插个空对象，后面 UPDATE 才有得改（默认值在 routes/site.js 的 DEFAULTS 里补）
-db.prepare("INSERT OR IGNORE INTO site_settings (id, data) VALUES (1, '{}')").run();
 
 // posts 补列（系列归属 + 系列内顺序 + 分类）。已有库跑这段只补列，不重建表、不丢数据。
 const postCols = db.prepare('PRAGMA table_info(posts)').all().map((c) => c.name);
