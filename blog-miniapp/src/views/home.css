@@ -31,7 +31,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 14px;
-  margin: 24px 0 8px;
+  margin: 0 0 8px;
 }
 .chip {
   border: 1px solid var(--line);
@@ -46,13 +46,14 @@
   border-color: var(--blue);
   background: rgba(88, 166, 255, 0.12);
 }
-/* 一级范围切换（全部 / 我的）：比分类 chip 大一号，「我的」选中实色绿 */
+/* 一级范围切换（全部 / 我的）：比分类 chip 大一号，「我的」选中实色绿。
+   上留 26px 和搜索框拉开、下留 14px 紧贴分类行 */
 .scope-row {
   display: inline-flex;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 12px;
-  margin-bottom: 18px;
+  margin: 26px 0 14px;
 }
 .scope {
   padding: 14px 36px;
@@ -67,6 +68,36 @@
 .scope.mine.on {
   color: #fff;
   background: var(--green);
+}
+/* 标签筛选（和 web 首页同款）：开关虚线胶囊 + 标签行 */
+.chip.dashed {
+  border-style: dashed;
+  background: transparent;
+}
+.chip.on.purple {
+  color: var(--purple);
+  border-color: var(--purple);
+  background: rgba(163, 113, 247, 0.12);
+}
+.tag-row {
+  margin: 12px 0 4px;
+}
+.tchip {
+  border: 1px dashed var(--line);
+  border-radius: 99px;
+  padding: 8px 22px;
+  font-family: monospace;
+  font-size: 21px;
+  color: var(--purple);
+  background: var(--card);
+}
+.tchip.on {
+  border-style: solid;
+  border-color: var(--purple);
+  background: rgba(163, 113, 247, 0.14);
+}
+.tchip.clear {
+  color: var(--muted);
 }
 
 .count-row {

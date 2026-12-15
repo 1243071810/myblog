@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import Taro, { useReachBottom } from '@tarojs/taro'
 import { View, Text } from '@tarojs/components'
 import { fetchPosts } from '../api/posts'
+import { fetchTags } from '../api/tags'
 import { api, apiHost } from '../api/client'
 import { currentUser } from '../api/auth'
 import type { PostListItem, Til, TilListResponse } from '../api/types'
@@ -15,6 +16,9 @@ const CATEGORIES = ['frontend', 'backend', 'ai', 'engineering']
 export default function Home() {
   const [category, setCategory] = useState<string | null>(null)
   const [mine, setMine] = useState(false) // 「我的」范围筛选（登录后才显示入口）
+  const [tag, setTag] = useState<string | null>(null) // 标签筛选（和 web 首页同款）
+  const [tagsOpen, setTagsOpen] = useState(false) // 标签行默认收起
+  const [allTags, setAllTags] = useState<string[]>([])
   const [user, setUser] = useState(currentUser())
   const [posts, setPosts] = useState<PostListItem[]>([])
   const [total, setTotal] = useState(0)
@@ -24,11 +28,11 @@ export default function Home() {
   const [err, setErr] = useState('')
   const [til, setTil] = useState<Til | null>(null)
 
-  const load = async (p: number, cat: string | null, m: boolean) => {
+  const load = async (p: number, cat: string | null, m: boolean, tagStr: string | null) => {
     setLoading(true)
     setErr('')
     try {
-      const d = await fetchPosts(p, 10, cat ?? undefined, m)
+      const d = await fetchPosts(p, 10, cat ?? undefined, m, tagStr ?? undefined)
       setPosts((prev) => (p === 1 ? d.list : [...prev, ...d.list]))
       setTotal(d.total)
       setPage(p)
@@ -41,10 +45,14 @@ export default function Home() {
   }
 
   useEffect(() => {
-    load(1, null, false)
+    load(1, null, false, null)
     // 首页流里的 TIL 迷你卡
     api<TilListResponse>('/til?size=1')
       .then((d) => setTil(d.list[0] ?? null))
+      .catch(() => {})
+    // 标签直达（和 web 首页同款：默认收起，点开才显示）
+    fetchTags()
+      .then((d) => setAllTags(d.list.slice(0, 12).map((t) => t.name)))
       .catch(() => {})
   }, [])
 
@@ -57,24 +65,31 @@ export default function Home() {
 
   // 触底翻页
   useReachBottom(() => {
-    if (!loading && posts.length < total) load(page + 1, category, mine)
+    if (!loading && posts.length < total) load(page + 1, category, mine, tag)
   })
 
   const switchCategory = (c: string) => {
     const cat = category === c ? null : c // 点已选中的分类 = 取消
     setCategory(cat)
-    load(1, cat, mine)
+    load(1, cat, mine, tag)
   }
 
   const toggleMine = () => {
     setMine(true)
-    load(1, category, true)
+    load(1, category, true, tag)
+  }
+
+  const toggleTag = (t: string) => {
+    const next = tag === t ? null : t // 点已选中的标签 = 取消
+    setTag(next)
+    load(1, category, mine, next)
   }
 
   const showAll = () => {
     setMine(false)
     setCategory(null)
-    load(1, null, false)
+    setTag(null)
+    load(1, null, false, null)
   }
 
   const openPost = (id: number) => Taro.navigateTo({ url: `/pages/detail/index?id=${id}` })
@@ -95,14 +110,34 @@ export default function Home() {
         {user && <Text className={`scope mine ${mine ? 'on' : ''}`} onClick={toggleMine}>我的</Text>}
       </View>
 
-      {/* 二级细分：分类（可与范围叠加；点已选中的分类即取消） */}
+      {/* 二级细分：分类 + 标签（可与范围叠加；点已选中的即取消） */}
       <View className="chips-row">
         {CATEGORIES.map((c) => (
           <Text key={c} className={`chip ${category === c ? 'on' : ''}`} onClick={() => switchCategory(c)}>
             {c}
           </Text>
         ))}
+        {/* 标签开关：默认收起（和 web 首页同款），选中标签时常开 */}
+        <Text className={`chip dashed ${tag ? 'on purple' : ''}`} onClick={() => setTagsOpen((o) => !o)}>
+          # tags {tag ? `· ${tag} ${tagsOpen ? '▴' : '▾'}` : tagsOpen ? '▴' : '▾'}
+        </Text>
       </View>
+
+      {/* 标签行（可折叠）：点选按标签筛文章，再点一次取消 */}
+      {tagsOpen && allTags.length > 0 && (
+        <View className="chips-row tag-row">
+          {allTags.map((t) => (
+            <Text key={t} className={`tchip ${tag === t ? 'on' : ''}`} onClick={() => toggleTag(t)}>
+              #{t}
+            </Text>
+          ))}
+          {tag && (
+            <Text className="tchip clear" onClick={() => toggleTag(tag)}>
+              ✕ 清除标签
+            </Text>
+          )}
+        </View>
+      )}
 
       <View className="count-row">
         <Text className="count">
