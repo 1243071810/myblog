@@ -9,7 +9,6 @@ import { useTags } from '@/hooks/use-catalog'
 import { useAuth } from '@/contexts/auth'
 import Hero from '@/components/hero'
 import PostCard from '@/components/post-card'
-import TilCard from '@/components/til-card'
 import TilMini from '@/components/til-mini'
 import Pagination from '@/components/pagination'
 import Sidebar from '@/components/sidebar'
@@ -211,11 +210,12 @@ export default function Home() {
 
           {pinned && <PostCard post={pinned} pinned />}
           {pinned && latestTil && <TilMini til={latestTil} />}
+          {/* 「我的」里的 TIL 用列表同款迷你卡，和文章卡视觉统一 */}
           {feed.map((item) =>
             item.kind === 'post' ? (
               <PostCard key={`p${item.p.id}`} post={item.p} />
             ) : (
-              <TilCard key={`t${item.t.id}`} til={item.t} layout="waterfall" />
+              <TilMini key={`t${item.t.id}`} til={item.t} />
             ),
           )}
 
