@@ -1,17 +1,24 @@
 /* 【样式】文章详情（深色打底 + 显式铺满，防微信默认白底外露）。
-   布局 = flex 三段（导航/正文 ScrollView/操作栏）：上下固定，只有正文滚（和首页同款思路） */
+   布局 = 绝对定位三段（顶部块 / 正文 ScrollView / 操作栏）：上下固定只滚正文，
+   ScrollView 的 top/bottom 由 JS 实测内联指定（flex 高度链在小程序不可靠，首页同款思路）。 */
 .page {
   background: var(--bg);
-  height: 100vh;
-  display: flex;
-  flex-direction: column;
+  position: absolute;
+  inset: 0;
   overflow: hidden;
   padding: 0;
 }
 
-/* 阅读进度条：贴导航下缘的轨道（宽度随滚动变化） */
+/* 顶部固定块：导航 + 进度条 */
+.top-block {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  background: var(--bg);
+}
 .progress-track {
-  flex-shrink: 0;
   height: 6px;
 }
 .progress {
@@ -22,8 +29,9 @@
 
 /* 正文滚动区：唯一会动的部分 */
 .article-scroll {
-  flex: 1;
-  height: 0;
+  position: absolute;
+  left: 0;
+  right: 0;
 }
 .article-inner {
   padding: 16px 28px 40px;
@@ -60,14 +68,18 @@
   flex-shrink: 0;
   width: 68px;
   height: 68px;
-  margin-top: 2px;
   border: 1px solid var(--purple);
   border-radius: 14px;
   background: rgba(163, 113, 247, 0.12);
   color: var(--purple);
-  font-size: 36px;
+  font-size: 48px;
   line-height: 64px;
   text-align: center;
+}
+.title-main {
+  flex: 1;
+  min-width: 0;
+  position: relative;
 }
 .title {
   display: block;
@@ -76,19 +88,33 @@
   line-height: 1.4;
   color: var(--text);
 }
-/* 标题过长：默认两行省略（clamp 挂在包裹层，weapp 对 View 的 line-clamp 支持更稳），点标题展开 */
+/* 标题超出两行：裁两行，右下角小箭头提示可展开（点整行标题切换） */
+.title-box {
+  position: relative;
+}
 .title-box.clamp {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.title-toggle {
-  display: block;
-  margin-top: 8px;
-  font-family: monospace;
-  font-size: 20px;
-  color: var(--blue);
+.title-arrow {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding-left: 16px;
+  font-size: 24px;
+  color: var(--muted);
+  background: var(--bg);
+}
+/* 隐藏孪生：不裁切，量真实高度判断是否溢出 */
+.title-measure {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 /* 快速回顶 / 到底 浮动按钮（右下角、操作栏上方） */
@@ -290,14 +316,17 @@
 }
 
 .action-bar {
-  flex-shrink: 0;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
   background: var(--bg);
   border-top: 1px solid var(--line);
   display: flex;
   justify-content: space-around;
   align-items: center;
   padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
-  z-index: 98;
+  z-index: 20;
 }
 .act {
   font-size: 32px;

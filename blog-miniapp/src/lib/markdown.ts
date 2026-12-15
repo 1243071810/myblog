@@ -109,6 +109,8 @@ export function extractHeadings(src: string, prefix = 'md'): Array<{ id: string;
 }
 
 // 行内语法 → rich-text 节点：**加粗** / `行内代码` / [文字](链接)
+// 注意：rich-text 元素节点用 name（tag 名），type 只有 'text' 一种——
+// 早先写成 type:'strong' 会被微信整块丢弃，表现为「加粗/代码里的文字被吞」。
 export function inlineNodes(text: string): any[] {
   const nodes: any[] = []
   const re = /(\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\(([^)]+)\))/g
@@ -116,9 +118,9 @@ export function inlineNodes(text: string): any[] {
   let m: RegExpExecArray | null
   while ((m = re.exec(text)) !== null) {
     if (m.index > last) nodes.push({ type: 'text', text: text.slice(last, m.index) })
-    if (m[2]) nodes.push({ type: 'strong', children: [{ type: 'text', text: m[2] }] })
-    else if (m[3]) nodes.push({ type: 'code', children: [{ type: 'text', text: m[3] }] })
-    else nodes.push({ type: 'a', attrs: { href: m[5] }, children: [{ type: 'text', text: m[4] }] })
+    if (m[2]) nodes.push({ name: 'strong', children: [{ type: 'text', text: m[2] }] })
+    else if (m[3]) nodes.push({ name: 'code', children: [{ type: 'text', text: m[3] }] })
+    else nodes.push({ name: 'a', attrs: { href: m[5] }, children: [{ type: 'text', text: m[4] }] })
     last = m.index + m[0].length
   }
   if (last < text.length) nodes.push({ type: 'text', text: text.slice(last) })

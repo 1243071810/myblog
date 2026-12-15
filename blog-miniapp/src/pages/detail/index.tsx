@@ -41,8 +41,9 @@ export default function Detail() {
   const [progress, setProgress] = useState(0)
   // 点赞/收藏：真数据（详情接口带计数和我的标记）
   const [inter, setInter] = useState({ likes: 0, favorites: 0, liked: false, favorited: false })
-  // 标题过长：默认两行省略，点标题展开/收起
+  // 标题过长：默认两行省略，点标题展开/收起（titleOverflow 由隐藏孪生实测）
   const [titleOpen, setTitleOpen] = useState(false)
+  const [titleOverflow, setTitleOverflow] = useState(false)
   // 全文大纲：☰ 按钮弹出，点章节锚点跳转
   const [tocOpen, setTocOpen] = useState(false)
   const [scrollIntoView, setScrollIntoView] = useState('')
@@ -104,16 +105,32 @@ export default function Detail() {
 
   // 顶部阅读进度条：跟正文 ScrollView 的滚动联动（正文是唯一会动的区域）
   const [viewH, setViewH] = useState(0) // 正文滚动区可视高度（量一次算百分比用）
+  const [topH, setTopH] = useState(0) // 顶部块（导航+进度条）高度——正文滚动区的 top
+  const [barH, setBarH] = useState(0) // 底部操作栏高度——正文滚动区的 bottom
+
+  // 一次量齐：布局两段高度 + 标题是否超出两行（隐藏孪生对比）
   useEffect(() => {
     setTimeout(() => {
-      Taro.createSelectorQuery()
-        .select('.article-scroll')
-        .boundingClientRect((rect) => {
-          const h = (rect as { height?: number } | null)?.height
-          if (h && h > 0) setViewH(h)
-        })
-        .exec()
-    }, 50)
+      const q = Taro.createSelectorQuery()
+      q.select('.top-block').boundingClientRect()
+      q.select('.action-bar').boundingClientRect()
+      q.select('.title-measure').boundingClientRect()
+      q.select('.title-box').boundingClientRect()
+      q.select('.article-scroll').boundingClientRect()
+      q.exec((res) => {
+        const num = (r: unknown) => ((r as { height?: number } | null)?.height ?? 0)
+        const top = num(res?.[0])
+        const bar = num(res?.[1])
+        const full = num(res?.[2])
+        const clamped = num(res?.[3])
+        const view = num(res?.[4])
+        if (top > 0) setTopH(top)
+        if (bar > 0) setBarH(bar)
+        if (view > 0) setViewH(view)
+        // 孪生比裁切盒高（容忍 2px）→ 标题真超了才出展开箭头
+        setTitleOverflow(full > 0 && clamped > 0 && full > clamped + 2)
+      })
+    }, 80)
   }, [state])
 
   const onArticleScroll = (e: { detail: { scrollTop: number; scrollHeight: number } }) => {
@@ -178,16 +195,19 @@ export default function Detail() {
 
   return (
     <View className={`page ${theme}`}>
-      <NavBar title="文章" onBack={() => Taro.navigateBack()} />
-      {/* 阅读进度条（贴在自定义导航栏下缘，随正文滚动） */}
-      <View className="progress-track">
-        <View className="progress" style={{ width: `${progress}%` }} />
+      {/* 顶部固定块：导航 + 进度条（绝对定位，整页不滚） */}
+      <View className="top-block">
+        <NavBar title="文章" onBack={() => Taro.navigateBack()} />
+        <View className="progress-track">
+          <View className="progress" style={{ width: `${progress}%` }} />
+        </View>
       </View>
 
-      {/* 正文滚动区：唯一会动的部分（首页同款布局——上下固定只滚内容） */}
+      {/* 正文滚动区：唯一会动的部分（top/bottom 由实测高度内联指定） */}
       <ScrollView
         scrollY
         className="article-scroll"
+        style={{ top: `${topH}px`, bottom: `${barH}px` }}
         scrollIntoView={scrollIntoView}
         onScroll={onArticleScroll}
       >
@@ -207,24 +227,23 @@ export default function Detail() {
 
           {post && (
             <View>
-              {/* 文章头：☰ 大纲按钮在标题左侧；标题过长点标题展开/收起 */}
+              {/* 文章头：☰ 大纲按钮在标题左侧；标题超出两行点整行展开/收起，右下角小箭头提示 */}
               <View className="head">
                 <View className="title-row">
                   {headings.length > 0 && (
                     <Text className="toc-btn" onClick={() => setTocOpen(true)}>☰</Text>
                   )}
-                  <View
-                    className={`title-box ${titleOpen ? '' : 'clamp'}`}
-                    onClick={() => setTitleOpen(!titleOpen)}
-                  >
-                    <Text className="title">{post.title}</Text>
+                  <View className="title-main" onClick={() => setTitleOpen(!titleOpen)}>
+                    <View className={`title-box ${titleOpen ? '' : 'clamp'}`}>
+                      <Text className="title">{post.title}</Text>
+                      {titleOverflow && <Text className="title-arrow">{titleOpen ? '▴' : '▾'}</Text>}
+                    </View>
+                    {/* 隐藏孪生：不裁切的真实高度，用来判断是否超出两行 */}
+                    <View className="title-measure" id="title-measure">
+                      <Text className="title">{post.title}</Text>
+                    </View>
                   </View>
                 </View>
-                {post.title.length > 18 && (
-                  <Text className="title-toggle" onClick={() => setTitleOpen(!titleOpen)}>
-                    {titleOpen ? '收起 ▴' : '展开 ▾'}
-                  </Text>
-                )}
                 <View className="meta">
                   <Text>@ {post.author}</Text>
                   <Text>{post.created_at.slice(0, 10)}</Text>
@@ -270,8 +289,9 @@ export default function Detail() {
                 </View>
               </View>
             )}
-            {/* 自由提问 */}
+            {/* 自由提问：问 AI 在左，输入框在右 */}
             <View className="ask-row">
+              <Text className="ask-btn" onClick={() => goAsk(askText)}>问 AI</Text>
               <Input
                 className="ask-input"
                 value={askText}
@@ -281,7 +301,6 @@ export default function Detail() {
                 onInput={(e) => setAskText(e.detail.value)}
                 onConfirm={() => goAsk(askText)}
               />
-              <Text className="ask-btn" onClick={() => goAsk(askText)}>问 AI</Text>
             </View>
           </View>
             </View>
