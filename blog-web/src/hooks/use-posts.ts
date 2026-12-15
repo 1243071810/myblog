@@ -16,11 +16,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { fetchMyPosts, fetchPost, fetchPosts } from '@/api/posts'
 
-// 文章列表（分页 + 可选分类/标签筛选）。任一参数变 → queryKey 变 → 自动发新请求 + 各自缓存
-export function usePosts(page = 1, size = 10, category?: string, tag?: string) {
+// 文章列表（分页 + 可选分类/标签/「我的」筛选）。任一参数变 → queryKey 变 → 自动发新请求 + 各自缓存
+export function usePosts(page = 1, size = 10, category?: string, tag?: string, mine = false) {
   return useQuery({
-    queryKey: ['posts', { page, size, category: category ?? null, tag: tag ?? null }],
-    queryFn: () => fetchPosts(page, size, category, tag),
+    queryKey: ['posts', { page, size, category: category ?? null, tag: tag ?? null, mine }],
+    queryFn: () => fetchPosts(page, size, category, tag, mine),
   })
 }
 

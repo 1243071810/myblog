@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { usePosts } from '@/hooks/use-posts'
 import { useTils } from '@/hooks/use-tils'
 import { useTags } from '@/hooks/use-catalog'
+import { useAuth } from '@/contexts/auth'
 import Hero from '@/components/hero'
 import PostCard from '@/components/post-card'
 import TilMini from '@/components/til-mini'
@@ -24,20 +25,23 @@ function SkeletonCard() {
 }
 
 export default function Home() {
+  const { user } = useAuth()
   const [page, setPage] = useState(1)
   // category: null = all。筛选按钮是四大分类（设计稿），和文章卡片上的技术标签是两套东西
   const [category, setCategory] = useState<string | null>(null)
   // 标签筛选：默认收起，用户点开才显示（和分类并列的第二维度）
   const [tag, setTag] = useState<string | null>(null)
   const [tagsOpen, setTagsOpen] = useState(false)
-  const { data, isPending, isError, error } = usePosts(page, PAGE_SIZE, category ?? undefined, tag ?? undefined)
+  // 「我的」范围筛选：只看自己发的（登录后才有的选项）
+  const [mine, setMine] = useState(false)
+  const { data, isPending, isError, error } = usePosts(page, PAGE_SIZE, category ?? undefined, tag ?? undefined, mine)
   const { data: tilData } = useTils(1, 1)
   const { data: tagData } = useTags()
   const tags = (tagData?.list ?? []).slice(0, 12)
 
   const posts = data?.list ?? []
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1
-  const unfiltered = !category && !tag
+  const unfiltered = !category && !tag && !mine
   const pinned = page === 1 && unfiltered ? posts[0] : undefined
   const rest = page === 1 && unfiltered ? posts.slice(1) : posts
   const latestTil = tilData?.list[0]
@@ -59,16 +63,34 @@ export default function Home() {
               onClick={() => {
                 setCategory(null)
                 setTag(null)
+                setMine(false)
                 setPage(1)
               }}
               className={`cursor-pointer rounded-md border px-3 py-[5px] font-mono text-xs transition-colors ${
-                category === null
+                category === null && !mine
                   ? 'border-blue bg-blue/10 text-blue'
                   : 'border-line bg-card text-muted-foreground hover:border-blue hover:text-blue'
               }`}
             >
               all
             </button>
+            {/* 「我的」范围筛选：登录后才看得到（未登录只有全部） */}
+            {user && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMine((m) => !m)
+                  setPage(1)
+                }}
+                className={`cursor-pointer rounded-md border px-3 py-[5px] font-mono text-xs transition-colors ${
+                  mine
+                    ? 'border-green bg-green/10 text-green'
+                    : 'border-line bg-card text-muted-foreground hover:border-green hover:text-green'
+                }`}
+              >
+                我的
+              </button>
+            )}
             {CATEGORIES.map((c) => (
               <button
                 key={c}
@@ -153,7 +175,13 @@ export default function Home() {
                 404
               </div>
               <h3 className="text-[17px] font-bold">
-                {tag ? `没有带 #${tag} 的文章` : category ? `没有 ${category} 分类的文章` : '还没有文章'}
+                {mine && !tag && !category
+                  ? '你还没有发过文章'
+                  : tag
+                    ? `没有带 #${tag} 的文章`
+                    : category
+                      ? `没有 ${category} 分类的文章`
+                      : '还没有文章'}
               </h3>
               <p className="mt-2 text-[13px] text-muted-foreground">
                 {tag || category ? '换个筛选条件看看？' : '用 seed.mjs 灌几篇样例数据，或者去写作台写第一篇。'}

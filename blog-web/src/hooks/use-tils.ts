@@ -3,10 +3,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { fetchMyTils, fetchTil, fetchTilHeatmap, fetchTils } from '@/api/tils'
 
-export function useTils(page = 1, size = 20, tag?: string) {
+export function useTils(page = 1, size = 20, tag?: string, mine = false) {
   return useQuery({
-    queryKey: ['tils', { page, size, tag: tag ?? null }],
-    queryFn: () => fetchTils(page, size, tag),
+    queryKey: ['tils', { page, size, tag: tag ?? null, mine }],
+    queryFn: () => fetchTils(page, size, tag, mine),
   })
 }
 

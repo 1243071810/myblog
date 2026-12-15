@@ -8,6 +8,7 @@ import Heatmap, { streakOf } from '@/components/heatmap'
 import { useTilHeatmap, useTils } from '@/hooks/use-tils'
 import { usePosts } from '@/hooks/use-posts'
 import { useTags } from '@/hooks/use-catalog'
+import { useAuth } from '@/contexts/auth'
 
 const LAYOUTS: Array<{ key: TilLayout; label: string }> = [
   { key: 'waterfall', label: '▦ 瀑布流' },
@@ -18,9 +19,11 @@ const LAYOUTS: Array<{ key: TilLayout; label: string }> = [
 export default function Til() {
   const [layout, setLayout] = useState<TilLayout>('waterfall')
   const [tag, setTag] = useState<string | null>(null)
+  const [mine, setMine] = useState(false) // 「我的」范围筛选（登录后才有的选项）
   const { hash } = useLocation()
+  const { user } = useAuth()
 
-  const { data, isPending, isError, error } = useTils(1, 50, tag ?? undefined)
+  const { data, isPending, isError, error } = useTils(1, 50, tag ?? undefined, mine)
   const { data: heat } = useTilHeatmap()
   const { data: tagData } = useTags()
   const { data: postData } = usePosts(1, 3)
@@ -77,15 +80,32 @@ export default function Til() {
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <button
           type="button"
-          onClick={() => setTag(null)}
+          onClick={() => {
+            setTag(null)
+            setMine(false)
+          }}
           className={`cursor-pointer rounded-md border px-3 py-[5px] font-mono text-xs transition-colors ${
-            tag === null
+            tag === null && !mine
               ? 'border-blue bg-blue/10 text-blue'
               : 'border-line bg-card text-muted-foreground hover:border-blue hover:text-blue'
           }`}
         >
           all
         </button>
+        {/* 「我的」范围筛选：登录后才看得到（未登录只有全部） */}
+        {user && (
+          <button
+            type="button"
+            onClick={() => setMine((m) => !m)}
+            className={`cursor-pointer rounded-md border px-3 py-[5px] font-mono text-xs transition-colors ${
+              mine
+                ? 'border-green bg-green/10 text-green'
+                : 'border-line bg-card text-muted-foreground hover:border-green hover:text-green'
+            }`}
+          >
+            我的
+          </button>
+        )}
         {tags.map((t) => (
           <button
             key={t.id}
@@ -143,7 +163,9 @@ export default function Til() {
               <div className="mb-3 font-mono text-4xl font-bold text-transparent [-webkit-text-stroke:1px_var(--muted)]">
                 ∅
               </div>
-              <h3 className="text-[17px] font-bold">{tag ? `没有 #${tag} 的 TIL` : '还没有 TIL'}</h3>
+              <h3 className="text-[17px] font-bold">
+                {mine && !tag ? '你还没写过 TIL' : tag ? `没有 #${tag} 的 TIL` : '还没有 TIL'}
+              </h3>
               <p className="mt-2 text-[13px] text-muted-foreground">
                 {tag ? '换个标签看看？' : '点上面的 $ write til 记第一条。'}
               </p>
