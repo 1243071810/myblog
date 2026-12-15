@@ -1,18 +1,32 @@
-/* 【样式】文章详情（深色打底 + 显式铺满，防微信默认白底外露） */
+/* 【样式】文章详情（深色打底 + 显式铺满，防微信默认白底外露）。
+   布局 = flex 三段（导航/正文 ScrollView/操作栏）：上下固定，只有正文滚（和首页同款思路） */
 .page {
   background: var(--bg);
-  min-height: 100vh;
-  padding: 0 28px 190px; /* 底部留给操作栏（含安全区）+ 呼吸空间 */
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
 }
 
+/* 阅读进度条：贴导航下缘的轨道（宽度随滚动变化） */
+.progress-track {
+  flex-shrink: 0;
+  height: 6px;
+}
 .progress {
-  position: fixed;
-  top: 0;
-  left: 0;
   height: 6px;
   background: linear-gradient(90deg, var(--blue), var(--purple), var(--pink));
-  z-index: 99;
   transition: width 0.15s;
+}
+
+/* 正文滚动区：唯一会动的部分 */
+.article-scroll {
+  flex: 1;
+  height: 0;
+}
+.article-inner {
+  padding: 16px 28px 40px;
 }
 
 .state-box {
@@ -162,10 +176,7 @@
 }
 
 .action-bar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  flex-shrink: 0;
   background: var(--bg);
   border-top: 1px solid var(--line);
   display: flex;

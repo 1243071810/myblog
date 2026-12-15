@@ -2,9 +2,9 @@
 // 「读完可以问」和 web 同逻辑：模板三问（标题/小节即时拼）+「让 AI 按本文出题」（后端按篇缓存，可换一批），
 // 点任何问题都带 post_id 进问答页——RAG 会把本文当核心资料。
 // 对照设计稿 miniapp/detail.html。用在：首页/搜索点文章进入（navigateTo，带 ?id=）
-import { useState } from 'react'
-import Taro, { useLoad, usePageScroll, useShareAppMessage } from '@tarojs/taro'
-import { View, Text, Input } from '@tarojs/components'
+import { useEffect, useState } from 'react'
+import Taro, { useLoad, useShareAppMessage } from '@tarojs/taro'
+import { View, Text, Input, ScrollView } from '@tarojs/components'
 import { fetchPost, toggleLike, toggleFavorite } from '../../api/posts'
 import { fetchAiSuggest } from '../../api/ai'
 import { currentUser } from '../../api/auth'
@@ -87,12 +87,25 @@ export default function Detail() {
     }
   }
 
-  // 顶部阅读进度条（对照设计稿 #progress）
-  usePageScroll((e) => {
-    // scrollHeight 运行时有、类型没声明
-    const h = ((e as { scrollHeight?: number }).scrollHeight || 1) - (Taro.getSystemInfoSync().windowHeight || 1)
-    setProgress(h > 0 ? Math.min(100, Math.round((e.scrollTop / h) * 100)) : 0)
-  })
+  // 顶部阅读进度条：跟正文 ScrollView 的滚动联动（正文是唯一会动的区域）
+  const [viewH, setViewH] = useState(0) // 正文滚动区可视高度（量一次算百分比用）
+  useEffect(() => {
+    setTimeout(() => {
+      Taro.createSelectorQuery()
+        .select('.article-scroll')
+        .boundingClientRect((rect) => {
+          const h = (rect as { height?: number } | null)?.height
+          if (h && h > 0) setViewH(h)
+        })
+        .exec()
+    }, 50)
+  }, [state])
+
+  const onArticleScroll = (e: { detail: { scrollTop: number; scrollHeight: number } }) => {
+    const { scrollTop, scrollHeight } = e.detail
+    const h = (scrollHeight || 1) - (viewH || 1)
+    setProgress(h > 0 ? Math.min(100, Math.round((scrollTop / h) * 100)) : 0)
+  }
 
   useShareAppMessage(() => ({ title: post?.title ?? "xxx's notes", path: `/pages/detail/index?id=${id}` }))
 
@@ -129,40 +142,45 @@ export default function Detail() {
   return (
     <View className={`page ${theme}`}>
       <NavBar title="文章" onBack={() => Taro.navigateBack()} />
-      {/* 阅读进度条（贴在自定义导航栏下缘） */}
-      <View className="progress" style={{ width: `${progress}%` }} />
+      {/* 阅读进度条（贴在自定义导航栏下缘，随正文滚动） */}
+      <View className="progress-track">
+        <View className="progress" style={{ width: `${progress}%` }} />
+      </View>
 
-      {state === 'loading' && (
-        <View className="state-box">
-          <Text className="state-txt">loading…</Text>
-        </View>
-      )}
-      {state === 'error' && (
-        <View className="state-box">
-          <Text className="state-txt err">加载失败：{errMsg}</Text>
-          <Text className="retry" onClick={() => Taro.navigateBack()}>← 返回</Text>
-        </View>
-      )}
-
-      {post && (
-        <View>
-          {/* 文章头 */}
-          <View className="head">
-            <Text className="title">{post.title}</Text>
-            <View className="meta">
-              <Text>@ {post.author}</Text>
-              <Text>{post.created_at.slice(0, 10)}</Text>
-              {post.reading_minutes != null && <Text>⏱ {post.reading_minutes} min</Text>}
-              {post.category && <Text className="cat">📁 {post.category}</Text>}
+      {/* 正文滚动区：唯一会动的部分（首页同款布局——上下固定只滚内容） */}
+      <ScrollView scrollY className="article-scroll" onScroll={onArticleScroll}>
+        <View className="article-inner">
+          {state === 'loading' && (
+            <View className="state-box">
+              <Text className="state-txt">loading…</Text>
             </View>
-            {post.tags.length > 0 && (
-              <View className="tags">
-                {post.tags.map((t) => (
-                  <Text key={t} className="tag">{t}</Text>
-                ))}
+          )}
+          {state === 'error' && (
+            <View className="state-box">
+              <Text className="state-txt err">加载失败：{errMsg}</Text>
+              <Text className="retry" onClick={() => Taro.navigateBack()}>← 返回</Text>
+            </View>
+          )}
+
+          {post && (
+            <View>
+              {/* 文章头 */}
+              <View className="head">
+                <Text className="title">{post.title}</Text>
+                <View className="meta">
+                  <Text>@ {post.author}</Text>
+                  <Text>{post.created_at.slice(0, 10)}</Text>
+                  {post.reading_minutes != null && <Text>⏱ {post.reading_minutes} min</Text>}
+                  {post.category && <Text className="cat">📁 {post.category}</Text>}
+                </View>
+                {post.tags.length > 0 && (
+                  <View className="tags">
+                    {post.tags.map((t) => (
+                      <Text key={t} className="tag">{t}</Text>
+                    ))}
+                  </View>
+                )}
               </View>
-            )}
-          </View>
 
           {/* Markdown 正文 → rich-text */}
           <MdBody content={post.content} />
@@ -208,18 +226,22 @@ export default function Detail() {
               <Text className="ask-btn" onClick={() => goAsk(askText)}>问 AI</Text>
             </View>
           </View>
+            </View>
+          )}
+        </View>
+      </ScrollView>
 
-          {/* 底部操作栏 */}
-          <View className="action-bar">
-            <Text className={`act ${inter.liked ? 'on' : ''}`} onClick={doLike}>
-              {inter.liked ? '♥' : '♡'} {inter.likes > 0 ? inter.likes : ''}
-            </Text>
-            <Text className={`act ${inter.favorited ? 'on' : ''}`} onClick={doFavorite}>
-              {inter.favorited ? '★' : '☆'} {inter.favorites > 0 ? inter.favorites : ''}
-            </Text>
-            <Text className="act" onClick={() => goAsk(post.title)}>💬</Text>
-            <Text className="act" onClick={() => Taro.showToast({ title: '点右上角可分享', icon: 'none' })}>↗</Text>
-          </View>
+      {/* 底部操作栏（固定，不随内容滚） */}
+      {post && (
+        <View className="action-bar">
+          <Text className={`act ${inter.liked ? 'on' : ''}`} onClick={doLike}>
+            {inter.liked ? '♥' : '♡'} {inter.likes > 0 ? inter.likes : ''}
+          </Text>
+          <Text className={`act ${inter.favorited ? 'on' : ''}`} onClick={doFavorite}>
+            {inter.favorited ? '★' : '☆'} {inter.favorites > 0 ? inter.favorites : ''}
+          </Text>
+          <Text className="act" onClick={() => goAsk(post.title)}>💬</Text>
+          <Text className="act" onClick={() => Taro.showToast({ title: '点右上角可分享', icon: 'none' })}>↗</Text>
         </View>
       )}
     </View>
