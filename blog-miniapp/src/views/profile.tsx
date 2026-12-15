@@ -217,7 +217,7 @@ export default function Profile() {
         <View className="profile-tip" onClick={() => Taro.navigateTo({ url: '/pages/settings/index' })}>
           <View className="pt-main">
             <Text className="pt-title">✦ 完善你的资料</Text>
-            <Text className="pt-txt">职业方向、技术栈还没填——名片、首页 whoami、关于页都会用到</Text>
+            <Text className="pt-txt">名片、首页 whoami、关于页都会用到——填好保存后不再提示</Text>
           </View>
           <Text className="pt-go">去完善 ›</Text>
         </View>
