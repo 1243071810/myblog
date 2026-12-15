@@ -192,6 +192,7 @@ export default function Detail() {
         onScroll={onArticleScroll}
       >
         <View className="article-inner">
+          <View id="article-top" />
           {state === 'loading' && (
             <View className="state-box">
               <Text className="state-txt">loading…</Text>
@@ -212,16 +213,16 @@ export default function Detail() {
                   {headings.length > 0 && (
                     <Text className="toc-btn" onClick={() => setTocOpen(true)}>☰</Text>
                   )}
-                  <Text
-                    className={`title ${titleOpen ? '' : 'clamp'}`}
+                  <View
+                    className={`title-box ${titleOpen ? '' : 'clamp'}`}
                     onClick={() => setTitleOpen(!titleOpen)}
                   >
-                    {post.title}
-                  </Text>
+                    <Text className="title">{post.title}</Text>
+                  </View>
                 </View>
-                {post.title.length > 20 && (
+                {post.title.length > 18 && (
                   <Text className="title-toggle" onClick={() => setTitleOpen(!titleOpen)}>
-                    {titleOpen ? '收起标题 ▴' : '展开标题 ▾'}
+                    {titleOpen ? '收起 ▴' : '展开 ▾'}
                   </Text>
                 )}
                 <View className="meta">
@@ -239,8 +240,8 @@ export default function Detail() {
                 )}
               </View>
 
-          {/* Markdown 正文 → rich-text */}
-          <MdBody content={post.content} />
+          {/* Markdown 正文 → rich-text（idPrefix 与大纲锚点一致） */}
+          <MdBody content={post.content} idPrefix="article" />
 
           {/* 读完可以问（和 web 同逻辑）：模板三问 + AI 按本文出题/换一批 + 自由提问，全带 post_id */}
           <View className="ask-box">
@@ -285,8 +286,15 @@ export default function Detail() {
           </View>
             </View>
           )}
+          <View id="article-bottom" />
         </View>
       </ScrollView>
+
+      {/* 快速回顶 / 到底 浮动按钮 */}
+      <View className="float-btns">
+        <Text className="float-btn" onClick={() => gotoHeading('article-top')}>↑</Text>
+        <Text className="float-btn" onClick={() => gotoHeading('article-bottom')}>↓</Text>
+      </View>
 
       {/* 全文大纲面板：☰ 弹出，点章节跳转（scrollIntoView 锚点） */}
       {tocOpen && headings.length > 0 && (
