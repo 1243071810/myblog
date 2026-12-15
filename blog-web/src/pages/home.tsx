@@ -57,46 +57,47 @@ export default function Home() {
             <span>共 {data?.total ?? '…'} 篇</span>
           </div>
 
-          <div className="mb-5 flex flex-wrap gap-2">
+          {/* 一级范围：全部 / 我的（范围大类，和下面的分类细分不是一个层级） */}
+          <div className="mb-4 inline-flex overflow-hidden rounded-md border border-line">
             <button
               type="button"
               onClick={() => {
+                setMine(false)
                 setCategory(null)
                 setTag(null)
-                setMine(false)
                 setPage(1)
               }}
-              className={`cursor-pointer rounded-md border px-3 py-[5px] font-mono text-xs transition-colors ${
-                category === null && !mine
-                  ? 'border-blue bg-blue/10 text-blue'
-                  : 'border-line bg-card text-muted-foreground hover:border-blue hover:text-blue'
+              className={`cursor-pointer px-5 py-1.5 font-mono text-sm transition-colors ${
+                !mine ? 'bg-blue/10 text-blue' : 'text-muted-foreground hover:text-blue'
               }`}
             >
-              all
+              全部
             </button>
-            {/* 「我的」范围筛选：登录后才看得到（未登录只有全部） */}
+            {/* 「我的」：登录后才看得到（游客只有全部）；选中实色绿，一眼醒目 */}
             {user && (
               <button
                 type="button"
                 onClick={() => {
-                  setMine((m) => !m)
+                  setMine(true)
                   setPage(1)
                 }}
-                className={`cursor-pointer rounded-md border px-3 py-[5px] font-mono text-xs transition-colors ${
-                  mine
-                    ? 'border-green bg-green/10 text-green'
-                    : 'border-line bg-card text-muted-foreground hover:border-green hover:text-green'
+                className={`cursor-pointer border-l border-line px-5 py-1.5 font-mono text-sm transition-colors ${
+                  mine ? 'bg-green text-white' : 'text-muted-foreground hover:bg-green/10 hover:text-green'
                 }`}
               >
                 我的
               </button>
             )}
+          </div>
+
+          {/* 二级细分：分类 + 标签（可与范围叠加；点已选中的分类即取消） */}
+          <div className="mb-5 flex flex-wrap gap-2">
             {CATEGORIES.map((c) => (
               <button
                 key={c}
                 type="button"
                 onClick={() => {
-                  setCategory(c)
+                  setCategory(category === c ? null : c)
                   setPage(1)
                 }}
                 className={`cursor-pointer rounded-md border px-3 py-[5px] font-mono text-xs transition-colors ${

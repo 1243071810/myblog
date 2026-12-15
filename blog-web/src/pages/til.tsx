@@ -76,41 +76,40 @@ export default function Til() {
         </div>
       </div>
 
-      {/* 标签筛选 */}
-      <div className="mb-5 flex flex-wrap items-center gap-2">
+      {/* 一级范围：全部 / 我的（范围大类；游客只有全部） */}
+      <div className="mb-4 inline-flex overflow-hidden rounded-md border border-line">
         <button
           type="button"
           onClick={() => {
-            setTag(null)
             setMine(false)
+            setTag(null)
           }}
-          className={`cursor-pointer rounded-md border px-3 py-[5px] font-mono text-xs transition-colors ${
-            tag === null && !mine
-              ? 'border-blue bg-blue/10 text-blue'
-              : 'border-line bg-card text-muted-foreground hover:border-blue hover:text-blue'
+          className={`cursor-pointer px-5 py-1.5 font-mono text-sm transition-colors ${
+            !mine ? 'bg-blue/10 text-blue' : 'text-muted-foreground hover:text-blue'
           }`}
         >
-          all
+          全部
         </button>
-        {/* 「我的」范围筛选：登录后才看得到（未登录只有全部） */}
         {user && (
           <button
             type="button"
-            onClick={() => setMine((m) => !m)}
-            className={`cursor-pointer rounded-md border px-3 py-[5px] font-mono text-xs transition-colors ${
-              mine
-                ? 'border-green bg-green/10 text-green'
-                : 'border-line bg-card text-muted-foreground hover:border-green hover:text-green'
+            onClick={() => setMine(true)}
+            className={`cursor-pointer border-l border-line px-5 py-1.5 font-mono text-sm transition-colors ${
+              mine ? 'bg-green text-white' : 'text-muted-foreground hover:bg-green/10 hover:text-green'
             }`}
           >
             我的
           </button>
         )}
+      </div>
+
+      {/* 二级细分：标签（可与范围叠加；点已选中的标签即取消） */}
+      <div className="mb-5 flex flex-wrap items-center gap-2">
         {tags.map((t) => (
           <button
             key={t.id}
             type="button"
-            onClick={() => setTag(t.name)}
+            onClick={() => setTag(tag === t.name ? null : t.name)}
             className={`cursor-pointer rounded-md border px-3 py-[5px] font-mono text-xs transition-colors ${
               tag === t.name
                 ? 'border-blue bg-blue/10 text-blue'
