@@ -16,10 +16,11 @@ export interface AskHandlers {
   onError: (message: string) => void
 }
 
-// 文章尾「读完可以问」：按文章内容出 3 个预设问题（后端按篇缓存，force=1 换一批）
-export function fetchAiSuggest(postId: number, force = false) {
+// 文章尾「读完可以问」：按文章内容出 3 个预设问题（后端按篇缓存，force=1 换一批）。
+// cachedOnly=true 只读缓存绝不生成（零 token）——没配 key 的用户只给看烧过的题。
+export function fetchAiSuggest(postId: number, force = false, cachedOnly = false) {
   return api<{ questions: string[]; error?: string }>(
-    `/ai/suggest?post_id=${postId}${force ? '&force=1' : ''}`,
+    `/ai/suggest?post_id=${postId}${force ? '&force=1' : ''}${cachedOnly ? '&cached=1' : ''}`,
   )
 }
 

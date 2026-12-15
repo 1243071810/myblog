@@ -7,6 +7,7 @@ import Taro, { useLoad, useShareAppMessage } from '@tarojs/taro'
 import { View, Text, Input, ScrollView } from '@tarojs/components'
 import { fetchPost, toggleLike, toggleFavorite } from '../../api/posts'
 import { fetchAiSuggest } from '../../api/ai'
+import { getLlmConfig } from '../../api/llm'
 import { currentUser } from '../../api/auth'
 import type { Post } from '../../api/types'
 import { parseMarkdown } from '../../lib/markdown'
@@ -53,6 +54,15 @@ export default function Detail() {
         setInter({ likes: p.likes ?? 0, favorites: p.favorites ?? 0, liked: !!p.liked, favorited: !!p.favorited })
         setState('ok')
         Taro.setNavigationBarTitle({ title: p.title.slice(0, 12) })
+        // 已生成过的题免费拉出来显示（cached=1 不生成、零 token）；没配 key 也照样看得到
+        if (currentUser()) {
+          fetchAiSuggest(pid, false, true)
+            .then((d) => {
+              const tpl = templateQuestions(p)
+              setAiQuestions((d.questions ?? []).filter((q) => !tpl.includes(q)))
+            })
+            .catch(() => {})
+        }
       })
       .catch((e) => {
         setErrMsg((e as Error)?.message || '文章加载失败')
@@ -123,6 +133,11 @@ export default function Detail() {
   const loadAiQuestions = async () => {
     if (!currentUser()) {
       Taro.showToast({ title: '请先在「我的」登录', icon: 'none' })
+      return
+    }
+    // BYOK 门禁：没配 API Key 不给出题（不烧 token）；已生成过的题在缓存里，打开就免费显示
+    if (!getLlmConfig()) {
+      Taro.showToast({ title: '先配置 API Key 才能让 AI 出题（设置 → AI 配置）', icon: 'none' })
       return
     }
     if (!post || sugBusy) return
