@@ -11,10 +11,11 @@ export type { LlmMessage }
 
 // 文章尾「读完可以问」：按文章内容生成 3 个预设问题（需登录）。
 // 后端按篇缓存（posts.ai_questions）：出过一次的文章再来秒回；force=true（换一批）强制重新生成。
+// cachedOnly=true 只读缓存绝不生成（零 token）——没配 key 的用户只给看烧过的题。
 // 失败时 questions 为空数组 + error 文案（前端按钮可重试，不兜底废话问题）
-export function fetchAiSuggest(postId: number, force = false) {
+export function fetchAiSuggest(postId: number, force = false, cachedOnly = false) {
   return api<{ questions: string[]; error?: string }>(
-    `/ai/suggest?post_id=${postId}${force ? '&force=1' : ''}`,
+    `/ai/suggest?post_id=${postId}${force ? '&force=1' : ''}${cachedOnly ? '&cached=1' : ''}`,
   )
 }
 

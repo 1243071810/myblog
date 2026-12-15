@@ -1,7 +1,10 @@
 // 【页面】文章详情页：阅读进度条、文章头（面包屑/标题/元信息/标签）、Markdown 正文、自动目录、上一篇/下一篇。用在：路由 /posts/:id
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import { deletePost, toggleLike, toggleFavorite } from '@/api/posts'
+import { fetchAiSuggest } from '@/api/ai'
+import { getLlmConfig } from '@/api/llm'
 import { usePost, usePosts } from '@/hooks/use-posts'
 import { useAuth } from '@/contexts/auth'
 import { useAi } from '@/contexts/ai'
@@ -74,13 +77,35 @@ export default function PostDetail() {
   const { user } = useAuth()
   const { show } = useToast()
   const { open: openAi } = useAi()
-  // 「读完可以问」两档出题：默认模板（标题/小节，即时 0 token）；点按钮才烧一点 token 换更贴文的问题。
-  // 记录的是"给哪篇点过出题"而不是一个开关——上一篇/下一篇是同组件换参数（不重挂），
-  // 布尔开关会跟着走导致换文章自动出题偷烧 token；askedPostId === postId 才生效，切篇即失效。
-  const [askedPostId, setAskedPostId] = useState<number | null>(null)
-  const userAskedThis = askedPostId === postId
-  // 注意用 isFetching 不用 isPending：查询 enabled:false 时 isPending 也是 true，会把按钮锁死
-  const { data: suggestData, isFetching: suggestFetching, refetch } = useAiSuggest(postId, userAskedThis && !!user)
+  // 「读完可以问」两档出题：默认模板（标题/小节，即时 0 token）；AI 出题走 BYOK 门禁——
+  // 没配 API Key 不给出（不烧 token）；已生成过的题按篇缓存，打开页面免费拉出来显示（cached=1）。
+  const [sugBusy, setSugBusy] = useState(false)
+  const queryClient = useQueryClient()
+  const { data: suggestData } = useAiSuggest(postId, !!user)
+
+  // 点按钮生成/换一批：必须配了 key 才允许烧 token
+  const generateQuestions = async () => {
+    if (!user) {
+      show('请先登录后再使用 AI 问答', 'error')
+      return
+    }
+    if (!getLlmConfig()) {
+      show('先配置 API Key 才能让 AI 出题（⚙ 设置 → AI 配置）', 'error')
+      return
+    }
+    setSugBusy(true)
+    try {
+      const had = (suggestData?.questions ?? []).length > 0
+      const r = await fetchAiSuggest(postId, had) // 已有题 = force 换一批
+      if (r.error) show(r.error, 'error')
+      else if (r.questions.length > 0) queryClient.setQueryData(['ai-suggest', postId], r)
+      else show('出题失败，请重试', 'error')
+    } catch (e) {
+      show((e as Error).message || '出题失败', 'error')
+    } finally {
+      setSugBusy(false)
+    }
+  }
 
   // 详情数据到了把互动状态灌进来（同组件换文章时跟着重置）
   useEffect(() => {
@@ -132,7 +157,7 @@ export default function PostDetail() {
   }, [data])
   // AI 出题结果：**追加**在默认题后面（不覆盖），紫胶囊 + ✦ 前缀区分；和默认题重复的剔掉。
   // 显示只看 Query 缓存（queryKey 按文章 id 分格 + staleTime Infinity）：出过题的文章
-  // 任何时候回来都秒显、零请求；请求本身永远只在用户点击时发生（enabled 绑 askedPostId）
+  // 任何时候回来都秒显、零请求；生成新题只在点按钮且配了 key 时发生
   const aiQuestions = (suggestData?.questions ?? []).filter((q) => !templateQuestions.includes(q))
 
   // 出题失败提示一次（按钮仍在，可重点）
@@ -303,19 +328,11 @@ export default function PostDetail() {
                   )}
                   <button
                     type="button"
-                    onClick={() => {
-                      if (!user) {
-                        show('请先登录后再使用 AI 问答', 'error')
-                        return
-                      }
-                      // 有缓存（出过题）→ refetch 真换一批；没出过 → 开启"给这篇出题"（缓存命中也会秒出）
-                      if (suggestData) refetch()
-                      else setAskedPostId(postId)
-                    }}
-                    disabled={suggestFetching}
+                    onClick={generateQuestions}
+                    disabled={sugBusy}
                     className="cursor-pointer rounded-full border-none bg-linear-to-br from-blue to-purple px-4 py-1.5 text-xs font-medium text-white shadow-[0_4px_14px_rgba(88,166,255,0.35)] transition-[filter] hover:brightness-110 disabled:opacity-60"
                   >
-                    {suggestFetching
+                    {sugBusy
                       ? '✦ 出题中…'
                       : aiQuestions.length === 0
                         ? '✦ 让 AI 按本文出题'
