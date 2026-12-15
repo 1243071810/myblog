@@ -74,6 +74,18 @@ db.exec(`
     user_id INTEGER PRIMARY KEY REFERENCES users(id),
     data    TEXT NOT NULL DEFAULT '{}'
   );
+  CREATE TABLE IF NOT EXISTS post_likes (
+    user_id    INTEGER NOT NULL REFERENCES users(id),
+    post_id    INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, post_id)
+  );
+  CREATE TABLE IF NOT EXISTS post_favorites (
+    user_id    INTEGER NOT NULL REFERENCES users(id),
+    post_id    INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, post_id)
+  );
 `);
 
 // posts 补列（系列归属 + 系列内顺序 + 分类）。已有库跑这段只补列，不重建表、不丢数据。

@@ -43,7 +43,9 @@ router.get('/', optionalAuth, (req, res) => {
     // JOIN users 是为了带出作者名；分页靠 LIMIT 取几条 + OFFSET 跳过几条
     // （第 2 页每页 5 条 = 跳过前 5 条取 5 条，即 OFFSET (2-1)*5）
     const list = db.prepare(`
-        SELECT p.id, p.title, p.summary, p.reading_minutes, p.category, p.created_at, u.username AS author
+        SELECT p.id, p.title, p.summary, p.reading_minutes, p.category, p.created_at, u.username AS author,
+               (SELECT COUNT(*) FROM post_likes pl WHERE pl.post_id = p.id) AS likes,
+               (SELECT COUNT(*) FROM post_favorites pf WHERE pf.post_id = p.id) AS favorites
         FROM posts p ${join}
         WHERE ${where.join(' AND ')}
         ORDER BY p.id DESC LIMIT ? OFFSET ?
@@ -72,10 +74,66 @@ router.get('/mine', auth, (req, res) => {
     res.json({ list });
 });
 
+// 我的收藏（需登录）  GET /api/posts/favorites/mine —— 同样必须在 /:id 之前
+router.get('/favorites/mine', auth, (req, res) => {
+    const list = db.prepare(`
+        SELECT p.id, p.title, p.summary, p.reading_minutes, p.category, p.created_at, u.username AS author,
+               (SELECT COUNT(*) FROM post_likes pl WHERE pl.post_id = p.id) AS likes,
+               (SELECT COUNT(*) FROM post_favorites pf WHERE pf.post_id = p.id) AS favorites
+        FROM posts p
+        JOIN post_favorites f ON f.post_id = p.id AND f.user_id = ?
+        JOIN users u ON p.author_id = u.id
+        WHERE p.status = 'published'
+        ORDER BY f.created_at DESC
+    `).all(req.user.id);
+    const tagMap = tagNamesFor('posts', 'post_id', list.map((p) => p.id));
+    for (const p of list) p.tags = tagMap[p.id] ?? [];
+    res.json({ list });
+});
+
+// 点赞开关（需登录）  POST /api/posts/:id/like —— 已赞则取消，返回最新状态和计数
+router.post('/:id/like', auth, (req, res) => {
+    const post = db.prepare('SELECT id FROM posts WHERE id = ?').get(req.params.id);
+    if (!post) return res.status(404).json({ message: '文章不存在' });
+    const hit = db.prepare('SELECT 1 FROM post_likes WHERE user_id = ? AND post_id = ?').get(req.user.id, post.id);
+    if (hit) db.prepare('DELETE FROM post_likes WHERE user_id = ? AND post_id = ?').run(req.user.id, post.id);
+    else db.prepare('INSERT INTO post_likes (user_id, post_id) VALUES (?, ?)').run(req.user.id, post.id);
+    const { likes } = db.prepare('SELECT COUNT(*) AS likes FROM post_likes WHERE post_id = ?').get(post.id);
+    res.json({ liked: !hit, likes });
+});
+
+// 收藏开关（需登录）  POST /api/posts/:id/favorite —— 同上
+router.post('/:id/favorite', auth, (req, res) => {
+    const post = db.prepare('SELECT id FROM posts WHERE id = ?').get(req.params.id);
+    if (!post) return res.status(404).json({ message: '文章不存在' });
+    const hit = db.prepare('SELECT 1 FROM post_favorites WHERE user_id = ? AND post_id = ?').get(req.user.id, post.id);
+    if (hit) db.prepare('DELETE FROM post_favorites WHERE user_id = ? AND post_id = ?').run(req.user.id, post.id);
+    else db.prepare('INSERT INTO post_favorites (user_id, post_id) VALUES (?, ?)').run(req.user.id, post.id);
+    const { favorites } = db.prepare('SELECT COUNT(*) AS favorites FROM post_favorites WHERE post_id = ?').get(post.id);
+    res.json({ favorited: !hit, favorites });
+});
+
+// 文章的互动状态（可选登录：计数公开，liked/favorited 只对登录用户有意义）  GET /api/posts/:id/interactions
+router.get('/:id/interactions', optionalAuth, (req, res) => {
+    const post = db.prepare('SELECT id FROM posts WHERE id = ?').get(req.params.id);
+    if (!post) return res.status(404).json({ message: '文章不存在' });
+    const { likes } = db.prepare('SELECT COUNT(*) AS likes FROM post_likes WHERE post_id = ?').get(post.id);
+    const { favorites } = db.prepare('SELECT COUNT(*) AS favorites FROM post_favorites WHERE post_id = ?').get(post.id);
+    let liked = false;
+    let favorited = false;
+    if (req.user) {
+        liked = !!db.prepare('SELECT 1 FROM post_likes WHERE user_id = ? AND post_id = ?').get(req.user.id, post.id);
+        favorited = !!db.prepare('SELECT 1 FROM post_favorites WHERE user_id = ? AND post_id = ?').get(req.user.id, post.id);
+    }
+    res.json({ likes, favorites, liked, favorited });
+});
+
 // 文章详情（公开）
-router.get('/:id', (req, res) => {
+router.get('/:id', optionalAuth, (req, res) => {
     const post = db.prepare(`
-        SELECT p.*, u.username AS author
+        SELECT p.*, u.username AS author,
+               (SELECT COUNT(*) FROM post_likes pl WHERE pl.post_id = p.id) AS likes,
+               (SELECT COUNT(*) FROM post_favorites pf WHERE pf.post_id = p.id) AS favorites
         FROM posts p JOIN users u ON p.author_id = u.id
         WHERE p.id = ?
     `).get(req.params.id);
@@ -83,14 +141,17 @@ router.get('/:id', (req, res) => {
     if (post.status === 'draft') {
         // 草稿不公开，这里做"可选鉴权"：有 token 就验一下是不是作者本人，没 token/不是本人一律 404
         // （故意返回 404 而不是 403——不暴露"这篇草稿存在"的信息）
-        const token = (req.headers.authorization || '').replace('Bearer ', '');
-        try {
-            const user = jwt.verify(token, JWT_SECRET);   // 票不对/过期 → 抛错 → 落进 catch
-            if (user.id !== post.author_id) throw new Error('not author');  // 是别人的草稿 → 也当不存在
-        } catch {
+        if (!req.user || req.user.id !== post.author_id) {
             return res.status(404).json({ message: '文章不存在' });
         }
     }
+    // 互动状态：我赞过/藏过没（没登录都是 false）
+    post.liked = req.user
+        ? !!db.prepare('SELECT 1 FROM post_likes WHERE user_id = ? AND post_id = ?').get(req.user.id, post.id)
+        : false;
+    post.favorited = req.user
+        ? !!db.prepare('SELECT 1 FROM post_favorites WHERE user_id = ? AND post_id = ?').get(req.user.id, post.id)
+        : false;
     post.tags = tagNamesFor('posts', 'post_id', [post.id])[post.id] ?? [];
     res.json(post);
 });

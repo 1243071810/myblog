@@ -10,6 +10,8 @@ export interface PostListItem {
   created_at: string
   author: string
   tags: string[]
+  likes: number
+  favorites: number
 }
 
 export interface Post extends PostListItem {
@@ -19,6 +21,17 @@ export interface Post extends PostListItem {
   status: string
   series_id: number | null
   series_order: number | null
+  /** 我赞过/藏过（未登录恒 false） */
+  liked: boolean
+  favorited: boolean
+}
+
+/** 点赞/收藏的开关结果 */
+export interface InteractionState {
+  liked?: boolean
+  favorited?: boolean
+  likes: number
+  favorites: number
 }
 
 export interface PostListResponse {
