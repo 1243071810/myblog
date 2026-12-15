@@ -10,7 +10,7 @@ import TilViewer from '../components/til-viewer'
 import './home.css'
 
 // 分类四选一（和 web 的 lib/categories.ts 保持一致）
-const CATEGORIES = ['all', 'frontend', 'backend', 'ai', 'engineering']
+const CATEGORIES = ['frontend', 'backend', 'ai', 'engineering']
 
 export default function Home() {
   const [category, setCategory] = useState<string | null>(null)
@@ -61,16 +61,20 @@ export default function Home() {
   })
 
   const switchCategory = (c: string) => {
-    const cat = c === 'all' ? null : c
-    if (c === 'all') setMine(false) // all = 清掉所有筛选（含「我的」）
+    const cat = category === c ? null : c // 点已选中的分类 = 取消
     setCategory(cat)
-    load(1, cat, c === 'all' ? false : mine)
+    load(1, cat, mine)
   }
 
   const toggleMine = () => {
-    const m = !mine
-    setMine(m)
-    load(1, category, m)
+    setMine(true)
+    load(1, category, true)
+  }
+
+  const showAll = () => {
+    setMine(false)
+    setCategory(null)
+    load(1, null, false)
   }
 
   const openPost = (id: number) => Taro.navigateTo({ url: `/pages/detail/index?id=${id}` })
@@ -85,22 +89,19 @@ export default function Home() {
         </Text>
       </View>
 
-      {/* 分类筛选 + 「我的」范围（登录后才显示） */}
+      {/* 一级范围：全部 / 我的（范围大类；游客只有全部，我的实色绿醒目） */}
+      <View className="scope-row">
+        <Text className={`scope ${!mine ? 'on' : ''}`} onClick={showAll}>全部</Text>
+        {user && <Text className={`scope mine ${mine ? 'on' : ''}`} onClick={toggleMine}>我的</Text>}
+      </View>
+
+      {/* 二级细分：分类（可与范围叠加；点已选中的分类即取消） */}
       <View className="chips-row">
         {CATEGORIES.map((c) => (
-          <Text
-            key={c}
-            className={`chip ${category === (c === 'all' ? null : c) && (c !== 'all' || !mine) ? 'on' : ''}`}
-            onClick={() => switchCategory(c)}
-          >
+          <Text key={c} className={`chip ${category === c ? 'on' : ''}`} onClick={() => switchCategory(c)}>
             {c}
           </Text>
         ))}
-        {user && (
-          <Text className={`chip mine ${mine ? 'on green' : ''}`} onClick={toggleMine}>
-            我的
-          </Text>
-        )}
       </View>
 
       <View className="count-row">

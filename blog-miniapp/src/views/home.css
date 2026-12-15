@@ -46,11 +46,27 @@
   border-color: var(--blue);
   background: rgba(88, 166, 255, 0.12);
 }
-/* 「我的」范围筛选：绿色系，和蓝色分类区分 */
-.chip.mine.on.green {
-  color: var(--green);
-  border-color: var(--green);
-  background: rgba(63, 185, 80, 0.12);
+/* 一级范围切换（全部 / 我的）：比分类 chip 大一号，「我的」选中实色绿 */
+.scope-row {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin-bottom: 18px;
+}
+.scope {
+  padding: 14px 36px;
+  font-family: monospace;
+  font-size: 24px;
+  color: var(--muted);
+}
+.scope.on {
+  color: var(--blue);
+  background: rgba(88, 166, 255, 0.12);
+}
+.scope.mine.on {
+  color: #fff;
+  background: var(--green);
 }
 
 .count-row {
