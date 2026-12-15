@@ -11,7 +11,7 @@ import { useTil } from '@/hooks/use-tils'
 import { useTags } from '@/hooks/use-catalog'
 import MarkdownView from '@/components/markdown-view'
 import TagInput from '@/components/tag-input'
-import { getLlmConfig, llmDraft } from '@/api/llm'
+import { getLlmConfig, llmDraftStream } from '@/api/llm'
 import { errText, useToast } from '@/contexts/toast'
 import { CATEGORIES } from '@/lib/categories'
 import { site } from '@/config/site'
@@ -50,7 +50,7 @@ export default function Write() {
   const [aiBusy, setAiBusy] = useState(false)
   const taRef = useRef<HTMLTextAreaElement>(null)
 
-  // AI 起草：把已输入的标题+正文当提示词，生成草稿替换两栏（TIL 生成短笔记、文章生成带小节的草稿）
+  // AI 起草（流式打字机）：标题+正文当提示词；标题一出即填，正文逐字流入替换提示词
   const aiDraft = async () => {
     const cfg = getLlmConfig()
     if (!cfg) {
@@ -63,11 +63,20 @@ export default function Write() {
       return
     }
     setAiBusy(true)
+    let started = false // 正文首段到了才替换提示词（失败时提示词还在）
     try {
-      const d = await llmDraft(cfg, mode, hint)
-      if (d.title) setTitle(d.title)
-      if (d.content) setContent(d.content)
-      show('已生成草稿，继续编辑即可', 'success')
+      await llmDraftStream(cfg, mode, hint, {
+        onTitle: (t) => setTitle(t),
+        onContent: (d) => {
+          if (!started) {
+            started = true
+            setContent(d)
+          } else {
+            setContent((c) => c + d)
+          }
+        },
+      })
+      show('草稿已生成，继续编辑即可', 'success')
     } catch (e) {
       show(errText(e), 'error')
     } finally {

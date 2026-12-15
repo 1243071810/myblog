@@ -7,7 +7,7 @@ import { createPost, fetchPost, updatePost } from '../api/posts'
 import { createTil, fetchTil, updateTil } from '../api/tils'
 import { fetchTags } from '../api/tags'
 import { currentUser } from '../api/auth'
-import { getLlmConfig, llmDraft } from '../api/llm'
+import { getLlmConfig, llmDraftStream } from '../api/llm'
 import './publish.css'
 
 const CATEGORIES = ['frontend', 'backend', 'ai', 'engineering']
@@ -94,7 +94,7 @@ export default function Publish() {
     setTagText('')
   }
 
-  // AI 起草：把已输入的标题+正文当提示词，生成草稿替换两栏（和 web 写作台同款）
+  // AI 起草（流式打字机）：标题+正文当提示词；标题一出即填，正文逐字流入替换提示词
   const aiDraft = async () => {
     const cfg = getLlmConfig()
     if (!cfg) {
@@ -114,11 +114,20 @@ export default function Publish() {
       return
     }
     setAiBusy(true)
+    let started = false // 正文首段到了才替换提示词（失败时提示词还在）
     try {
-      const d = await llmDraft(cfg, mode, hint)
-      if (d.title) setTitle(d.title)
-      if (d.content) setContent(d.content)
-      Taro.showToast({ title: '已生成草稿，继续编辑即可', icon: 'success' })
+      await llmDraftStream(cfg, mode, hint, {
+        onTitle: (t) => setTitle(t),
+        onContent: (d) => {
+          if (!started) {
+            started = true
+            setContent(d)
+          } else {
+            setContent((c) => c + d)
+          }
+        },
+      })
+      Taro.showToast({ title: '草稿已生成，继续编辑即可', icon: 'success' })
     } catch (e) {
       Taro.showToast({ title: (e as Error)?.message || '生成失败', icon: 'none' })
     } finally {

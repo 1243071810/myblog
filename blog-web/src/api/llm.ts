@@ -73,52 +73,76 @@ export async function llmChat(cfg: LlmConfig, messages: LlmMessage[], maxTokens 
   return data.choices?.[0]?.message?.content ?? ''
 }
 
-// —— AI 起草：把写作台已输入的标题+正文当提示词，生成草稿填回去 ——
-export interface Draft {
-  title: string
-  content: string
+// —— AI 起草（流式打字机）：把写作台已输入的标题+正文当提示词，生成草稿 ——
+// 输出协议：第一行 `TITLE: <标题>`，空一行后是正文。流式解析：标题一出就回调，正文逐段回调。
+// 提示词强制「说人话」：读者是刚接触主题的人（作者自己也不一定懂），先讲清是什么/有什么用再讲实现。
+export interface DraftCbs {
+  onTitle: (title: string) => void
+  onContent: (delta: string) => void
 }
 
-function parseDraft(text: string): Draft {
-  const m = text.match(/\{[\s\S]*\}/)
-  if (m) {
-    try {
-      const j = JSON.parse(m[0])
-      if (j.title || j.content) {
-        return { title: String(j.title ?? '').trim(), content: String(j.content ?? '').trim() }
-      }
-    } catch { /* 兜底走整段 */ }
+function draftPrompt(mode: 'post' | 'til'): string {
+  return mode === 'til'
+    ? [
+        '你是技术博客写作助手。根据用户的提示生成一条 TIL（Today I Learned）短笔记草稿。',
+        '读者是刚接触这个主题的人（作者本人也不一定懂），要求：',
+        '- 先用一句大白话说清「这是什么 / 记它有什么用」，再给要点；术语第一次出现用括号解释',
+        '- title：≤20 字，具体有信息量，不要「学习笔记」这类空话',
+        '- content：≤280 字，可含一小段代码（``` 围栏）',
+        '- 言简意赅，口吻自然，不要客套',
+        '输出格式（严格遵守）：第一行输出 TITLE: <标题>，空一行后输出正文，不要任何解释',
+      ].join('\n')
+    : [
+        '你是技术博客写作助手。根据用户的提示生成一篇技术短文草稿（Markdown）。',
+        '读者是刚接触这个主题的人（作者本人也不一定懂这个流程），要求「说人话」：',
+        '- 开头用日常语言讲清「这是什么、解决什么问题、做好了提效在哪」，再进实现',
+        '- 术语第一次出现用括号或类比解释，不堆黑话；抽象流程用「输入 → 做什么 → 输出」讲清楚',
+        '- title：≤30 字，具体有信息量',
+        '- content：300~800 字，2~4 个 ## 小节；结构建议：① 一句话说清 + 用在哪 ② 怎么做（可执行步骤/小代码块）③ 提效/收益或坑',
+        '- 要点式、可执行，不要空话',
+        '输出格式（严格遵守）：第一行输出 TITLE: <标题>，空一行后输出正文，不要任何解释',
+      ].join('\n')
+}
+
+export async function llmDraftStream(
+  cfg: LlmConfig,
+  mode: 'post' | 'til',
+  hint: string,
+  cb: DraftCbs,
+  signal?: AbortSignal,
+): Promise<void> {
+  const messages: LlmMessage[] = [
+    { role: 'system', content: draftPrompt(mode) },
+    { role: 'user', content: `以下是我的提示词（标题和正文的草稿输入）：\n${hint}` },
+  ]
+  let acc = ''
+  let phase: 'title-wait' | 'content' = 'title-wait'
+  for await (const delta of llmChatStream(messages, cfg, signal)) {
+    acc += delta
+    if (phase === 'title-wait') {
+      const nl = acc.indexOf('\n')
+      if (nl === -1) continue // 首行还没结束（标题很短，不会卡感）
+      const first = acc.slice(0, nl).trim()
+      let rest = acc.slice(nl + 1).replace(/^\r?\n/, '')
+      const m = first.match(/^TITLE[:：]\s*(.+)$/i)
+      if (m) cb.onTitle(m[1].trim())
+      else rest = acc // 没按协议出标题 → 整段当正文
+      acc = ''
+      phase = 'content'
+      if (rest) cb.onContent(rest)
+      continue
+    }
+    if (acc) {
+      cb.onContent(acc)
+      acc = ''
+    }
   }
-  return { title: '', content: text.trim() }
-}
-
-export async function llmDraft(cfg: LlmConfig, mode: 'post' | 'til', hint: string): Promise<Draft> {
-  const sys =
-    mode === 'til'
-      ? [
-          '你是技术博客写作助手。根据用户的提示生成一条 TIL（Today I Learned）短笔记草稿。',
-          '要求：',
-          '- title：≤20 字，具体有信息量，不要「学习笔记」这类空话',
-          '- content：≤280 字，直接给结论/要点/坑，可含一小段代码（``` 围栏）',
-          '- 言简意赅，口吻自然，不要客套',
-          '只输出 JSON：{"title":"...","content":"..."}，不要任何解释',
-        ].join('\n')
-      : [
-          '你是技术博客写作助手。根据用户的提示生成一篇技术短文草稿（Markdown）。',
-          '要求：',
-          '- title：≤30 字，具体有信息量',
-          '- content：300~800 字，2~4 个 ## 小节，要点式、可执行，不要空话；需要时给代码块',
-          '只输出 JSON：{"title":"...","content":"..."}，不要任何解释',
-        ].join('\n')
-  const answer = await llmChat(
-    cfg,
-    [
-      { role: 'system', content: sys },
-      { role: 'user', content: `以下是我的提示词（标题和正文的草稿输入）：\n${hint}` },
-    ],
-    mode === 'til' ? 700 : 2200,
-  )
-  return parseDraft(answer)
+  // 流结束的尾巴
+  if (acc) {
+    const m = phase === 'title-wait' ? acc.match(/^TITLE[:：]\s*(.+)$/i) : null
+    if (m) cb.onTitle(m[1].trim())
+    else cb.onContent(acc)
+  }
 }
 
 // 流式问答：SSE 逐段吐增量文本（和后端 llm.js 同协议）
