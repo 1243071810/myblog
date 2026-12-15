@@ -57,17 +57,33 @@
   border-color: var(--blue);
   background: rgba(88, 166, 255, 0.12);
 }
+/* 筛选一行：左「全部/我的」范围段，右 all/posts/til 类型 chips */
+.filter-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 20px 0 12px;
+}
+.type-chips {
+  margin-left: auto;
+  display: flex;
+  gap: 10px;
+}
+.type-chip {
+  padding: 8px 20px;
+}
+.type-chip.on.purple {
+  color: var(--purple);
+  border-color: var(--purple);
+  background: rgba(163, 113, 247, 0.12);
+}
+
 /* 一级范围切换（全部 / 我的）：比分类 chip 大一号，「我的」选中实色绿 */
 .scope-row {
   display: inline-flex;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 12px;
-  margin: 0 0 14px;
-}
-/* 内容类型段（posts / TIL）排在范围段上面 */
-.type-row {
-  margin: 20px 0 10px;
 }
 .scope {
   padding: 14px 36px;
@@ -82,11 +98,6 @@
 .scope.mine.on {
   color: #fff;
   background: var(--green);
-}
-/* TIL 类型选中：紫色实底（和 posts 蓝、我的 绿 三色分工） */
-.scope.til.on {
-  color: #fff;
-  background: var(--purple);
 }
 /* 标签筛选（和 web 首页同款）：开关虚线胶囊 + 标签行 */
 .chip.dashed {

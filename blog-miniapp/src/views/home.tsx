@@ -1,35 +1,35 @@
-// 【页面】小程序首页：搜索吸顶 + posts/TIL 类型切换 + 范围/分类/标签筛选 + 列表。用在：tab home。
-// posts 流里穿插 TIL 迷你卡（点开全文弹层）；切到 TIL 类型看短笔记列表（复用同款弹层）。
+// 【页面】小程序首页：搜索吸顶 + all/posts/til 类型 + 全部/我的范围 + 分类/标签筛选 + 混排列表。用在：tab home。
+// all = 长文与短笔记按时间混排；posts = 只看长文（流里穿插 TIL 迷你卡）；til = 只看短笔记。卡片点开详情/全文弹层。
 import { useEffect, useState } from 'react'
 import Taro, { useReachBottom } from '@tarojs/taro'
 import { View, Text } from '@tarojs/components'
 import { fetchPosts } from '../api/posts'
 import { fetchTils } from '../api/tils'
 import { fetchTags } from '../api/tags'
-import { api, apiHost } from '../api/client'
 import { currentUser } from '../api/auth'
-import type { PostListItem, Til, TilListResponse } from '../api/types'
+import type { PostListItem, Til } from '../api/types'
 import TilViewer from '../components/til-viewer'
 import './home.css'
 
 // 分类四选一（posts 专属，和 web 的 lib/categories.ts 保持一致）
 const CATEGORIES = ['frontend', 'backend', 'ai', 'engineering']
+const TYPES = ['all', 'posts', 'til'] as const
+type ContentType = (typeof TYPES)[number]
 
 export default function Home() {
-  // 内容类型：posts 长文流 / til 短笔记列表
-  const [type, setType] = useState<'posts' | 'til'>('posts')
+  // 内容类型：all 混排 / posts 长文 / til 短笔记
+  const [type, setType] = useState<ContentType>('all')
   const [category, setCategory] = useState<string | null>(null)
   const [mine, setMine] = useState(false) // 「我的」范围筛选（登录后才显示入口）
-  const [tag, setTag] = useState<string | null>(null) // 标签筛选（posts/til 通用）
+  const [tag, setTag] = useState<string | null>(null) // 标签筛选（通用）
   const [tagsOpen, setTagsOpen] = useState(false) // 标签行默认收起
   const [allTags, setAllTags] = useState<string[]>([])
   const [user, setUser] = useState(currentUser())
 
-  // posts 列表
+  // 两路列表（all 模式按时间混排）
   const [posts, setPosts] = useState<PostListItem[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
-  // til 列表
   const [tils, setTils] = useState<Til[]>([])
   const [tilTotal, setTilTotal] = useState(0)
   const [tilPage, setTilPage] = useState(1)
@@ -37,7 +37,6 @@ export default function Home() {
   const [loading, setLoading] = useState(false)
   const [openTil, setOpenTil] = useState<Til | null>(null)
   const [err, setErr] = useState('')
-  const [til, setTil] = useState<Til | null>(null) // posts 流里的 TIL 迷你卡
 
   const loadPosts = async (p: number, cat: string | null, m: boolean, tagStr: string | null) => {
     setLoading(true)
@@ -70,18 +69,19 @@ export default function Home() {
     }
   }
 
-  // 按当前类型从第 1 页重刷（筛选手柄统一走它）
+  // 按当前类型从第 1 页重刷（all = 两路都刷）
   const reload = (m = mine, cat: string | null = category, tagStr: string | null = tag) => {
     if (type === 'til') loadTils(1, m, tagStr)
-    else loadPosts(1, cat, m, tagStr)
+    else if (type === 'posts') loadPosts(1, cat, m, tagStr)
+    else {
+      loadPosts(1, cat, m, tagStr)
+      loadTils(1, m, tagStr)
+    }
   }
 
   useEffect(() => {
     loadPosts(1, null, false, null)
-    // 首页流里的 TIL 迷你卡
-    api<TilListResponse>('/til?size=1')
-      .then((d) => setTil(d.list[0] ?? null))
-      .catch(() => {})
+    loadTils(1, false, null)
     // 标签直达（和 web 首页同款：默认收起，点开才显示）
     fetchTags()
       .then((d) => setAllTags(d.list.slice(0, 12).map((t) => t.name)))
@@ -95,23 +95,31 @@ export default function Home() {
     return () => Taro.eventCenter.off('user-updated', onUser)
   }, [])
 
-  // 触底翻页（按类型分流）
+  // 触底翻页（all = 两路没到底的都翻）
   useReachBottom(() => {
     if (loading) return
-    if (type === 'til') {
-      if (tils.length < tilTotal) loadTils(tilPage + 1, mine, tag)
-    } else if (posts.length < total) {
-      loadPosts(page + 1, category, mine, tag)
+    const morePosts = type !== 'til' && posts.length < total
+    const moreTils = type !== 'posts' && tils.length < tilTotal
+    if (type === 'all') {
+      if (morePosts) loadPosts(page + 1, category, mine, tag)
+      if (moreTils) loadTils(tilPage + 1, mine, tag)
+      return
     }
+    if (type === 'til' && moreTils) loadTils(tilPage + 1, mine, tag)
+    if (type === 'posts' && morePosts) loadPosts(page + 1, category, mine, tag)
   })
 
   // 类型切换：清掉 posts 专属的分类，重刷目标列表
-  const switchType = (t: 'posts' | 'til') => {
+  const switchType = (t: ContentType) => {
     if (t === type) return
     setType(t)
     setCategory(null)
     if (t === 'til') loadTils(1, mine, tag)
-    else loadPosts(1, null, mine, tag)
+    else if (t === 'posts') loadPosts(1, null, mine, tag)
+    else {
+      loadPosts(1, null, mine, tag)
+      loadTils(1, mine, tag)
+    }
   }
 
   const switchCategory = (c: string) => {
@@ -135,11 +143,19 @@ export default function Home() {
     setMine(false)
     setCategory(null)
     setTag(null)
-    if (type === 'til') loadTils(1, false, null)
-    else loadPosts(1, null, false, null)
+    reload(false, null, null)
   }
 
   const openPost = (id: number) => Taro.navigateTo({ url: `/pages/detail/index?id=${id}` })
+
+  // all 模式：两路按时间倒序混排
+  const merged =
+    type === 'all'
+      ? [
+          ...posts.map((p) => ({ kind: 'post' as const, d: p.created_at, p })),
+          ...tils.map((t) => ({ kind: 'til' as const, d: t.created_at, t })),
+        ].sort((a, b) => (a.d < b.d ? 1 : -1))
+      : []
 
   return (
     <View className="page">
@@ -153,21 +169,28 @@ export default function Home() {
         </View>
       </View>
 
-      {/* 内容类型：posts 长文 / TIL 短笔记 */}
-      <View className="scope-row type-row">
-        <Text className={`scope ${type === 'posts' ? 'on' : ''}`} onClick={() => switchType('posts')}>posts</Text>
-        <Text className={`scope til ${type === 'til' ? 'on' : ''}`} onClick={() => switchType('til')}>TIL</Text>
-      </View>
-
-      {/* 一级范围：全部 / 我的（范围大类；游客只有全部，我的实色绿醒目） */}
-      <View className="scope-row">
-        <Text className={`scope ${!mine ? 'on' : ''}`} onClick={showAll}>全部</Text>
-        {user && <Text className={`scope mine ${mine ? 'on' : ''}`} onClick={toggleMine}>我的</Text>}
+      {/* 筛选一行：左「全部/我的」范围段，右 all/posts/til 类型 */}
+      <View className="filter-row">
+        <View className="scope-row">
+          <Text className={`scope ${!mine ? 'on' : ''}`} onClick={showAll}>全部</Text>
+          {user && <Text className={`scope mine ${mine ? 'on' : ''}`} onClick={toggleMine}>我的</Text>}
+        </View>
+        <View className="type-chips">
+          {TYPES.map((t) => (
+            <Text
+              key={t}
+              className={`chip type-chip ${type === t ? `on ${t === 'til' ? 'purple' : ''}` : ''}`}
+              onClick={() => switchType(t)}
+            >
+              {t}
+            </Text>
+          ))}
+        </View>
       </View>
 
       {/* 二级细分：分类（posts 专属）+ 标签（通用；点已选中的即取消） */}
       <View className="chips-row">
-        {type === 'posts' &&
+        {type !== 'til' &&
           CATEGORIES.map((c) => (
             <Text key={c} className={`chip ${category === c ? 'on' : ''}`} onClick={() => switchCategory(c)}>
               {c}
@@ -198,8 +221,10 @@ export default function Home() {
       <View className="count-row">
         <Text className="count">
           {type === 'til'
-            ? `$ ls -lt ./til · 共 ${tilTotal} 条 · API ${apiHost()}`
-            : `$ ls -lt ./posts · 共 ${total} 篇 · API ${apiHost()}`}
+            ? `$ ls -lt ./til · 共 ${tilTotal} 条`
+            : type === 'posts'
+              ? `$ ls -lt ./posts · 共 ${total} 篇`
+              : `$ ls -lt . · 共 ${total + tilTotal} 条`}
         </Text>
       </View>
 
@@ -211,25 +236,44 @@ export default function Home() {
         </View>
       )}
 
-      {/* TIL 列表：短笔记卡（点开全文弹层） */}
-      {type === 'til' &&
-        tils.map((t) => (
-          <View className="mp-til" key={t.id} onClick={() => setOpenTil(t)}>
-            <Text className="bolt">⚡</Text>
-            <View className="t-main">
-              <View className="t-meta">
-                <Text className="t-tag">#{t.tags[0] ?? 'TIL'}</Text>
-                <Text className="t-author">@ {t.author}</Text>
-                <Text className="t-date">{t.created_at.slice(5, 10)}</Text>
+      {/* all：长文 + 短笔记按时间混排 */}
+      {type === 'all' &&
+        merged.map((item) =>
+          item.kind === 'post' ? (
+            <View className="mp-post" key={`p${item.p.id}`} onClick={() => openPost(item.p.id)}>
+              <View className="meta">
+                <Text>@ {item.p.author}</Text>
+                <Text>{item.p.created_at.slice(0, 10)}</Text>
+                {item.p.reading_minutes != null && <Text>⏱ {item.p.reading_minutes} min</Text>}
               </View>
-              <Text className="t-title">{t.title}</Text>
-              <Text className="t-sum">{t.content.replace(/```[\s\S]*?```/g, ' ').slice(0, 40)}…</Text>
+              <Text className="title">{item.p.title}</Text>
+              {item.p.summary ? <Text className="summary">{item.p.summary}</Text> : null}
+              {item.p.tags.length > 0 && (
+                <View className="chips">
+                  {item.p.tags.map((t) => (
+                    <Text key={t} className="tag">{t}</Text>
+                  ))}
+                </View>
+              )}
             </View>
-            <Text className="go">TIL</Text>
-          </View>
-        ))}
+          ) : (
+            <View className="mp-til" key={`t${item.t.id}`} onClick={() => setOpenTil(item.t)}>
+              <Text className="bolt">⚡</Text>
+              <View className="t-main">
+                <View className="t-meta">
+                  <Text className="t-tag">#{item.t.tags[0] ?? 'TIL'}</Text>
+                  <Text className="t-author">@ {item.t.author}</Text>
+                  <Text className="t-date">{item.t.created_at.slice(5, 10)}</Text>
+                </View>
+                <Text className="t-title">{item.t.title}</Text>
+                <Text className="t-sum">{item.t.content.replace(/```[\s\S]*?```/g, ' ').slice(0, 40)}…</Text>
+              </View>
+              <Text className="go">TIL</Text>
+            </View>
+          ),
+        )}
 
-      {/* 文章卡（第一条带 pinned 角标；第一条后面穿插 TIL 迷你卡） */}
+      {/* posts：长文列表（第一条带 pinned 角标；第一条后面穿插 TIL 迷你卡） */}
       {type === 'posts' &&
         posts.map((p, i) => (
           <View key={p.id}>
@@ -250,17 +294,17 @@ export default function Home() {
                 </View>
               )}
             </View>
-            {i === 0 && til && (
-              <View className="mp-til" onClick={() => setOpenTil(til)}>
+            {i === 0 && tils[0] && (
+              <View className="mp-til" onClick={() => setOpenTil(tils[0])}>
                 <Text className="bolt">⚡</Text>
                 <View className="t-main">
                   <View className="t-meta">
-                    <Text className="t-tag">#{til.tags[0] ?? 'TIL'}</Text>
-                    <Text className="t-author">@ {til.author}</Text>
-                    <Text className="t-date">{til.created_at.slice(5, 10)}</Text>
+                    <Text className="t-tag">#{tils[0].tags[0] ?? 'TIL'}</Text>
+                    <Text className="t-author">@ {tils[0].author}</Text>
+                    <Text className="t-date">{tils[0].created_at.slice(5, 10)}</Text>
                   </View>
-                  <Text className="t-title">{til.title}</Text>
-                  <Text className="t-sum">{til.content.replace(/```[\s\S]*?```/g, ' ').slice(0, 40)}…</Text>
+                  <Text className="t-title">{tils[0].title}</Text>
+                  <Text className="t-sum">{tils[0].content.replace(/```[\s\S]*?```/g, ' ').slice(0, 40)}…</Text>
                 </View>
                 <Text className="go">TIL</Text>
               </View>
@@ -268,9 +312,28 @@ export default function Home() {
           </View>
         ))}
 
+      {/* til：短笔记列表（点开全文弹层） */}
+      {type === 'til' &&
+        tils.map((t) => (
+          <View className="mp-til" key={t.id} onClick={() => setOpenTil(t)}>
+            <Text className="bolt">⚡</Text>
+            <View className="t-main">
+              <View className="t-meta">
+                <Text className="t-tag">#{t.tags[0] ?? 'TIL'}</Text>
+                <Text className="t-author">@ {t.author}</Text>
+                <Text className="t-date">{t.created_at.slice(5, 10)}</Text>
+              </View>
+              <Text className="t-title">{t.title}</Text>
+              <Text className="t-sum">{t.content.replace(/```[\s\S]*?```/g, ' ').slice(0, 40)}…</Text>
+            </View>
+            <Text className="go">TIL</Text>
+          </View>
+        ))}
+
       {/* 列表尾 */}
       {((type === 'til' && tils.length >= tilTotal && tils.length > 0) ||
-        (type === 'posts' && posts.length >= total && posts.length > 0)) && (
+        (type === 'posts' && posts.length >= total && posts.length > 0) ||
+        (type === 'all' && posts.length >= total && tils.length >= tilTotal && posts.length + tils.length > 0)) && (
         <View className="end-row">
           <Text className="end">— end of list · 已到底部 —</Text>
         </View>
