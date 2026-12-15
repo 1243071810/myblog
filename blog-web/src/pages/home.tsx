@@ -1,11 +1,15 @@
-// 【页面】首页：Hero + 分类/标签筛选 + 文章列表（置顶卡/TIL 卡/分页）+ 侧栏。用在：路由 /
+// 【页面】首页：Hero + 范围/分类/标签筛选 + 内容流（置顶卡/TIL 卡/分页）+ 侧栏。用在：路由 /
+// 「全部」= 站点文章流（含置顶卡 + 最新 TIL 迷你卡）；「我的」= 我的文章 + 我的 TIL 按时间混排。
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { usePosts } from '@/hooks/use-posts'
 import { useTils } from '@/hooks/use-tils'
+import { fetchTils } from '@/api/tils'
 import { useTags } from '@/hooks/use-catalog'
 import { useAuth } from '@/contexts/auth'
 import Hero from '@/components/hero'
 import PostCard from '@/components/post-card'
+import TilCard from '@/components/til-card'
 import TilMini from '@/components/til-mini'
 import Pagination from '@/components/pagination'
 import Sidebar from '@/components/sidebar'
@@ -38,6 +42,14 @@ export default function Home() {
   const { data: tilData } = useTils(1, 1)
   const { data: tagData } = useTags()
   const tags = (tagData?.list ?? []).slice(0, 12)
+  // 「我的」模式：把自己的 TIL 一起拉出来混进 feed（平时不请求）
+  const { data: myTilData } = useQuery({
+    queryKey: ['home-my-tils', tag ?? null],
+    queryFn: () => fetchTils(1, 50, tag ?? undefined, true),
+    enabled: mine,
+    staleTime: 60 * 1000,
+  })
+  const myTils = mine ? (myTilData?.list ?? []) : []
 
   const posts = data?.list ?? []
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1
@@ -45,6 +57,13 @@ export default function Home() {
   const pinned = page === 1 && unfiltered ? posts[0] : undefined
   const rest = page === 1 && unfiltered ? posts.slice(1) : posts
   const latestTil = tilData?.list[0]
+  // 「我的」feed：文章 + TIL 按时间倒序混排；「全部」保持纯文章流
+  const feed = mine
+    ? [
+        ...rest.map((p) => ({ kind: 'post' as const, d: p.created_at, p })),
+        ...myTils.map((t) => ({ kind: 'til' as const, d: t.created_at, t })),
+      ].sort((a, b) => (a.d < b.d ? 1 : -1))
+    : rest.map((p) => ({ kind: 'post' as const, d: p.created_at, p }))
 
   return (
     <div className="mx-auto max-w-[1240px] px-6">
@@ -170,14 +189,14 @@ export default function Home() {
             </div>
           )}
 
-          {data && posts.length === 0 && (
+          {data && feed.length === 0 && (
             <div className="rounded-xl border border-dashed border-line bg-card p-14 text-center">
               <div className="mb-3 font-mono text-4xl font-bold text-transparent [-webkit-text-stroke:1px_var(--muted)]">
                 404
               </div>
               <h3 className="text-[17px] font-bold">
                 {mine && !tag && !category
-                  ? '你还没有发过文章'
+                  ? '你还没有发过文章或 TIL'
                   : tag
                     ? `没有带 #${tag} 的文章`
                     : category
@@ -192,9 +211,13 @@ export default function Home() {
 
           {pinned && <PostCard post={pinned} pinned />}
           {pinned && latestTil && <TilMini til={latestTil} />}
-          {rest.map((post) => (
-            <PostCard key={post.id} post={post} />
-          ))}
+          {feed.map((item) =>
+            item.kind === 'post' ? (
+              <PostCard key={`p${item.p.id}`} post={item.p} />
+            ) : (
+              <TilCard key={`t${item.t.id}`} til={item.t} layout="waterfall" />
+            ),
+          )}
 
           <Pagination
             page={page}
