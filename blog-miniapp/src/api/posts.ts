@@ -1,6 +1,6 @@
 // 【接口】文章接口（小程序端）：列表分页 + 分类筛选、详情。
 import { api } from './client'
-import type { Post, PostListResponse } from './types'
+import type { Post, PostListItem, PostListResponse } from './types'
 
 export function fetchPosts(page = 1, size = 10, category?: string, mine = false, tag?: string) {
   const q = new URLSearchParams({ page: String(page), size: String(size) })
@@ -46,4 +46,17 @@ export function updatePost(id: number, input: Partial<Parameters<typeof createPo
 
 export function deletePost(id: number) {
   return api<{ message: string }>(`/posts/${id}`, { method: 'DELETE' })
+}
+
+// 点赞/收藏开关（已赞则取消）；我的收藏列表
+export function toggleLike(id: number) {
+  return api<{ liked: boolean; likes: number }>(`/posts/${id}/like`, { method: 'POST' })
+}
+
+export function toggleFavorite(id: number) {
+  return api<{ favorited: boolean; favorites: number }>(`/posts/${id}/favorite`, { method: 'POST' })
+}
+
+export function fetchMyFavorites() {
+  return api<{ list: PostListItem[] }>('/posts/favorites/mine')
 }

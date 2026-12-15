@@ -4,7 +4,7 @@ import Taro from '@tarojs/taro'
 import { View, Text, Input } from '@tarojs/components'
 import { currentUser, login, logout, wechatLogin, setPassword as apiSetPassword, type CurrentUser } from '../api/auth'
 import { fetchPosts, fetchMyPosts } from '../api/posts'
-import { fetchMyTils } from '../api/tils'
+import { fetchMyTils, fetchTils } from '../api/tils'
 import { fetchProfile } from '../api/profile'
 import './profile.css'
 
@@ -20,13 +20,15 @@ export default function Profile() {
   const [pwdBusy, setPwdBusy] = useState(false)
   const [profileTip, setProfileTip] = useState(false) // 站主资料未完善 → 引导横幅
   const [postTotal, setPostTotal] = useState(0) // 全站文章数（落地卡 posts）
+  const [tilTotal, setTilTotal] = useState(0) // 全站 TIL 数（和 posts 一起算 commits）
   const [postCount, setPostCount] = useState(0) // 我的长文数（登录后）
   const [tilCount, setTilCount] = useState(0) // 我的 TIL 数（登录后）
 
   useEffect(() => {
     setUser(currentUser())
-    // 落地卡的 posts 用全站真实总数；views / commits 是设计稿的装饰数
+    // 落地卡的 posts / commits 用全站真实总数（commits = 文章 + TIL）；views 是设计稿的装饰数
     fetchPosts(1, 1).then((d) => setPostTotal(d.total)).catch(() => {})
+    fetchTils(1, 1).then((d) => setTilTotal(d.total)).catch(() => {})
   }, [])
 
   // 「我的」数量：登录后从 /mine 拉真实计数，退出即归零（别拿全站数糊弄）
@@ -167,7 +169,7 @@ export default function Profile() {
                 <Text className="ls-lbl">views</Text>
               </View>
               <View className="ls">
-                <Text className="ls-num">328</Text>
+                <Text className="ls-num">{postTotal + tilTotal || '…'}</Text>
                 <Text className="ls-lbl">commits</Text>
               </View>
             </View>
@@ -247,7 +249,7 @@ export default function Profile() {
           <Text className="mtxt">我的 TIL</Text>
           <Text className="arrow">{user ? tilCount : 0} ›</Text>
         </View>
-        <View className="menu-item" onClick={todo}>
+        <View className="menu-item" onClick={() => Taro.navigateTo({ url: '/pages/my/index?tab=fav' })}>
           <Text className="mi">★</Text>
           <Text className="mtxt">我的收藏</Text>
           <Text className="arrow">›</Text>

@@ -5,30 +5,33 @@ import Taro from '@tarojs/taro'
 import { View, Text } from '@tarojs/components'
 import NavBar from '../../components/nav-bar'
 import { currentUser } from '../../api/auth'
-import { fetchMyPosts, deletePost, type MyPostItem } from '../../api/posts'
+import { fetchMyPosts, deletePost, fetchMyFavorites, toggleFavorite, type MyPostItem } from '../../api/posts'
 import { fetchMyTils, deleteTil } from '../../api/tils'
-import type { Til } from '../../api/types'
+import type { PostListItem, Til } from '../../api/types'
 import { useTheme } from '../../lib/theme'
 import './index.css'
 
 export default function My() {
   const theme = useTheme()
   const [user] = useState(currentUser())
-  // 分栏：文章 / TIL 各管各的（挤一页文章一多 TIL 就被顶没影了）；?tab=til 可直达
-  const [tab, setTab] = useState<'post' | 'til'>('post')
+  // 分栏：文章 / TIL / 收藏 各管各的（挤一页文章一多 TIL 就被顶没影了）；?tab=til|fav 可直达
+  const [tab, setTab] = useState<'post' | 'til' | 'fav'>('post')
   const [posts, setPosts] = useState<MyPostItem[]>([])
   const [tils, setTils] = useState<Til[]>([])
+  const [favs, setFavs] = useState<PostListItem[]>([])
   const [loaded, setLoaded] = useState(false)
 
   Taro.useLoad((options) => {
     if (options.tab === 'til') setTab('til')
+    if (options.tab === 'fav') setTab('fav')
   })
 
   const load = async () => {
     try {
-      const [p, t] = await Promise.all([fetchMyPosts(), fetchMyTils()])
+      const [p, t, f] = await Promise.all([fetchMyPosts(), fetchMyTils(), fetchMyFavorites()])
       setPosts(p.list)
       setTils(t.list)
+      setFavs(f.list)
     } catch (e) {
       Taro.showToast({ title: (e as Error)?.message || '加载失败', icon: 'none' })
     } finally {
@@ -46,6 +49,26 @@ export default function My() {
   const goEdit = (mode: 'post' | 'til', id: number) => {
     Taro.eventCenter.trigger('edit-request', { mode, id })
     Taro.navigateBack()
+  }
+
+  // 取消收藏（我的收藏栏用）
+  const unfavorite = async (postId: number, title: string) => {
+    Taro.showModal({
+      title: '取消收藏',
+      content: `不再收藏《${title}》？`,
+      confirmText: '取消收藏',
+      confirmColor: '#f85149',
+      success: async (r) => {
+        if (!r.confirm) return
+        try {
+          await toggleFavorite(postId)
+          setFavs((l) => l.filter((x) => x.id !== postId))
+          Taro.showToast({ title: '已取消收藏', icon: 'success' })
+        } catch (e) {
+          Taro.showToast({ title: (e as Error)?.message || '操作失败', icon: 'none' })
+        }
+      },
+    })
   }
 
   const confirmDel = (mode: 'post' | 'til', id: number, title: string) => {
@@ -85,13 +108,16 @@ export default function My() {
         </View>
       ) : (
         <View>
-          {/* 分栏切换：文章 / TIL 各管各的 */}
+          {/* 分栏切换：文章 / TIL / 收藏 各管各的 */}
           <View className="tab-row">
             <Text className={`tab ${tab === 'post' ? 'on' : ''}`} onClick={() => setTab('post')}>
               文章 · {posts.length}
             </Text>
             <Text className={`tab til ${tab === 'til' ? 'on' : ''}`} onClick={() => setTab('til')}>
               TIL · {tils.length}
+            </Text>
+            <Text className={`tab fav ${tab === 'fav' ? 'on' : ''}`} onClick={() => setTab('fav')}>
+              收藏 · {favs.length}
             </Text>
           </View>
 
@@ -139,6 +165,29 @@ export default function My() {
                   <View className="item-ops">
                     <Text className="op" onClick={() => goEdit('til', t.id)}>✎ 改</Text>
                     <Text className="op danger" onClick={() => confirmDel('til', t.id, t.title)}>✕ 删</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          )}
+
+          {/* 我的收藏 */}
+          {tab === 'fav' && (
+            <View>
+              <Text className="sec-title">$ ls ~/stars</Text>
+              {loaded && favs.length === 0 && (
+                <Text className="empty-txt">（空）还没有收藏，文章里点 ☆ 收藏</Text>
+              )}
+              {favs.map((p) => (
+                <View className="item" key={p.id}>
+                  <Text className="item-title">{p.title}</Text>
+                  <View className="item-meta">
+                    <Text className="item-date">{p.created_at.slice(0, 10)}</Text>
+                    <Text className="tag">♥ {p.likes}</Text>
+                  </View>
+                  <View className="item-ops">
+                    <Text className="op" onClick={() => Taro.navigateTo({ url: `/pages/detail/index?id=${p.id}` })}>查看</Text>
+                    <Text className="op danger" onClick={() => unfavorite(p.id, p.title)}>✕ 取消收藏</Text>
                   </View>
                 </View>
               ))}

@@ -5,7 +5,7 @@
 import { useState } from 'react'
 import Taro, { useLoad, usePageScroll, useShareAppMessage } from '@tarojs/taro'
 import { View, Text, Input } from '@tarojs/components'
-import { fetchPost } from '../../api/posts'
+import { fetchPost, toggleLike, toggleFavorite } from '../../api/posts'
 import { fetchAiSuggest } from '../../api/ai'
 import { currentUser } from '../../api/auth'
 import type { Post } from '../../api/types'
@@ -38,8 +38,8 @@ export default function Detail() {
   const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading')
   const [errMsg, setErrMsg] = useState('')
   const [progress, setProgress] = useState(0)
-  const [liked, setLiked] = useState(false)
-  const [starred, setStarred] = useState(false)
+  // 点赞/收藏：真数据（详情接口带计数和我的标记）
+  const [inter, setInter] = useState({ likes: 0, favorites: 0, liked: false, favorited: false })
   const [askText, setAskText] = useState('')
   const [aiQuestions, setAiQuestions] = useState<string[]>([])
   const [sugBusy, setSugBusy] = useState(false)
@@ -50,6 +50,7 @@ export default function Detail() {
     fetchPost(pid)
       .then((p) => {
         setPost(p)
+        setInter({ likes: p.likes ?? 0, favorites: p.favorites ?? 0, liked: !!p.liked, favorited: !!p.favorited })
         setState('ok')
         Taro.setNavigationBarTitle({ title: p.title.slice(0, 12) })
       })
@@ -58,6 +59,33 @@ export default function Detail() {
         setState('error')
       })
   })
+
+  // 赞/藏开关（未登录先拦）
+  const doLike = async () => {
+    if (!currentUser()) {
+      Taro.showToast({ title: '请先登录再点赞', icon: 'none' })
+      return
+    }
+    try {
+      const r = await toggleLike(id)
+      setInter((s) => ({ ...s, liked: !!r.liked, likes: r.likes }))
+    } catch (e) {
+      Taro.showToast({ title: (e as Error)?.message || '操作失败', icon: 'none' })
+    }
+  }
+
+  const doFavorite = async () => {
+    if (!currentUser()) {
+      Taro.showToast({ title: '请先登录再收藏', icon: 'none' })
+      return
+    }
+    try {
+      const r = await toggleFavorite(id)
+      setInter((s) => ({ ...s, favorited: !!r.favorited, favorites: r.favorites }))
+    } catch (e) {
+      Taro.showToast({ title: (e as Error)?.message || '操作失败', icon: 'none' })
+    }
+  }
 
   // 顶部阅读进度条（对照设计稿 #progress）
   usePageScroll((e) => {
@@ -183,11 +211,11 @@ export default function Detail() {
 
           {/* 底部操作栏 */}
           <View className="action-bar">
-            <Text className={`act ${liked ? 'on' : ''}`} onClick={() => setLiked(!liked)}>
-              {liked ? '♥' : '♡'}
+            <Text className={`act ${inter.liked ? 'on' : ''}`} onClick={doLike}>
+              {inter.liked ? '♥' : '♡'} {inter.likes > 0 ? inter.likes : ''}
             </Text>
-            <Text className={`act ${starred ? 'on' : ''}`} onClick={() => setStarred(!starred)}>
-              {starred ? '★' : '☆'}
+            <Text className={`act ${inter.favorited ? 'on' : ''}`} onClick={doFavorite}>
+              {inter.favorited ? '★' : '☆'} {inter.favorites > 0 ? inter.favorites : ''}
             </Text>
             <Text className="act" onClick={() => goAsk(post.title)}>💬</Text>
             <Text className="act" onClick={() => Taro.showToast({ title: '点右上角可分享', icon: 'none' })}>↗</Text>
