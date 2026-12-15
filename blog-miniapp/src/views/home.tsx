@@ -39,6 +39,20 @@ export default function Home() {
   const [err, setErr] = useState('')
   const [scrollTop, setScrollTop] = useState(0) // 列表滚动位置：够深才亮「回顶」按钮
   const [scrollIntoView, setScrollIntoView] = useState('') // 回顶锚点（ScrollView 用）
+  const [topH, setTopH] = useState(220) // 顶部块高度（px，JS 量）——列表区的 top 靠它，不赌 flex
+
+  // 量顶部块高度（搜索+筛选的高度随标签行/类型变化，变一次量一次）
+  useEffect(() => {
+    setTimeout(() => {
+      Taro.createSelectorQuery()
+        .select('.top-sticky')
+        .boundingClientRect((rect) => {
+          const h = (rect as { height?: number } | null)?.height
+          if (h && h > 0) setTopH(h)
+        })
+        .exec()
+    }, 50)
+  }, [tagsOpen, type])
 
   const loadPosts = async (p: number, cat: string | null, m: boolean, tagStr: string | null) => {
     setLoading(true)
@@ -227,14 +241,16 @@ export default function Home() {
         )}
       </View>
 
-      {/* 列表滚动区：唯一会动的部分 */}
+      {/* 列表滚动区：唯一会动的部分（top = 量出来的顶部块高度） */}
       <ScrollView
         scrollY
         className="list-scroll"
+        style={{ top: `${topH}px` }}
         scrollIntoView={scrollIntoView}
         onScrollToLower={onReachListBottom}
         onScroll={(e) => setScrollTop(e.detail.scrollTop)}
       >
+      <View className="list-inner">
       <View id="list-top" />
       <View className="count-row">
         <Text className="count">
@@ -361,6 +377,7 @@ export default function Home() {
           <Text className="end">loading…</Text>
         </View>
       )}
+      </View>
       </ScrollView>
 
       {/* 一键回顶：滚深了才出现 */}
