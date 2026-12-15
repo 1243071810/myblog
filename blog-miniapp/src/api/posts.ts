@@ -2,9 +2,10 @@
 import { api } from './client'
 import type { Post, PostListResponse } from './types'
 
-export function fetchPosts(page = 1, size = 10, category?: string) {
+export function fetchPosts(page = 1, size = 10, category?: string, mine = false) {
   const q = new URLSearchParams({ page: String(page), size: String(size) })
   if (category) q.set('category', category)
+  if (mine) q.set('mine', '1')
   return api<PostListResponse>(`/posts?${q}`)
 }
 

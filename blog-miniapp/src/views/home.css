@@ -46,6 +46,12 @@
   border-color: var(--blue);
   background: rgba(88, 166, 255, 0.12);
 }
+/* 「我的」范围筛选：绿色系，和蓝色分类区分 */
+.chip.mine.on.green {
+  color: var(--green);
+  border-color: var(--green);
+  background: rgba(63, 185, 80, 0.12);
+}
 
 .count-row {
   margin: 12px 0 20px;

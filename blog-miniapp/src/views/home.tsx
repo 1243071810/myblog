@@ -4,6 +4,7 @@ import Taro, { useReachBottom } from '@tarojs/taro'
 import { View, Text } from '@tarojs/components'
 import { fetchPosts } from '../api/posts'
 import { api, apiHost } from '../api/client'
+import { currentUser } from '../api/auth'
 import type { PostListItem, Til, TilListResponse } from '../api/types'
 import TilViewer from '../components/til-viewer'
 import './home.css'
@@ -13,6 +14,8 @@ const CATEGORIES = ['all', 'frontend', 'backend', 'ai', 'engineering']
 
 export default function Home() {
   const [category, setCategory] = useState<string | null>(null)
+  const [mine, setMine] = useState(false) // 「我的」范围筛选（登录后才显示入口）
+  const [user, setUser] = useState(currentUser())
   const [posts, setPosts] = useState<PostListItem[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -21,11 +24,11 @@ export default function Home() {
   const [err, setErr] = useState('')
   const [til, setTil] = useState<Til | null>(null)
 
-  const load = async (p: number, cat: string | null) => {
+  const load = async (p: number, cat: string | null, m: boolean) => {
     setLoading(true)
     setErr('')
     try {
-      const d = await fetchPosts(p, 10, cat ?? undefined)
+      const d = await fetchPosts(p, 10, cat ?? undefined, m)
       setPosts((prev) => (p === 1 ? d.list : [...prev, ...d.list]))
       setTotal(d.total)
       setPage(p)
@@ -38,22 +41,36 @@ export default function Home() {
   }
 
   useEffect(() => {
-    load(1, null)
+    load(1, null, false)
     // 首页流里的 TIL 迷你卡
     api<TilListResponse>('/til?size=1')
       .then((d) => setTil(d.list[0] ?? null))
       .catch(() => {})
   }, [])
 
+  // 登录/退出后「我的」入口跟着显隐
+  useEffect(() => {
+    const onUser = () => setUser(currentUser())
+    Taro.eventCenter.on('user-updated', onUser)
+    return () => Taro.eventCenter.off('user-updated', onUser)
+  }, [])
+
   // 触底翻页
   useReachBottom(() => {
-    if (!loading && posts.length < total) load(page + 1, category)
+    if (!loading && posts.length < total) load(page + 1, category, mine)
   })
 
   const switchCategory = (c: string) => {
     const cat = c === 'all' ? null : c
+    if (c === 'all') setMine(false) // all = 清掉所有筛选（含「我的」）
     setCategory(cat)
-    load(1, cat)
+    load(1, cat, c === 'all' ? false : mine)
+  }
+
+  const toggleMine = () => {
+    const m = !mine
+    setMine(m)
+    load(1, category, m)
   }
 
   const openPost = (id: number) => Taro.navigateTo({ url: `/pages/detail/index?id=${id}` })
@@ -68,13 +85,22 @@ export default function Home() {
         </Text>
       </View>
 
-      {/* 分类筛选 */}
+      {/* 分类筛选 + 「我的」范围（登录后才显示） */}
       <View className="chips-row">
         {CATEGORIES.map((c) => (
-          <Text key={c} className={`chip ${category === (c === 'all' ? null : c) ? 'on' : ''}`} onClick={() => switchCategory(c)}>
+          <Text
+            key={c}
+            className={`chip ${category === (c === 'all' ? null : c) && (c !== 'all' || !mine) ? 'on' : ''}`}
+            onClick={() => switchCategory(c)}
+          >
             {c}
           </Text>
         ))}
+        {user && (
+          <Text className={`chip mine ${mine ? 'on green' : ''}`} onClick={toggleMine}>
+            我的
+          </Text>
+        )}
       </View>
 
       <View className="count-row">
@@ -85,7 +111,7 @@ export default function Home() {
 
       {/* 加载失败：把真实原因亮在页面上（域名白名单/网络不通一眼可见） */}
       {err !== '' && (
-        <View className="err-box" onClick={() => load(1, category)}>
+        <View className="err-box" onClick={() => load(1, category, mine)}>
           <Text className="err-txt">加载失败：{err}</Text>
           <Text className="err-retry">↑ 点这里重试</Text>
         </View>
@@ -95,7 +121,7 @@ export default function Home() {
       {posts.map((p, i) => (
         <View key={p.id}>
           <View className="mp-post" onClick={() => openPost(p.id)}>
-            {i === 0 && page === 1 && !category && <Text className="pin">📌 pinned</Text>}
+            {i === 0 && page === 1 && !category && !mine && <Text className="pin">📌 pinned</Text>}
             <View className="meta">
               <Text>@ {p.author}</Text>
               <Text>{p.created_at.slice(0, 10)}</Text>
