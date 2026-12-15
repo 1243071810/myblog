@@ -64,3 +64,44 @@
   white-space: pre-wrap;
   word-break: break-all;
 }
+
+/* 提示块（:::tip / :::warn / :::bug）：和 web 版 markdown-view 同款三色 */
+.callout {
+  margin: 22px 0;
+  border: 1px solid;
+  border-radius: 12px;
+  padding: 20px 24px;
+}
+.callout-label {
+  display: block;
+  font-family: monospace;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  margin-bottom: 12px;
+}
+.callout-tip {
+  border-color: rgba(63, 185, 80, 0.45);
+  background: rgba(63, 185, 80, 0.08);
+}
+.callout-tip .callout-label {
+  color: var(--green);
+}
+.callout-warn {
+  border-color: rgba(210, 153, 34, 0.45);
+  background: rgba(210, 153, 34, 0.08);
+}
+.callout-warn .callout-label {
+  color: var(--yellow, #d29922);
+}
+.callout-bug {
+  border-color: rgba(248, 81, 73, 0.45);
+  background: rgba(248, 81, 73, 0.08);
+}
+.callout-bug .callout-label {
+  color: var(--pink);
+}
+/* 提示块里的段落紧凑一点 */
+.callout .p {
+  margin: 8px 0;
+}

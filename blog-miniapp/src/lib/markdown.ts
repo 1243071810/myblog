@@ -1,14 +1,17 @@
 // 【工具】极简 Markdown → 小程序 rich-text 数据。小程序没有 DOM/innerHTML，
-// 把文章拆成"块"（标题/段落/列表/代码），行内语法（粗体/行内代码/链接）转 rich-text 节点。
+// 把文章拆成"块"（标题/段落/列表/代码/提示块），行内语法（粗体/行内代码/链接）转 rich-text 节点。
 // 够渲染博客正文；表格等复杂语法按原样文字显示。
 
 export interface MdBlock {
-  type: 'p' | 'h2' | 'h3' | 'pre' | 'li'
+  type: 'p' | 'h2' | 'h3' | 'pre' | 'li' | 'callout'
   text?: string // 标题/段落/列表的富文本；pre 时是语言名
   code?: string // pre 的代码内容
+  // 提示块（:::tip / :::warn / :::bug）：内容再解析成子块，渲染时套三色容器
+  calloutType?: 'tip' | 'warn' | 'bug'
+  children?: MdBlock[]
 }
 
-// 解析块级结构（对照 blog-web 的 markdown-view：# / ## / ### / - / > / ```围栏）
+// 解析块级结构（对照 blog-web 的 markdown-view：# / ## / ### / - / > / ```围栏 / :::提示块）
 export function parseMarkdown(src: string): MdBlock[] {
   const blocks: MdBlock[] = []
   const lines = src.replace(/\r\n/g, '\n').split('\n')
@@ -17,6 +20,19 @@ export function parseMarkdown(src: string): MdBlock[] {
     const line = lines[i]
     if (!line.trim()) {
       i++
+      continue
+    }
+    // 提示块：:::tip / :::warn / :::bug 开头，::: 单独一行结束（和 web 版同方言）
+    const callout = line.match(/^:::(tip|warn|bug)\s*$/)
+    if (callout) {
+      const buf: string[] = []
+      i++
+      while (i < lines.length && !/^:::\s*$/.test(lines[i])) {
+        buf.push(lines[i])
+        i++
+      }
+      i++ // 跳过结束的 :::
+      blocks.push({ type: 'callout', calloutType: callout[1] as 'tip' | 'warn' | 'bug', children: parseMarkdown(buf.join('\n')) })
       continue
     }
     if (line.startsWith('```')) {
