@@ -1,8 +1,9 @@
 // 【组件】Markdown 正文块（detail / til-viewer 共用）：标题/段落/列表/代码块/提示块渲染，
 // 代码块带 copy 按钮（点按复制到剪贴板——对照 web 版 markdown-view 的 copy）。
 import Taro from '@tarojs/taro'
+import { useMemo } from 'react'
 import { View, Text, RichText } from '@tarojs/components'
-import { parseMarkdown, inlineNodes, type MdBlock } from '../lib/markdown'
+import { parseMarkdown, inlineNodes, headingIds, type MdBlock } from '../lib/markdown'
 import './md-body.css'
 
 function copyCode(code: string) {
@@ -17,14 +18,14 @@ const CALLOUTS: Record<string, { label: string; cls: string }> = {
   bug: { label: '🐞 BUG', cls: 'callout-bug' },
 }
 
-function renderBlocks(blocks: MdBlock[]) {
+function renderBlocks(blocks: MdBlock[], idMap: Map<MdBlock, string>) {
   return blocks.map((b, i) => {
     if (b.type === 'callout') {
       const meta = CALLOUTS[b.calloutType ?? 'tip']
       return (
         <View key={i} className={`callout ${meta.cls}`}>
           <Text className="callout-label">{meta.label}</Text>
-          {renderBlocks(b.children ?? [])}
+          {renderBlocks(b.children ?? [], idMap)}
         </View>
       )
     }
@@ -43,14 +44,14 @@ function renderBlocks(blocks: MdBlock[]) {
     }
     if (b.type === 'h2') {
       return (
-        <View key={i} className="h2">
+        <View key={i} id={idMap.get(b)} className="h2">
           <RichText nodes={inlineNodes(b.text ?? '')} />
         </View>
       )
     }
     if (b.type === 'h3') {
       return (
-        <View key={i} className="h3">
+        <View key={i} id={idMap.get(b)} className="h3">
           <RichText nodes={inlineNodes(b.text ?? '')} />
         </View>
       )
@@ -71,6 +72,11 @@ function renderBlocks(blocks: MdBlock[]) {
   })
 }
 
-export default function MdBody({ content }: { content: string }) {
-  return <>{renderBlocks(parseMarkdown(content))}</>
+export default function MdBody({ content, idPrefix = 'md' }: { content: string; idPrefix?: string }) {
+  // 解析一次 + 发锚点 id（大纲跳转用；id 与 extractHeadings 同规则）
+  const { blocks, idMap } = useMemo(() => {
+    const bs = parseMarkdown(content)
+    return { blocks: bs, idMap: headingIds(bs, idPrefix) }
+  }, [content, idPrefix])
+  return <>{renderBlocks(blocks, idMap)}</>
 }

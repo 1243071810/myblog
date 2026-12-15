@@ -78,6 +78,36 @@ export function parseMarkdown(src: string): MdBlock[] {
   return blocks
 }
 
+// 给 h2/h3 发锚点 id（按渲染顺序编号，提示块内的标题也计入）——md-body 渲染和大纲跳转共用同一套 id
+export function headingIds(blocks: MdBlock[], prefix = 'md'): Map<MdBlock, string> {
+  const map = new Map<MdBlock, string>()
+  let n = 0
+  const walk = (bs: MdBlock[]) => {
+    for (const b of bs) {
+      if (b.type === 'h2' || b.type === 'h3') map.set(b, `${prefix}-h${n++}`)
+      else if (b.children) walk(b.children)
+    }
+  }
+  walk(blocks)
+  return map
+}
+
+// 全文大纲：按渲染顺序抽出标题（id 和 md-body 的锚点一致），供点击跳转
+export function extractHeadings(src: string, prefix = 'md'): Array<{ id: string; text: string; level: 'h2' | 'h3' }> {
+  const blocks = parseMarkdown(src)
+  const map = headingIds(blocks, prefix)
+  const out: Array<{ id: string; text: string; level: 'h2' | 'h3' }> = []
+  const walk = (bs: MdBlock[]) => {
+    for (const b of bs) {
+      if ((b.type === 'h2' || b.type === 'h3') && map.has(b)) {
+        out.push({ id: map.get(b)!, text: (b.text ?? '').replace(/[*`_~#]/g, ''), level: b.type })
+      } else if (b.children) walk(b.children)
+    }
+  }
+  walk(blocks)
+  return out
+}
+
 // 行内语法 → rich-text 节点：**加粗** / `行内代码` / [文字](链接)
 export function inlineNodes(text: string): any[] {
   const nodes: any[] = []

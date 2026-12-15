@@ -2,7 +2,7 @@
 // 「读完可以问」和 web 同逻辑：模板三问（标题/小节即时拼）+「让 AI 按本文出题」（后端按篇缓存，可换一批），
 // 点任何问题都带 post_id 进问答页——RAG 会把本文当核心资料。
 // 对照设计稿 miniapp/detail.html。用在：首页/搜索点文章进入（navigateTo，带 ?id=）
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Taro, { useLoad, useShareAppMessage } from '@tarojs/taro'
 import { View, Text, Input, ScrollView } from '@tarojs/components'
 import { fetchPost, toggleLike, toggleFavorite } from '../../api/posts'
@@ -10,7 +10,7 @@ import { fetchAiSuggest } from '../../api/ai'
 import { getLlmConfig } from '../../api/llm'
 import { currentUser } from '../../api/auth'
 import type { Post } from '../../api/types'
-import { parseMarkdown } from '../../lib/markdown'
+import { parseMarkdown, extractHeadings } from '../../lib/markdown'
 import MdBody from '../../components/md-body'
 import { useTheme } from '../../lib/theme'
 import NavBar from '../../components/nav-bar'
@@ -41,6 +41,11 @@ export default function Detail() {
   const [progress, setProgress] = useState(0)
   // 点赞/收藏：真数据（详情接口带计数和我的标记）
   const [inter, setInter] = useState({ likes: 0, favorites: 0, liked: false, favorited: false })
+  // 标题过长：默认两行省略，点标题展开/收起
+  const [titleOpen, setTitleOpen] = useState(false)
+  // 全文大纲：☰ 按钮弹出，点章节锚点跳转
+  const [tocOpen, setTocOpen] = useState(false)
+  const [scrollIntoView, setScrollIntoView] = useState('')
   const [askText, setAskText] = useState('')
   const [aiQuestions, setAiQuestions] = useState<string[]>([])
   const [sugBusy, setSugBusy] = useState(false)
@@ -161,6 +166,16 @@ export default function Detail() {
     }
   }
 
+  // 全文大纲（id 和 md-body 的锚点一致，点击跳转）
+  const headings = useMemo(() => (post ? extractHeadings(post.content, 'article') : []), [post])
+
+  // 跳到指定章节：先清锚点再设（scrollIntoView 同值不重放）
+  const gotoHeading = (id: string) => {
+    setTocOpen(false)
+    setScrollIntoView('')
+    setTimeout(() => setScrollIntoView(id), 50)
+  }
+
   return (
     <View className={`page ${theme}`}>
       <NavBar title="文章" onBack={() => Taro.navigateBack()} />
@@ -170,7 +185,12 @@ export default function Detail() {
       </View>
 
       {/* 正文滚动区：唯一会动的部分（首页同款布局——上下固定只滚内容） */}
-      <ScrollView scrollY className="article-scroll" onScroll={onArticleScroll}>
+      <ScrollView
+        scrollY
+        className="article-scroll"
+        scrollIntoView={scrollIntoView}
+        onScroll={onArticleScroll}
+      >
         <View className="article-inner">
           {state === 'loading' && (
             <View className="state-box">
@@ -186,9 +206,24 @@ export default function Detail() {
 
           {post && (
             <View>
-              {/* 文章头 */}
+              {/* 文章头：☰ 大纲按钮在标题左侧；标题过长点标题展开/收起 */}
               <View className="head">
-                <Text className="title">{post.title}</Text>
+                <View className="title-row">
+                  {headings.length > 0 && (
+                    <Text className="toc-btn" onClick={() => setTocOpen(true)}>☰</Text>
+                  )}
+                  <Text
+                    className={`title ${titleOpen ? '' : 'clamp'}`}
+                    onClick={() => setTitleOpen(!titleOpen)}
+                  >
+                    {post.title}
+                  </Text>
+                </View>
+                {post.title.length > 20 && (
+                  <Text className="title-toggle" onClick={() => setTitleOpen(!titleOpen)}>
+                    {titleOpen ? '收起标题 ▴' : '展开标题 ▾'}
+                  </Text>
+                )}
                 <View className="meta">
                   <Text>@ {post.author}</Text>
                   <Text>{post.created_at.slice(0, 10)}</Text>
@@ -252,6 +287,30 @@ export default function Detail() {
           )}
         </View>
       </ScrollView>
+
+      {/* 全文大纲面板：☰ 弹出，点章节跳转（scrollIntoView 锚点） */}
+      {tocOpen && headings.length > 0 && (
+        <View className="toc-mask" onClick={() => setTocOpen(false)}>
+          <View className="toc-panel" onClick={(e) => e.stopPropagation()}>
+            <View className="toc-head">
+              <Text className="toc-title">☰ 全文大纲</Text>
+              <Text className="toc-close" onClick={() => setTocOpen(false)}>✕</Text>
+            </View>
+            <ScrollView scrollY className="toc-list">
+              {headings.map((h) => (
+                <Text
+                  key={h.id}
+                  className={`toc-item ${h.level === 'h3' ? 'lv3' : ''}`}
+                  onClick={() => gotoHeading(h.id)}
+                >
+                  {h.level === 'h3' ? '└ ' : '▸ '}
+                  {h.text}
+                </Text>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      )}
 
       {/* 底部操作栏（固定，不随内容滚） */}
       {post && (
