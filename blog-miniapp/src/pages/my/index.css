@@ -14,6 +14,29 @@
   margin: 32px 0 18px;
 }
 
+/* 文章 / TIL 分栏切换（段控件，和首页筛选同语言） */
+.tab-row {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 10px 0 22px;
+}
+.tab {
+  padding: 14px 36px;
+  font-family: monospace;
+  font-size: 24px;
+  color: var(--muted);
+}
+.tab.on {
+  color: var(--blue);
+  background: rgba(88, 166, 255, 0.12);
+}
+.tab.til.on {
+  color: var(--purple);
+  background: rgba(163, 113, 247, 0.12);
+}
+
 .item {
   border: 1px solid var(--line);
   background: var(--card);

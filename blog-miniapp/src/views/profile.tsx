@@ -237,12 +237,12 @@ export default function Profile() {
 
       {/* 菜单一：内容 */}
       <View className="menu-group">
-        <View className="menu-item" onClick={() => Taro.navigateTo({ url: '/pages/my/index' })}>
+        <View className="menu-item" onClick={() => Taro.navigateTo({ url: '/pages/my/index?tab=post' })}>
           <Text className="mi">文</Text>
           <Text className="mtxt">我的文章</Text>
           <Text className="arrow">{user ? postCount : 0} ›</Text>
         </View>
-        <View className="menu-item" onClick={() => Taro.navigateTo({ url: '/pages/my/index' })}>
+        <View className="menu-item" onClick={() => Taro.navigateTo({ url: '/pages/my/index?tab=til' })}>
           <Text className="mi">⚡</Text>
           <Text className="mtxt">我的 TIL</Text>
           <Text className="arrow">{user ? tilCount : 0} ›</Text>

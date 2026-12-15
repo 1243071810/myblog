@@ -1,4 +1,4 @@
-// 【页面】我的内容管理（栈页）：我的文章（状态徽章 + 改/删）+ 我的 TIL（改/删）。
+// 【页面】我的内容管理（栈页）：文章 / TIL 分栏管理（状态徽章 + 改/删）。
 // 「改」→ Taro.eventCenter 投递 edit-request 后返回单页壳，发布视图（常驻）载入稿件进编辑模式。
 import { useEffect, useState } from 'react'
 import Taro from '@tarojs/taro'
@@ -14,9 +14,15 @@ import './index.css'
 export default function My() {
   const theme = useTheme()
   const [user] = useState(currentUser())
+  // 分栏：文章 / TIL 各管各的（挤一页文章一多 TIL 就被顶没影了）；?tab=til 可直达
+  const [tab, setTab] = useState<'post' | 'til'>('post')
   const [posts, setPosts] = useState<MyPostItem[]>([])
   const [tils, setTils] = useState<Til[]>([])
   const [loaded, setLoaded] = useState(false)
+
+  Taro.useLoad((options) => {
+    if (options.tab === 'til') setTab('til')
+  })
 
   const load = async () => {
     try {
@@ -79,47 +85,65 @@ export default function My() {
         </View>
       ) : (
         <View>
+          {/* 分栏切换：文章 / TIL 各管各的 */}
+          <View className="tab-row">
+            <Text className={`tab ${tab === 'post' ? 'on' : ''}`} onClick={() => setTab('post')}>
+              文章 · {posts.length}
+            </Text>
+            <Text className={`tab til ${tab === 'til' ? 'on' : ''}`} onClick={() => setTab('til')}>
+              TIL · {tils.length}
+            </Text>
+          </View>
+
           {/* 我的文章 */}
-          <Text className="sec-title">$ ls ~/posts</Text>
-          {loaded && posts.length === 0 && (
-            <Text className="empty-txt">（空）还没写过长文</Text>
-          )}
-          {posts.map((p) => (
-            <View className="item" key={p.id}>
-              <Text className="item-title">{p.title}</Text>
-              <View className="item-meta">
-                <Text className={`badge ${p.status === 'draft' ? 'draft' : 'pub'}`}>
-                  {p.status === 'draft' ? 'draft' : 'published'}
-                </Text>
-                <Text className="item-date">{p.updated_at.slice(0, 10)}</Text>
-              </View>
-              <View className="item-ops">
-                <Text className="op" onClick={() => goEdit('post', p.id)}>✎ 改</Text>
-                <Text className="op danger" onClick={() => confirmDel('post', p.id, p.title)}>✕ 删</Text>
-              </View>
+          {tab === 'post' && (
+            <View>
+              <Text className="sec-title">$ ls ~/posts</Text>
+              {loaded && posts.length === 0 && (
+                <Text className="empty-txt">（空）还没写过长文</Text>
+              )}
+              {posts.map((p) => (
+                <View className="item" key={p.id}>
+                  <Text className="item-title">{p.title}</Text>
+                  <View className="item-meta">
+                    <Text className={`badge ${p.status === 'draft' ? 'draft' : 'pub'}`}>
+                      {p.status === 'draft' ? 'draft' : 'published'}
+                    </Text>
+                    <Text className="item-date">{p.updated_at.slice(0, 10)}</Text>
+                  </View>
+                  <View className="item-ops">
+                    <Text className="op" onClick={() => goEdit('post', p.id)}>✎ 改</Text>
+                    <Text className="op danger" onClick={() => confirmDel('post', p.id, p.title)}>✕ 删</Text>
+                  </View>
+                </View>
+              ))}
             </View>
-          ))}
+          )}
 
           {/* 我的 TIL */}
-          <Text className="sec-title">$ ls ~/til</Text>
-          {loaded && tils.length === 0 && (
-            <Text className="empty-txt">（空）还没写过 TIL</Text>
-          )}
-          {tils.map((t) => (
-            <View className="item" key={t.id}>
-              <Text className="item-title">{t.title}</Text>
-              <View className="item-meta">
-                <Text className="item-date">{t.created_at.slice(0, 10)}</Text>
-                {t.tags?.map((tag) => (
-                  <Text key={tag} className="tag">#{tag}</Text>
-                ))}
-              </View>
-              <View className="item-ops">
-                <Text className="op" onClick={() => goEdit('til', t.id)}>✎ 改</Text>
-                <Text className="op danger" onClick={() => confirmDel('til', t.id, t.title)}>✕ 删</Text>
-              </View>
+          {tab === 'til' && (
+            <View>
+              <Text className="sec-title">$ ls ~/til</Text>
+              {loaded && tils.length === 0 && (
+                <Text className="empty-txt">（空）还没写过 TIL</Text>
+              )}
+              {tils.map((t) => (
+                <View className="item" key={t.id}>
+                  <Text className="item-title">{t.title}</Text>
+                  <View className="item-meta">
+                    <Text className="item-date">{t.created_at.slice(0, 10)}</Text>
+                    {t.tags?.map((tag) => (
+                      <Text key={tag} className="tag">#{tag}</Text>
+                    ))}
+                  </View>
+                  <View className="item-ops">
+                    <Text className="op" onClick={() => goEdit('til', t.id)}>✎ 改</Text>
+                    <Text className="op danger" onClick={() => confirmDel('til', t.id, t.title)}>✕ 删</Text>
+                  </View>
+                </View>
+              ))}
             </View>
-          ))}
+          )}
         </View>
       )}
     </View>
