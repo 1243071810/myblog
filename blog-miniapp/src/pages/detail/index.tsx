@@ -41,7 +41,9 @@ export default function Detail() {
   const [progress, setProgress] = useState(0)
   // 点赞/收藏：真数据（详情接口带计数和我的标记）
   const [inter, setInter] = useState({ likes: 0, favorites: 0, liked: false, favorited: false })
-  // 标题多行自然换行完整展示（不裁切）
+  // 标题过长：默认两行收起，点整行标题展开完整换行/再点收起（右下角小箭头，超出才显示）
+  const [titleOpen, setTitleOpen] = useState(false)
+  const [titleOverflow, setTitleOverflow] = useState(false)
   // 全文大纲：☰ 按钮弹出，点章节锚点跳转
   const [tocOpen, setTocOpen] = useState(false)
   const [scrollIntoView, setScrollIntoView] = useState('')
@@ -103,27 +105,50 @@ export default function Detail() {
 
   // 顶部阅读进度条：跟正文 ScrollView 的滚动联动（正文是唯一会动的区域）
   const [viewH, setViewH] = useState(0) // 正文滚动区可视高度（量一次算百分比用）
-  const [topH, setTopH] = useState(0) // 顶部块（导航+进度条）高度——正文滚动区的 top
-  const [barH, setBarH] = useState(0) // 底部操作栏高度——正文滚动区的 bottom
+  const [topH, setTopH] = useState(0) // 顶部块（导航+进度条）高度
+  const [headH, setHeadH] = useState(0) // 文章头块（标题+元信息）高度——标题展开/收起会变
+  const [barH, setBarH] = useState(0) // 底部操作栏高度
+  const [winH] = useState(() => Taro.getSystemInfoSync().windowHeight || 0) // 视口高度，算 ScrollView 高度用
 
-  // 一次量齐：顶部块/操作栏高度（正文滚动区的 top/bottom）+ 滚动区可视高度（进度条用）
+  // 一次量齐：各固定块高度 + 标题是否超出两行（隐藏孪生对比）。
+  // titleOpen 变了要重量——标题展开/收起改变文章头高度，正文区 top 跟着调。
   useEffect(() => {
-    setTimeout(() => {
+    const measure = () => {
       const q = Taro.createSelectorQuery()
+      q.select('.page').boundingClientRect()
       q.select('.top-block').boundingClientRect()
+      q.select('.head-block').boundingClientRect()
       q.select('.action-bar').boundingClientRect()
       q.select('.article-scroll').boundingClientRect()
+      q.select('.title-measure').boundingClientRect()
+      q.select('.title-box').boundingClientRect()
       q.exec((res) => {
         const num = (r: unknown) => ((r as { height?: number } | null)?.height ?? 0)
-        const top = num(res?.[0])
-        const bar = num(res?.[1])
-        const view = num(res?.[2])
+        const top = num(res?.[1])
+        const head = num(res?.[2])
+        const bar = num(res?.[3])
+        const view = num(res?.[4])
+        const full = num(res?.[5])
+        const clamped = num(res?.[6])
         if (top > 0) setTopH(top)
+        setHeadH(head) // 允许 0（post 未到），不能 if>0 否则收起后回不去
         if (bar > 0) setBarH(bar)
         if (view > 0) setViewH(view)
+        // 孪生比裁切盒高（容忍 2px）→ 标题真超了才出展开箭头。
+        // 只在收起态测——展开时两者等高会把 overflow 误判成 false
+        if (!titleOpen) {
+          if (full > 0 && clamped > 0) setTitleOverflow(full > clamped + 2)
+          else setTitleOverflow((post?.title?.length ?? 0) > 24) // 量不到按字数兜底
+        }
       })
-    }, 80)
-  }, [state])
+    }
+    const t1 = setTimeout(measure, 80)
+    const t2 = setTimeout(measure, 400)
+    return () => {
+      clearTimeout(t1)
+      clearTimeout(t2)
+    }
+  }, [state, titleOpen])
 
   const onArticleScroll = (e: { detail: { scrollTop: number; scrollHeight: number } }) => {
     const { scrollTop, scrollHeight } = e.detail
@@ -187,7 +212,7 @@ export default function Detail() {
 
   return (
     <View className={`page ${theme}`}>
-      {/* 顶部固定块：导航 + 进度条（绝对定位，整页不滚） */}
+      {/* 顶部固定块：导航 + 进度条 */}
       <View className="top-block">
         <NavBar title="文章" onBack={() => Taro.navigateBack()} />
         <View className="progress-track">
@@ -195,11 +220,52 @@ export default function Detail() {
         </View>
       </View>
 
-      {/* 正文滚动区：唯一会动的部分（top/bottom 由实测高度内联指定） */}
+      {/* 文章头固定块：标题 + 作者 + 分类 + 标签（不随正文滚） */}
+      {post && (
+        <View className="head-block" style={{ top: `${topH}px` }}>
+          <View className="head">
+            <View className="title-row">
+              {headings.length > 0 && (
+                <Text className="toc-btn" onClick={() => setTocOpen(true)}>☰</Text>
+              )}
+              <View className="title-main" onClick={() => setTitleOpen(!titleOpen)}>
+                {/* 裁切用内联样式（不走 CSS 类）——weapp 里类切换不可靠，内联必定生效。
+                    注意单位：内联样式吃 rpx（Taro 不转换内联 px），112rpx = 标题 40rpx×1.4×2 */}
+                <View
+                  className="title-box"
+                  style={titleOpen ? { maxHeight: 'none', overflow: 'visible' } : { maxHeight: '112rpx', overflow: 'hidden' }}
+                >
+                  <Text className="title">{post.title}</Text>
+                </View>
+                {titleOverflow && <Text className="title-arrow">{titleOpen ? '▴' : '▾'}</Text>}
+                {/* 隐藏孪生：不裁切的真实高度，用来判断是否超出两行 */}
+                <View className="title-measure">
+                  <Text className="title">{post.title}</Text>
+                </View>
+              </View>
+            </View>
+            <View className="meta">
+              <Text>@ {post.author}</Text>
+              <Text>{post.created_at.slice(0, 10)}</Text>
+              {post.reading_minutes != null && <Text>⏱ {post.reading_minutes} min</Text>}
+              {post.category && <Text className="cat">📁 {post.category}</Text>}
+            </View>
+            {post.tags.length > 0 && (
+              <View className="tags">
+                {post.tags.map((t) => (
+                  <Text key={t} className="tag">{t}</Text>
+                ))}
+              </View>
+            )}
+          </View>
+        </View>
+      )}
+
+      {/* 正文滚动区：唯一会动的部分（top/height 由 JS 实测内联指定） */}
       <ScrollView
         scrollY
         className="article-scroll"
-        style={{ top: `${topH}px`, bottom: `${barH}px` }}
+        style={{ top: `${topH + headH}px`, height: `${Math.max(0, winH - topH - headH - barH)}px` }}
         scrollIntoView={scrollIntoView}
         onScroll={onArticleScroll}
       >
@@ -219,30 +285,6 @@ export default function Detail() {
 
           {post && (
             <View>
-              {/* 文章头：☰ 大纲按钮在标题左侧；标题多行自然换行完整展示 */}
-              <View className="head">
-                <View className="title-row">
-                  {headings.length > 0 && (
-                    <Text className="toc-btn" onClick={() => setTocOpen(true)}>☰</Text>
-                  )}
-                  <View className="title-main">
-                    <Text className="title">{post.title}</Text>
-                  </View>
-                </View>
-                <View className="meta">
-                  <Text>@ {post.author}</Text>
-                  <Text>{post.created_at.slice(0, 10)}</Text>
-                  {post.reading_minutes != null && <Text>⏱ {post.reading_minutes} min</Text>}
-                  {post.category && <Text className="cat">📁 {post.category}</Text>}
-                </View>
-                {post.tags.length > 0 && (
-                  <View className="tags">
-                    {post.tags.map((t) => (
-                      <Text key={t} className="tag">{t}</Text>
-                    ))}
-                  </View>
-                )}
-              </View>
 
           {/* Markdown 正文 → rich-text（idPrefix 与大纲锚点一致） */}
           <MdBody content={post.content} idPrefix="article" />

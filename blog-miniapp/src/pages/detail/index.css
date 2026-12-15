@@ -1,7 +1,13 @@
 /* 【样式】文章详情（深色打底 + 显式铺满，防微信默认白底外露）。
-   布局 = 绝对定位三段（顶部块 / 正文 ScrollView / 操作栏）：上下固定只滚正文，
-   ScrollView 的 top/bottom 由 JS 实测内联指定（flex 高度链在小程序不可靠，首页同款思路）。
-   注意：四边要显式写 top/left/right/bottom——wxss 不吃 inset 简写（会静默丢弃，整页跟着滚）。 */
+   布局 = 绝对定位四段（顶部块 / 文章头块 / 正文 ScrollView / 操作栏）：
+   导航+进度条、标题+作者+分类、操作栏全固定，只有正文滚动。
+   .page 用 absolute 四边铺满（不能用 height:100vh 或 JS 高度——口径不准操作栏就掉底），
+   内部块 absolute 定位，ScrollView 的 top/height 由 JS 实测内联指定。
+   页面配置 disableScroll: true 兜底，整页物理上无法滚。 */
+page {
+  height: 100%;
+  overflow: hidden;
+}
 .page {
   background: var(--bg);
   position: absolute;
@@ -31,6 +37,15 @@
   transition: width 0.15s;
 }
 
+/* 文章头固定块：标题+作者+分类+标签（不随正文滚）；top 由 JS 内联指定 */
+.head-block {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  background: var(--bg);
+}
+
 /* 正文滚动区：唯一会动的部分 */
 .article-scroll {
   position: absolute;
@@ -38,7 +53,7 @@
   right: 0;
 }
 .article-inner {
-  padding: 16px 28px 40px;
+  padding: 24px 28px 40px;
 }
 
 .state-box {
@@ -60,7 +75,7 @@
 }
 
 .head {
-  padding-top: 36px;
+  padding: 20px 28px 16px;
 }
 /* 标题行：☰ 大纲按钮在左（和标题首行对齐），标题在右 */
 .title-row {
@@ -83,6 +98,7 @@
 .title-main {
   flex: 1;
   min-width: 0;
+  position: relative;
 }
 .title {
   display: block;
@@ -91,6 +107,35 @@
   line-height: 1.4;
   color: var(--text);
   word-break: break-word;
+}
+/* 标题超出两行：默认裁两行（line-clamp 给省略号，max-height 兜底——weapp 对 box 的 line-clamp 不稳），
+   点整行标题展开完整换行；右下角小箭头提示可展开（只在实测超出时出现）。
+   注意 max-height 用显式 px 不用 em——em 按父级 28px 算会裁错，要按标题自身 40px×1.4×2=112。 */
+.title-box.clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-height: 112px;
+}
+.title-arrow {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding-left: 16px;
+  font-size: 24px;
+  line-height: 1.4;
+  color: var(--muted);
+  background: var(--bg);
+}
+/* 隐藏孪生：不裁切，量真实高度判断是否溢出 */
+.title-measure {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 /* 快速回顶 / 到底 浮动按钮（右下角、操作栏上方） */
@@ -116,10 +161,13 @@
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
 }
 
-/* 全文大纲面板 */
+/* 全文大纲面板（注意：四边要显式写——wxss 不吃 inset 简写，会静默丢弃） */
 .toc-mask {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   background: rgba(0, 0, 0, 0.55);
   z-index: 300;
   display: flex;
