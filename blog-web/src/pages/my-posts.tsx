@@ -2,9 +2,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { useMyPosts } from '@/hooks/use-posts'
+import { useMyPosts, useMyFavorites } from '@/hooks/use-posts'
 import { useMyTils } from '@/hooks/use-tils'
-import { deletePost, type MyPostItem } from '@/api/posts'
+import { deletePost, toggleFavorite, type MyPostItem } from '@/api/posts'
 import { deleteTil, type MyTilItem } from '@/api/tils'
 import ConfirmModal from '@/components/confirm-modal'
 import { errText, useToast } from '@/contexts/toast'
@@ -24,6 +24,7 @@ function StatusBadge({ status }: { status: string }) {
 export default function MyPosts() {
   const { data, isPending, isError, error } = useMyPosts()
   const { data: tilData, isPending: tilPending } = useMyTils()
+  const { data: favData, isPending: favPending } = useMyFavorites()
   const [target, setTarget] = useState<MyPostItem | null>(null)
   const [tilTarget, setTilTarget] = useState<MyTilItem | null>(null)
   const queryClient = useQueryClient()
@@ -51,6 +52,17 @@ export default function MyPosts() {
       queryClient.invalidateQueries({ queryKey: ['my-tils'] })
       queryClient.invalidateQueries({ queryKey: ['tils'] })
       queryClient.invalidateQueries({ queryKey: ['til-heatmap'] })
+    } catch (err) {
+      show(errText(err), 'error')
+    }
+  }
+
+  // 取消收藏（我的收藏区用）
+  const unfavorite = async (postId: number) => {
+    try {
+      await toggleFavorite(postId)
+      show('已取消收藏', 'success')
+      queryClient.invalidateQueries({ queryKey: ['my-favorites'] })
     } catch (err) {
       show(errText(err), 'error')
     }
@@ -171,6 +183,49 @@ export default function MyPosts() {
             </div>
           </div>
         ))}
+      </div>
+
+      {/* —— 我的收藏 —— */}
+      <div className="mt-14">
+        <div>
+          <p className="font-mono text-sm text-muted-foreground">$ ls ./my-stars</p>
+          <h2 className="mt-2 text-2xl font-extrabold tracking-tight">我的收藏</h2>
+        </div>
+
+        {favPending && <p className="mt-6 font-mono text-sm text-muted-foreground">加载中…</p>}
+
+        {favData && favData.list.length === 0 && (
+          <div className="mt-6 rounded-xl border border-dashed border-line bg-card p-10 text-center">
+            <p className="text-[13px] text-muted-foreground">还没有收藏。在文章里点 ☆ 收藏，之后就能在这找到。</p>
+          </div>
+        )}
+
+        <div className="mt-6 flex flex-col gap-3">
+          {favData?.list.map((p) => (
+            <div
+              key={p.id}
+              className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-card p-[18px_22px] transition-colors hover:border-blue"
+            >
+              <span className="rounded-full border border-purple/40 bg-purple/10 px-2.5 py-0.5 font-mono text-[11px] text-purple">
+                ★ 收藏
+              </span>
+              <Link
+                to={`/posts/${p.id}`}
+                className="min-w-0 flex-1 font-bold transition-colors hover:text-blue"
+              >
+                {p.title}
+              </Link>
+              <span className="font-mono text-xs text-muted-foreground">{p.created_at.slice(0, 10)}</span>
+              <button
+                type="button"
+                onClick={() => unfavorite(p.id)}
+                className="cursor-pointer rounded-md border border-line px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:border-pink hover:text-pink"
+              >
+                取消收藏
+              </button>
+            </div>
+          ))}
+        </div>
       </div>
 
       <ConfirmModal

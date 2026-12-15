@@ -2,6 +2,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { usePosts } from '@/hooks/use-posts'
+import { useTils } from '@/hooks/use-tils'
 import { useAuth } from '@/contexts/auth'
 import { useSite } from '@/hooks/use-site'
 import PasswordInput from '@/components/password-input'
@@ -22,6 +23,9 @@ export default function Login() {
   const location = useLocation()
   const from = (location.state as { from?: string } | null)?.from ?? '/'
   const { data: postData } = usePosts(1, 1)
+  const { data: tilData } = useTils(1, 1)
+  // commits 装饰数改成真数据：文章 + TIL 总数
+  const commits = postData && tilData ? postData.total + tilData.total : null
 
   // 已登录还来 /login → 回来源页（放 useEffect，渲染期不能导航）
   useEffect(() => {
@@ -114,7 +118,7 @@ export default function Login() {
                 </div>
               </div>
               <div>
-                <div className="font-mono text-2xl font-bold">328</div>
+                <div className="font-mono text-2xl font-bold">{commits ?? '…'}</div>
                 <div className="mt-0.5 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
                   commits
                 </div>

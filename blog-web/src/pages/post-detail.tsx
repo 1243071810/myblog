@@ -1,7 +1,7 @@
 // 【页面】文章详情页：阅读进度条、文章头（面包屑/标题/元信息/标签）、Markdown 正文、自动目录、上一篇/下一篇。用在：路由 /posts/:id
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { deletePost } from '@/api/posts'
+import { deletePost, toggleLike, toggleFavorite } from '@/api/posts'
 import { usePost, usePosts } from '@/hooks/use-posts'
 import { useAuth } from '@/contexts/auth'
 import { useAi } from '@/contexts/ai'
@@ -67,7 +67,8 @@ export default function PostDetail() {
   const [progress, setProgress] = useState(0)
   const [activeId, setActiveId] = useState<string | null>(null)
   const [showTop, setShowTop] = useState(false)
-  const [liked, setLiked] = useState(false)
+  // 点赞/收藏：真数据（详情接口带计数和我的标记），开关走接口
+  const [inter, setInter] = useState({ likes: 0, favorites: 0, liked: false, favorited: false })
   const [shared, setShared] = useState(false)
   const [confirmDel, setConfirmDel] = useState(false)
   const { user } = useAuth()
@@ -80,6 +81,39 @@ export default function PostDetail() {
   const userAskedThis = askedPostId === postId
   // 注意用 isFetching 不用 isPending：查询 enabled:false 时 isPending 也是 true，会把按钮锁死
   const { data: suggestData, isFetching: suggestFetching, refetch } = useAiSuggest(postId, userAskedThis && !!user)
+
+  // 详情数据到了把互动状态灌进来（同组件换文章时跟着重置）
+  useEffect(() => {
+    if (data) {
+      setInter({ likes: data.likes ?? 0, favorites: data.favorites ?? 0, liked: !!data.liked, favorited: !!data.favorited })
+    }
+  }, [data])
+
+  const doLike = async () => {
+    if (!user) {
+      show('请先登录再点赞', 'error')
+      return
+    }
+    try {
+      const r = await toggleLike(postId)
+      setInter((s) => ({ ...s, liked: !!r.liked, likes: r.likes }))
+    } catch (e) {
+      show((e as Error).message || '操作失败', 'error')
+    }
+  }
+
+  const doFavorite = async () => {
+    if (!user) {
+      show('请先登录再收藏', 'error')
+      return
+    }
+    try {
+      const r = await toggleFavorite(postId)
+      setInter((s) => ({ ...s, favorited: !!r.favorited, favorites: r.favorites }))
+    } catch (e) {
+      show((e as Error).message || '操作失败', 'error')
+    }
+  }
 
   // 模板出题（即时 0 token）：拿文章标题和正文小节（##/###）直接拼问题，不用等接口
   const templateQuestions = useMemo(() => {
@@ -151,11 +185,17 @@ export default function PostDetail() {
           <ActionButton
             path={ICON.like}
             label="点赞"
-            count={128 + (liked ? 1 : 0)}
-            active={liked}
-            onClick={() => setLiked((v) => !v)}
+            count={inter.likes}
+            active={inter.liked}
+            onClick={doLike}
           />
-          <ActionButton path={ICON.star} label="收藏" count={42} />
+          <ActionButton
+            path={ICON.star}
+            label="收藏"
+            count={inter.favorites}
+            active={inter.favorited}
+            onClick={doFavorite}
+          />
           <ActionButton path={ICON.comment} label="评论" count={16} />
           <ActionButton
             path={ICON.share}

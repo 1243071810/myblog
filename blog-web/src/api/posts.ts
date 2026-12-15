@@ -1,6 +1,6 @@
 // 【接口】文章接口：fetchPosts（列表分页）、fetchPost（详情）。业务层用 hooks/use-posts.ts 调它们。
 import { api } from './client'
-import type { Post, PostListResponse } from './types'
+import type { Post, PostListItem, PostListResponse } from './types'
 
 //列表分页（category/tag/mine 可选：按分类、标签或「我的」筛选）
 export function fetchPosts(page = 1, size = 10, category?: string, tag?: string, mine = false) {
@@ -54,4 +54,17 @@ export interface MyPostItem {
 
 export function fetchMyPosts() {
   return api<{ list: MyPostItem[] }>('/posts/mine')
+}
+
+// 点赞/收藏开关（已赞则取消）；我的收藏列表
+export function toggleLike(id: number) {
+  return api<{ liked: boolean; likes: number }>(`/posts/${id}/like`, { method: 'POST' })
+}
+
+export function toggleFavorite(id: number) {
+  return api<{ favorited: boolean; favorites: number }>(`/posts/${id}/favorite`, { method: 'POST' })
+}
+
+export function fetchMyFavorites() {
+  return api<{ list: PostListItem[] }>('/posts/favorites/mine')
 }
