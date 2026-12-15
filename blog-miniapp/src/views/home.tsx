@@ -180,7 +180,7 @@ export default function Home() {
       : []
 
   return (
-    <View className="page">
+    <View className="home-page">
       {/* 顶部固定块：搜索 + 筛选都不动，下面的列表单独滚 */}
       <View className="top-sticky">
         {/* 搜索条 + AI 入口 */}
@@ -211,7 +211,7 @@ export default function Home() {
       </View>
 
       {/* 二级细分：分类（posts 专属）+ 标签（通用；点已选中的即取消） */}
-      <View className="chips-row">
+      <View className="home-chips">
         {type !== 'til' &&
           CATEGORIES.map((c) => (
             <Text key={c} className={`chip ${category === c ? 'on' : ''}`} onClick={() => switchCategory(c)}>
@@ -226,7 +226,7 @@ export default function Home() {
 
       {/* 标签行（可折叠）：点选按标签筛内容，再点一次取消 */}
         {tagsOpen && allTags.length > 0 && (
-          <View className="chips-row tag-row">
+          <View className="home-chips tag-row">
             {allTags.map((t) => (
               <Text key={t} className={`tchip ${tag === t ? 'on' : ''}`} onClick={() => toggleTag(t)}>
                 #{t}

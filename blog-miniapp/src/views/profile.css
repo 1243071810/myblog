@@ -1,5 +1,5 @@
 /* 【样式】我的页 */
-.page {
+.profile-page {
   background: var(--bg);
   min-height: 100vh;
   padding: 28px 28px 170px;
@@ -111,7 +111,7 @@
 .login-card {
   margin-top: 22px;
 }
-.input {
+.pf-input {
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -119,7 +119,7 @@
   color: var(--text);
   font-size: 27px;
 }
-.ph {
+.pf-ph {
   color: var(--muted);
 }
 .login-btn {
@@ -305,7 +305,7 @@
   color: var(--muted);
   margin-bottom: 24px;
 }
-.panel .input {
+.panel .pf-input {
   margin-bottom: 16px;
 }
 .panel-btn {

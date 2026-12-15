@@ -1,7 +1,7 @@
 /* 【样式】首页（对照设计稿 miniapp.css，值按 750 设计稿宽度）。
    页面 = 绝对定位的固定块（搜索+筛选）+ 绝对定位的 ScrollView 列表区。
    全链路不用 flex:1/height:0（小程序会塌）——列表区 top 由 JS 量出顶部块高度后内联指定 */
-.page {
+.home-page {
   position: absolute;
   top: 0;
   left: 0;
@@ -57,7 +57,7 @@
   padding: 4px 18px;
 }
 
-.chips-row {
+.home-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 14px;

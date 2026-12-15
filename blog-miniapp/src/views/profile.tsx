@@ -131,7 +131,7 @@ export default function Profile() {
   const todo = () => Taro.showToast({ title: '规划中', icon: 'none' })
 
   return (
-    <View className="page">
+    <View className="profile-page">
       {/* 用户卡 / 落地卡 + 登录卡。用户卡整块点进设置页（改名/资料都在那） */}
       {user ? (
         <View className="hero user-card" onClick={() => Taro.navigateTo({ url: '/pages/settings/index' })}>
@@ -188,18 +188,18 @@ export default function Profile() {
               </View>
               {/* 备用路径：账密登录 */}
               <Input
-                className="input"
+                className="pf-input"
                 value={username}
                 placeholder="用户名"
-                placeholderClass="ph"
+                placeholderClass="pf-ph"
                 onInput={(e) => setUsername(e.detail.value)}
               />
               <Input
-                className="input"
+                className="pf-input"
                 value={password}
                 password
                 placeholder="密码"
-                placeholderClass="ph"
+                placeholderClass="pf-ph"
                 onInput={(e) => setPassword(e.detail.value)}
               />
               <View className={`login-btn ${busy ? 'busy' : ''}`} onClick={() => !busy && doLogin()}>
@@ -309,19 +309,19 @@ export default function Profile() {
               微信登录的号没有密码，设一个就能在网页端用「用户名 + 密码」登录。当前用户名：{user?.username}
             </Text>
             <Input
-              className="input"
+              className="pf-input"
               password
               value={pwd1}
               placeholder="新密码（6~50 个字符）"
-              placeholderClass="ph"
+              placeholderClass="pf-ph"
               onInput={(e) => setPwd1(e.detail.value)}
             />
             <Input
-              className="input"
+              className="pf-input"
               password
               value={pwd2}
               placeholder="再输一遍"
-              placeholderClass="ph"
+              placeholderClass="pf-ph"
               onInput={(e) => setPwd2(e.detail.value)}
             />
             <View className={`panel-btn ${pwdBusy ? 'busy' : ''}`} onClick={() => !pwdBusy && doSetPassword()}>
