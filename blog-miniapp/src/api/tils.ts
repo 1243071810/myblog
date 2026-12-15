@@ -2,8 +2,11 @@
 import { api } from './client'
 import type { Til, TilListResponse } from './types'
 
-export function fetchTils(page = 1, size = 1) {
-  return api<TilListResponse>(`/til?page=${page}&size=${size}`)
+export function fetchTils(page = 1, size = 1, tag?: string, mine = false) {
+  const q = new URLSearchParams({ page: String(page), size: String(size) })
+  if (tag) q.set('tag', tag)
+  if (mine) q.set('mine', '1')
+  return api<TilListResponse>(`/til?${q}`)
 }
 
 export function fetchTil(id: number) {
