@@ -1,7 +1,7 @@
 // 【页面】小程序首页：搜索吸顶 + all/posts/til 类型 + 全部/我的范围 + 分类/标签筛选 + 混排列表。用在：tab home。
 // all = 长文与短笔记按时间混排；posts = 只看长文（流里穿插 TIL 迷你卡）；til = 只看短笔记。卡片点开详情/全文弹层。
 import { useEffect, useState } from 'react'
-import Taro, { useReachBottom } from '@tarojs/taro'
+import Taro, { useReachBottom, usePageScroll } from '@tarojs/taro'
 import { View, Text } from '@tarojs/components'
 import { fetchPosts } from '../api/posts'
 import { fetchTils } from '../api/tils'
@@ -37,6 +37,9 @@ export default function Home() {
   const [loading, setLoading] = useState(false)
   const [openTil, setOpenTil] = useState<Til | null>(null)
   const [err, setErr] = useState('')
+  const [scrollTop, setScrollTop] = useState(0) // 滚动位置：够深才亮「回顶」按钮
+
+  usePageScroll((e) => setScrollTop(e.scrollTop))
 
   const loadPosts = async (p: number, cat: string | null, m: boolean, tagStr: string | null) => {
     setLoading(true)
@@ -159,15 +162,15 @@ export default function Home() {
 
   return (
     <View className="page">
-      {/* 搜索条 + AI 入口（吸顶：怎么滚都固定在最上面） */}
-      <View className="search-sticky">
+      {/* 顶部固定块：搜索 + 筛选都不动，下面的列表单独滚 */}
+      <View className="top-sticky">
+        {/* 搜索条 + AI 入口 */}
         <View className="search-row" onClick={() => Taro.navigateTo({ url: '/pages/search/index' })}>
           <Text className="search-ph">搜索文章…</Text>
           <Text className="ai-btn" onClick={(e) => { e.stopPropagation(); Taro.navigateTo({ url: '/pages/ask/index' }) }}>
             ✦ AI
           </Text>
         </View>
-      </View>
 
       {/* 筛选一行：左「全部/我的」范围段，右 all/posts/til 类型 */}
       <View className="filter-row">
@@ -203,20 +206,21 @@ export default function Home() {
       </View>
 
       {/* 标签行（可折叠）：点选按标签筛内容，再点一次取消 */}
-      {tagsOpen && allTags.length > 0 && (
-        <View className="chips-row tag-row">
-          {allTags.map((t) => (
-            <Text key={t} className={`tchip ${tag === t ? 'on' : ''}`} onClick={() => toggleTag(t)}>
-              #{t}
-            </Text>
-          ))}
-          {tag && (
-            <Text className="tchip clear" onClick={() => toggleTag(tag)}>
-              ✕ 清除标签
-            </Text>
-          )}
-        </View>
-      )}
+        {tagsOpen && allTags.length > 0 && (
+          <View className="chips-row tag-row">
+            {allTags.map((t) => (
+              <Text key={t} className={`tchip ${tag === t ? 'on' : ''}`} onClick={() => toggleTag(t)}>
+                #{t}
+              </Text>
+            ))}
+            {tag && (
+              <Text className="tchip clear" onClick={() => toggleTag(tag)}>
+                ✕ 清除标签
+              </Text>
+            )}
+          </View>
+        )}
+      </View>
 
       <View className="count-row">
         <Text className="count">
@@ -343,6 +347,16 @@ export default function Home() {
           <Text className="end">loading…</Text>
         </View>
       )}
+      {/* 一键回顶：滚深了才出现 */}
+      {scrollTop > 400 && (
+        <View
+          className="to-top"
+          onClick={() => Taro.pageScrollTo({ scrollTop: 0, duration: 200 })}
+        >
+          <Text>↑</Text>
+        </View>
+      )}
+
       {/* TIL 全文弹层（点卡片弹出） */}
       <TilViewer til={openTil} onClose={() => setOpenTil(null)} />
     </View>

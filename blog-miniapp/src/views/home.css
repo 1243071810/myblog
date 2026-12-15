@@ -5,8 +5,8 @@
   min-height: 100vh;
 }
 
-/* 搜索吸顶：滚到哪都钉在最上面（满宽背景条，挡住滚过的内容） */
-.search-sticky {
+/* 顶部固定块：搜索 + 筛选整块钉住，只让下面的列表滚（满宽背景条挡内容） */
+.top-sticky {
   position: sticky;
   top: 0;
   z-index: 60;
@@ -268,4 +268,23 @@
   font-size: 20px;
   letter-spacing: 0.22em;
   color: var(--muted);
+}
+
+/* 一键回顶：浮在右下（tab 栏上方），滚深才出现 */
+.to-top {
+  position: fixed;
+  right: 28px;
+  bottom: 200px;
+  width: 84px;
+  height: 84px;
+  border-radius: 99px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 36px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+  z-index: 70;
 }
