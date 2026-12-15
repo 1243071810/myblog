@@ -49,11 +49,11 @@ function ActionButton({
           <path d={path} />
         </svg>
       </button>
-      {count !== undefined && (
+      {count ? (
         <small className="w-11 text-center font-mono text-[11px] leading-none text-muted-foreground">
           {count}
         </small>
-      )}
+      ) : null}
     </div>
   )
 }
@@ -196,7 +196,6 @@ export default function PostDetail() {
             active={inter.favorited}
             onClick={doFavorite}
           />
-          <ActionButton path={ICON.comment} label="评论" count={16} />
           <ActionButton
             path={ICON.share}
             label="复制链接"
