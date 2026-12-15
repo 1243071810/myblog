@@ -17,6 +17,7 @@ export default function Main() {
   const [tab, setTab] = useState<TabKey>('home')
   const [theme, setThemeState] = useState<Theme>(getTheme())
   const [user, setUser] = useState(currentUser())
+  const [pfEpoch, setPfEpoch] = useState(0) // me 视图重挂载计数（登录/退出后滚动回顶）
 
   // 标题跟登录用户走：home 标签登录后是 ~/用户名（和 web 顶栏一致），未登录回落站名
   const TITLES: Record<TabKey, string> = {
@@ -32,9 +33,12 @@ export default function Main() {
     return () => Taro.eventCenter.off('theme-change', onTheme)
   }, [])
 
-  // 登录/退出/改名 → 标题跟着换
+  // 登录/退出/改名 → 标题跟着换；me 视图换 key 重挂载（滚动位置回顶、统计重新拉）
   useEffect(() => {
-    const onUser = () => setUser(currentUser())
+    const onUser = () => {
+      setUser(currentUser())
+      setPfEpoch((e) => e + 1)
+    }
     Taro.eventCenter.on('user-updated', onUser)
     return () => Taro.eventCenter.off('user-updated', onUser)
   }, [])
@@ -60,7 +64,7 @@ export default function Main() {
       <View className={`view ${tab === 'publish' ? 'on' : ''}`}>
         <PublishView />
       </View>
-      <View className={`view ${tab === 'profile' ? 'on' : ''}`}>
+      <View className={`view ${tab === 'profile' ? 'on' : ''}`} key={`pf-${pfEpoch}`}>
         <ProfileView />
       </View>
       <TabBar active={tab} onSelect={setTab} theme={theme} />
