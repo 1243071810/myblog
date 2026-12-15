@@ -2,7 +2,7 @@
 .page {
   background: var(--bg);
   min-height: 100vh;
-  padding: 0 28px 160px;
+  padding: 0 28px 190px; /* 底部留给操作栏（含安全区）+ 呼吸空间 */
 }
 
 .progress {
@@ -170,13 +170,15 @@
   border-top: 1px solid var(--line);
   display: flex;
   justify-content: space-around;
-  padding: 18px 0 calc(18px + env(safe-area-inset-bottom));
+  align-items: center;
+  padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
   z-index: 98;
 }
 .act {
-  font-size: 40px;
+  font-size: 32px;
+  line-height: 1;
   color: var(--muted);
-  padding: 6px 30px;
+  padding: 6px 26px;
 }
 .act.on {
   color: var(--pink);
