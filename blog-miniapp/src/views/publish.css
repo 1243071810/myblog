@@ -86,6 +86,28 @@
   margin-bottom: 12px;
   letter-spacing: 0.08em;
 }
+/* content 标签行 + AI 起草按钮 */
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.label-row .label {
+  margin-bottom: 0;
+}
+.ai-draft {
+  border: 1px solid rgba(188, 140, 255, 0.5);
+  background: rgba(188, 140, 255, 0.1);
+  color: var(--purple);
+  border-radius: 99px;
+  padding: 6px 20px;
+  font-family: monospace;
+  font-size: 20px;
+}
+.ai-draft.busy {
+  opacity: 0.6;
+}
 .status-txt {
   font-size: 27px;
   color: var(--text);

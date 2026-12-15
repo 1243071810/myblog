@@ -7,6 +7,7 @@ import { createPost, fetchPost, updatePost } from '../api/posts'
 import { createTil, fetchTil, updateTil } from '../api/tils'
 import { fetchTags } from '../api/tags'
 import { currentUser } from '../api/auth'
+import { getLlmConfig, llmDraft } from '../api/llm'
 import './publish.css'
 
 const CATEGORIES = ['frontend', 'backend', 'ai', 'engineering']
@@ -20,6 +21,7 @@ export default function Publish() {
   const [tags, setTags] = useState<string[]>([])
   const [publishNow, setPublishNow] = useState(true)
   const [busy, setBusy] = useState(false)
+  const [aiBusy, setAiBusy] = useState(false)
   // 已有标签（GET /api/tags）渲染成可点选胶囊，和 web 写作台同款
   const [allTags, setAllTags] = useState<string[]>([])
   // 编辑模式：管理页点「改」→ Taro.eventCenter 投递 edit-request（发布视图常驻壳内，事件直达）
@@ -90,6 +92,38 @@ export default function Publish() {
     const t = tagText.trim().replace(/^#/, '')
     if (t && !tags.includes(t) && tags.length < maxTags) setTags([...tags, t])
     setTagText('')
+  }
+
+  // AI 起草：把已输入的标题+正文当提示词，生成草稿替换两栏（和 web 写作台同款）
+  const aiDraft = async () => {
+    const cfg = getLlmConfig()
+    if (!cfg) {
+      Taro.showModal({
+        title: '需要 API Key',
+        content: '配置自己的 API Key 后才能 AI 起草（直连模型，不经过服务器）',
+        confirmText: '去设置',
+        success: (r) => {
+          if (r.confirm) Taro.navigateTo({ url: '/pages/settings/index' })
+        },
+      })
+      return
+    }
+    const hint = `${title}\n${content}`.trim()
+    if (!hint) {
+      Taro.showToast({ title: '先写两句你想记什么，AI 才有提示词', icon: 'none' })
+      return
+    }
+    setAiBusy(true)
+    try {
+      const d = await llmDraft(cfg, mode, hint)
+      if (d.title) setTitle(d.title)
+      if (d.content) setContent(d.content)
+      Taro.showToast({ title: '已生成草稿，继续编辑即可', icon: 'success' })
+    } catch (e) {
+      Taro.showToast({ title: (e as Error)?.message || '生成失败', icon: 'none' })
+    } finally {
+      setAiBusy(false)
+    }
   }
 
   const submit = async () => {
@@ -174,7 +208,15 @@ export default function Publish() {
         </View>
 
         <View className="field">
-          <Text className="label">content · markdown</Text>
+          <View className="label-row">
+            <Text className="label">content · markdown</Text>
+            <Text
+              className={`ai-draft ${aiBusy ? 'busy' : ''}`}
+              onClick={() => !aiBusy && aiDraft()}
+            >
+              {aiBusy ? '✦ 起草中…' : '✦ AI 起草'}
+            </Text>
+          </View>
           <Textarea
             className="textarea"
             value={content}
