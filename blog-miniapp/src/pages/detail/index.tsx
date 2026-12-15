@@ -41,9 +41,7 @@ export default function Detail() {
   const [progress, setProgress] = useState(0)
   // 点赞/收藏：真数据（详情接口带计数和我的标记）
   const [inter, setInter] = useState({ likes: 0, favorites: 0, liked: false, favorited: false })
-  // 标题过长：默认两行省略，点标题展开/收起（titleOverflow 由隐藏孪生实测）
-  const [titleOpen, setTitleOpen] = useState(false)
-  const [titleOverflow, setTitleOverflow] = useState(false)
+  // 标题多行自然换行完整展示（不裁切）
   // 全文大纲：☰ 按钮弹出，点章节锚点跳转
   const [tocOpen, setTocOpen] = useState(false)
   const [scrollIntoView, setScrollIntoView] = useState('')
@@ -108,27 +106,21 @@ export default function Detail() {
   const [topH, setTopH] = useState(0) // 顶部块（导航+进度条）高度——正文滚动区的 top
   const [barH, setBarH] = useState(0) // 底部操作栏高度——正文滚动区的 bottom
 
-  // 一次量齐：布局两段高度 + 标题是否超出两行（隐藏孪生对比）
+  // 一次量齐：顶部块/操作栏高度（正文滚动区的 top/bottom）+ 滚动区可视高度（进度条用）
   useEffect(() => {
     setTimeout(() => {
       const q = Taro.createSelectorQuery()
       q.select('.top-block').boundingClientRect()
       q.select('.action-bar').boundingClientRect()
-      q.select('.title-measure').boundingClientRect()
-      q.select('.title-box').boundingClientRect()
       q.select('.article-scroll').boundingClientRect()
       q.exec((res) => {
         const num = (r: unknown) => ((r as { height?: number } | null)?.height ?? 0)
         const top = num(res?.[0])
         const bar = num(res?.[1])
-        const full = num(res?.[2])
-        const clamped = num(res?.[3])
-        const view = num(res?.[4])
+        const view = num(res?.[2])
         if (top > 0) setTopH(top)
         if (bar > 0) setBarH(bar)
         if (view > 0) setViewH(view)
-        // 孪生比裁切盒高（容忍 2px）→ 标题真超了才出展开箭头
-        setTitleOverflow(full > 0 && clamped > 0 && full > clamped + 2)
       })
     }, 80)
   }, [state])
@@ -227,21 +219,14 @@ export default function Detail() {
 
           {post && (
             <View>
-              {/* 文章头：☰ 大纲按钮在标题左侧；标题超出两行点整行展开/收起，右下角小箭头提示 */}
+              {/* 文章头：☰ 大纲按钮在标题左侧；标题多行自然换行完整展示 */}
               <View className="head">
                 <View className="title-row">
                   {headings.length > 0 && (
                     <Text className="toc-btn" onClick={() => setTocOpen(true)}>☰</Text>
                   )}
-                  <View className="title-main" onClick={() => setTitleOpen(!titleOpen)}>
-                    <View className={`title-box ${titleOpen ? '' : 'clamp'}`}>
-                      <Text className="title">{post.title}</Text>
-                      {titleOverflow && <Text className="title-arrow">{titleOpen ? '▴' : '▾'}</Text>}
-                    </View>
-                    {/* 隐藏孪生：不裁切的真实高度，用来判断是否超出两行 */}
-                    <View className="title-measure" id="title-measure">
-                      <Text className="title">{post.title}</Text>
-                    </View>
+                  <View className="title-main">
+                    <Text className="title">{post.title}</Text>
                   </View>
                 </View>
                 <View className="meta">

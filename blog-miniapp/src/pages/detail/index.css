@@ -1,10 +1,14 @@
 /* 【样式】文章详情（深色打底 + 显式铺满，防微信默认白底外露）。
    布局 = 绝对定位三段（顶部块 / 正文 ScrollView / 操作栏）：上下固定只滚正文，
-   ScrollView 的 top/bottom 由 JS 实测内联指定（flex 高度链在小程序不可靠，首页同款思路）。 */
+   ScrollView 的 top/bottom 由 JS 实测内联指定（flex 高度链在小程序不可靠，首页同款思路）。
+   注意：四边要显式写 top/left/right/bottom——wxss 不吃 inset 简写（会静默丢弃，整页跟着滚）。 */
 .page {
   background: var(--bg);
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   overflow: hidden;
   padding: 0;
 }
@@ -79,7 +83,6 @@
 .title-main {
   flex: 1;
   min-width: 0;
-  position: relative;
 }
 .title {
   display: block;
@@ -87,34 +90,7 @@
   font-weight: 800;
   line-height: 1.4;
   color: var(--text);
-}
-/* 标题超出两行：裁两行，右下角小箭头提示可展开（点整行标题切换） */
-.title-box {
-  position: relative;
-}
-.title-box.clamp {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.title-arrow {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  padding-left: 16px;
-  font-size: 24px;
-  color: var(--muted);
-  background: var(--bg);
-}
-/* 隐藏孪生：不裁切，量真实高度判断是否溢出 */
-.title-measure {
-  position: absolute;
-  left: 0;
-  top: 0;
-  right: 0;
-  visibility: hidden;
-  pointer-events: none;
+  word-break: break-word;
 }
 
 /* 快速回顶 / 到底 浮动按钮（右下角、操作栏上方） */
