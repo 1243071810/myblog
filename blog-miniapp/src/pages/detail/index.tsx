@@ -225,12 +225,7 @@ export default function Detail() {
         <View
           className="head-block"
           style={{ top: `${topH}px` }}
-          onClick={() => {
-            Taro.showToast({ title: `点了 open=${titleOpen}`, icon: 'none' })
-            setTitleOpen((v) => !v)
-          }}
         >
-          {/* 点标题文字展开/收起（和操作栏按钮同模式：Text + onClick） */}
           <View className="head">
             <View className="title-row">
               {headings.length > 0 && (
@@ -239,21 +234,17 @@ export default function Detail() {
                 </Text>
               )}
               <View className="title-main">
-                {titleOpen ? (
-                  <Text
-                    className="title"
-                    onClick={() => setTitleOpen((v) => !v)}
-                  >
-                    {post.title}
-                  </Text>
-                ) : (
-                  <Text
-                    className="title title-clamp"
-                    onClick={() => setTitleOpen((v) => !v)}
-                  >
-                    {post.title}
-                  </Text>
-                )}
+                {/* 收起 = 约两行截断 + 省略号；展开 = 完整标题。JS 截断（之前验证过能展开） */}
+                <Text
+                  className="title"
+                  onClick={() => setTitleOpen((v) => !v)}
+                >
+                  {titleOpen
+                    ? post.title
+                    : post.title.length > 30
+                      ? post.title.slice(0, 30) + '…'
+                      : post.title}
+                </Text>
               </View>
             </View>
             <View className="meta">

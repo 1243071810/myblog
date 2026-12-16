@@ -39,7 +39,7 @@ export default function Home() {
   const [err, setErr] = useState('')
   const [scrollTop, setScrollTop] = useState(0) // 列表滚动位置：够深才亮「回顶」按钮
   const [scrollIntoView, setScrollIntoView] = useState('') // 回顶锚点（ScrollView 用）
-  const [restoreAnchorTop, setRestoreAnchorTop] = useState(0) // 恢复锚点的 marginTop（= 弹层打开前滚动位置）
+  const [scrollPos, setScrollPos] = useState(0) // ScrollView scroll-top：关弹层恢复用
   const [topH, setTopH] = useState(220) // 顶部块高度（px，JS 量）——列表区的 top 靠它，不赌 flex
 
   // 量顶部块高度（搜索+筛选的高度随标签行/类型变化，变一次量一次）
@@ -131,15 +131,11 @@ export default function Home() {
     setScrollTop(e.detail.scrollTop)
   }, [])
 
-  // 关闭弹层：锚点跳到保存位置恢复滚动（scrollIntoView 清空不触发滚动，比 scrollTop 安全）
+  // 关闭弹层：保存位置→关→50ms 后 scroll-top 拉回
   const closeTil = useCallback(() => {
     const saved = scrollTop
     setOpenTil(null)
-    setTimeout(() => {
-      setRestoreAnchorTop(saved)
-      setScrollIntoView('restore-anchor')
-      setTimeout(() => setScrollIntoView(''), 200)
-    }, 50)
+    setTimeout(() => setScrollPos(saved), 50)
   }, [scrollTop])
 
   // 回顶：先清锚点再设，scrollIntoView 同值不重放
@@ -267,11 +263,10 @@ export default function Home() {
         scrollIntoView={scrollIntoView}
         onScrollToLower={onReachListBottom}
         onScroll={handleScroll}
+        scrollTop={scrollPos}
       >
       <View className="list-inner">
       <View id="list-top" />
-      {/* 恢复锚点：弹层关闭后滚回原位（marginTop = 弹层打开前的 scrollTop，数值内联样式生效） */}
-      <View id="restore-anchor" style={{ marginTop: `${restoreAnchorTop}px`, height: '1px', width: '100%' }} />
       <View className="count-row">
         <Text className="count">
           {type === 'til'
@@ -400,24 +395,20 @@ export default function Home() {
       </View>
       </ScrollView>
 
-      {/* 一键回顶：滚深了才出现 */}
-      {scrollTop > 400 && (
-        <View
-          className="to-top"
-          onClick={goTop}
-        >
-          <Text>↑</Text>
-        </View>
-      )}
-
       {/* TIL 全文弹层：独立于 home-page，开关不触发列表重建 */}
     </View>
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  ), [posts, tils, topH, scrollIntoView, type, category, mine, tag, total, tilTotal, page, tilPage, loading, err, scrollTop, tagsOpen, allTags, user, merged])
+  ), [posts, tils, topH, scrollIntoView, type, category, mine, tag, total, tilTotal, page, tilPage, loading, err, tagsOpen, allTags, user, merged, scrollPos])
 
   return (
     <>
       {mainContent}
+      {/* 一键回顶：滚深了才出现（移出 mainContent，scrollTop 不在依赖里才能实时更新） */}
+      {scrollTop > 400 && (
+        <View className="to-top" onClick={goTop}>
+          <Text>↑</Text>
+        </View>
+      )}
       {openTil && <TilViewer til={openTil} onClose={closeTil} />}
     </>
   )
