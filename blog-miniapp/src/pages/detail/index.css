@@ -98,10 +98,11 @@ page {
   white-space: normal;
   word-break: break-all;
 }
-/* 收起态裁两行（40rpx × 1.4 × 2 = 112rpx）；展开态不加此类 = 完整换行 */
+/* 收起态：1 行 + 省略号；展开态不加此类 = 完整换行 */
 .title-clip {
-  max-height: 112rpx;
+  white-space: nowrap !important;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 /* 收起态：两行省略号（line-clamp 在 View 上生效） */
 .title-clamp {
