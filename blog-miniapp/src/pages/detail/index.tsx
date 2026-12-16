@@ -224,7 +224,6 @@ export default function Detail() {
       {post && (
         <View
           className="head-block"
-          style={{ top: `${topH}px` }}
           onClick={() => setTitleOpen((v) => !v)}
         >
           <View className="head">
@@ -241,13 +240,11 @@ export default function Detail() {
                 </Text>
               )}
               <View className="title-main">
-                <Text className="title">
-                  {titleOpen
-                    ? post.title
-                    : post.title.length > 30
-                      ? post.title.slice(0, 30) + '…'
-                      : post.title}
-                </Text>
+                {/* 收起 = max-height 裁两行；展开 = 不裁完整换行。
+                    根因：word-break:break-word 阻止换行致单行溢出——改 break-all 后正常换行 */}
+                <View className={`title ${titleOpen ? '' : 'title-clip'}`}>
+                  {post.title}
+                </View>
               </View>
             </View>
             <View className="meta">
@@ -271,7 +268,6 @@ export default function Detail() {
       <ScrollView
         scrollY
         className="article-scroll"
-        style={{ top: `${topH + headH}px`, height: `${Math.max(0, winH - topH - headH - barH)}px` }}
         scrollIntoView={scrollIntoView}
         onScroll={onArticleScroll}
       >

@@ -1,32 +1,24 @@
-/* 【样式】文章详情（深色打底 + 显式铺满，防微信默认白底外露）。
-   布局 = 绝对定位四段（顶部块 / 文章头块 / 正文 ScrollView / 操作栏）：
-   导航+进度条、标题+作者+分类、操作栏全固定，只有正文滚动。
-   .page 用 absolute 四边铺满（不能用 height:100vh 或 JS 高度——口径不准操作栏就掉底），
-   内部块 absolute 定位，ScrollView 的 top/height 由 JS 实测内联指定。
-   页面配置 disableScroll: true 兜底，整页物理上无法滚。 */
+/* 【样式】文章详情。布局 = flex 四段（顶部块 / 文章头块 / 正文 ScrollView / 操作栏）。
+   flex 让 scroll-view 自动给 head-block 让位——absolute+JS 测量永远慢一步，原生组件会盖住标题。
+   page 高度用 100vh（主壳同款已验证）；disableScroll 兜底页面不滚。 */
 page {
   height: 100%;
   overflow: hidden;
 }
 .page {
   background: var(--bg);
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  overflow: visible;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   padding: 0;
 }
 
 /* 顶部固定块：导航 + 进度条 */
 .top-block {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 10;
+  flex-shrink: 0;
   background: var(--bg);
+  z-index: 10;
 }
 .progress-track {
   height: 6px;
@@ -37,20 +29,17 @@ page {
   transition: width 0.15s;
 }
 
-/* 文章头固定块：标题+作者+分类+标签（不随正文滚）；top 由 JS 内联指定 */
+/* 文章头固定块：标题+作者+分类+标签（不随正文滚）；flex-shrink:0 随内容长高 */
 .head-block {
-  position: absolute;
-  left: 0;
-  right: 0;
-  z-index: 999;
+  flex-shrink: 0;
   background: var(--bg);
+  z-index: 10;
 }
 
-/* 正文滚动区：唯一会动的部分 */
+/* 正文滚动区：唯一会动的部分；flex:1 吃剩余空间 */
 .article-scroll {
-  position: absolute;
-  left: 0;
-  right: 0;
+  flex: 1;
+  height: 0;
 }
 .article-inner {
   padding: 24px 28px 40px;
@@ -106,7 +95,8 @@ page {
   font-weight: 800;
   line-height: 1.4;
   color: var(--text);
-  word-break: break-word;
+  white-space: normal;
+  word-break: break-all;
 }
 /* 收起态裁两行（40rpx × 1.4 × 2 = 112rpx）；展开态不加此类 = 完整换行 */
 .title-clip {
@@ -345,10 +335,7 @@ page {
 }
 
 .action-bar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  flex-shrink: 0;
   background: var(--bg);
   border-top: 1px solid var(--line);
   display: flex;
