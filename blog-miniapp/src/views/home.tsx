@@ -1,6 +1,6 @@
 // 【页面】小程序首页：顶部块（搜索+筛选）钉死不动，列表在 ScrollView 里自己滚。
 // all = 长文与短笔记按时间混排；posts = 只看长文（流里穿插 TIL 迷你卡）；til = 只看短笔记。卡片点开详情/全文弹层。
-import { useEffect, useState, useCallback, useMemo } from 'react'
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import Taro from '@tarojs/taro'
 import { View, Text, ScrollView } from '@tarojs/components'
 import { fetchPosts } from '../api/posts'
@@ -37,10 +37,18 @@ export default function Home() {
   const [loading, setLoading] = useState(false)
   const [openTil, setOpenTil] = useState<Til | null>(null)
   const [err, setErr] = useState('')
-  const [scrollTop, setScrollTop] = useState(0) // 列表滚动位置：够深才亮「回顶」按钮
-  const [scrollIntoView, setScrollIntoView] = useState('') // 回顶锚点（ScrollView 用）
-  const [scrollPos, setScrollPos] = useState(0) // ScrollView scroll-top 值（不进 useMemo 依赖，防滚动闪烁）
-  const [restoreTick, setRestoreTick] = useState(0) // 恢复触发器（进依赖，只在关弹层时 +1 强制一次重建）
+  const [scrollTop, setScrollTop] = useState(0) // 仅回顶按钮阈值
+  const [scrollIntoView, setScrollIntoView] = useState('') // 回顶锚点
+  const [restoreTick, setRestoreTick] = useState(0) // 恢复触发器（进 useMemo 依赖）
+  const scrollRef = useRef(0) // 当前滚动位置（handleScroll 逐帧更新）
+  const savedScrollRef = useRef(0) // 打开弹框时存的滚动位置
+  const targetScrollRef = useRef(0) // scroll-top 值（恢复时设为目标；平时=当前值=原地踏步）
+
+  // 打开弹框：先存滚动位置（关闭时 scrollRef 可能已被重置）
+  const openTilViewer = useCallback((t: Til) => {
+    savedScrollRef.current = scrollRef.current
+    setOpenTil(t)
+  }, [])
   const [topH, setTopH] = useState(220) // 顶部块高度（px，JS 量）——列表区的 top 靠它，不赌 flex
 
   // 量顶部块高度（搜索+筛选的高度随标签行/类型变化，变一次量一次）
@@ -128,22 +136,21 @@ export default function Home() {
   }
 
   // 稳定引用 + useMemo 锁死 ScrollView——弹层开关（openTil 变化）不重建列表，滚动位置不丢
-  // scrollPos 始终同步当前滚动位置——scroll-top 重放 = 原地踏步，不拉回不锁死
+  // 逐帧更新 useRef（零渲染）；targetScrollRef 同步当前值（mainContent 重建时 scroll-top=当前=原地踏步）
   const handleScroll = useCallback((e: { detail: { scrollTop: number } }) => {
-    setScrollTop(e.detail.scrollTop)
-    setScrollPos(e.detail.scrollTop)
-  }, [])
-
-  // 关闭弹层：DOM 移除会重置滚动 → scroll-top 拉回原位。
-  // restoreTick +1 强制一次 mainContent 重建（scrollPos 不在依赖里，平时滚动不触发重建=不闪）。
-  const closeTil = useCallback(() => {
-    const saved = scrollTop
-    setOpenTil(null)
-    setTimeout(() => {
-      setScrollPos(saved + 0.001)
-      setRestoreTick((t) => t + 1)
-    }, 50)
+    const st = e.detail.scrollTop
+    scrollRef.current = st
+    targetScrollRef.current = st
+    if ((st > 400) !== (scrollTop > 400)) setScrollTop(st)
   }, [scrollTop])
+
+  // 关闭弹层：设目标位置到 ref → restoreTick +1 强制一次重建下发 scroll-top。
+  // targetScrollRef 在 handleScroll 持续同步，mainContent 其他原因重建时 scroll-top=当前=不拉回。
+  const closeTil = useCallback(() => {
+    targetScrollRef.current = savedScrollRef.current + 0.001
+    setOpenTil(null)
+    setTimeout(() => setRestoreTick((t) => t + 1), 50)
+  }, [])
 
   // 回顶：先清锚点再设，scrollIntoView 同值不重放
   const goTop = () => {
@@ -270,7 +277,7 @@ export default function Home() {
         scrollIntoView={scrollIntoView}
         onScrollToLower={onReachListBottom}
         onScroll={handleScroll}
-        scrollTop={scrollPos}
+        scrollTop={targetScrollRef.current}
       >
       <View className="list-inner">
       <View id="list-top" />
@@ -313,7 +320,7 @@ export default function Home() {
               )}
             </View>
           ) : (
-            <View className="mp-til" key={`t${item.t.id}`} onClick={() => setOpenTil(item.t)}>
+            <View className="mp-til" key={`t${item.t.id}`} onClick={() => openTilViewer(item.t)}>
               <Text className="bolt">⚡</Text>
               <View className="t-main">
                 <View className="t-meta">
@@ -351,7 +358,7 @@ export default function Home() {
               )}
             </View>
             {i === 0 && tils[0] && (
-              <View className="mp-til" onClick={() => setOpenTil(tils[0])}>
+              <View className="mp-til" onClick={() => openTilViewer(tils[0])}>
                 <Text className="bolt">⚡</Text>
                 <View className="t-main">
                   <View className="t-meta">
@@ -371,7 +378,7 @@ export default function Home() {
       {/* til：短笔记列表（点开全文弹层） */}
       {type === 'til' &&
         tils.map((t) => (
-          <View className="mp-til" key={t.id} onClick={() => setOpenTil(t)}>
+          <View className="mp-til" key={t.id} onClick={() => openTilViewer(t)}>
             <Text className="bolt">⚡</Text>
             <View className="t-main">
               <View className="t-meta">
