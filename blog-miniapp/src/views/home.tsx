@@ -39,7 +39,8 @@ export default function Home() {
   const [err, setErr] = useState('')
   const [scrollTop, setScrollTop] = useState(0) // 列表滚动位置：够深才亮「回顶」按钮
   const [scrollIntoView, setScrollIntoView] = useState('') // 回顶锚点（ScrollView 用）
-  const [scrollPos, setScrollPos] = useState(0) // ScrollView scroll-top：关弹层恢复用
+  const [scrollPos, setScrollPos] = useState(0) // ScrollView scroll-top 值（不进 useMemo 依赖，防滚动闪烁）
+  const [restoreTick, setRestoreTick] = useState(0) // 恢复触发器（进依赖，只在关弹层时 +1 强制一次重建）
   const [topH, setTopH] = useState(220) // 顶部块高度（px，JS 量）——列表区的 top 靠它，不赌 flex
 
   // 量顶部块高度（搜索+筛选的高度随标签行/类型变化，变一次量一次）
@@ -134,11 +135,14 @@ export default function Home() {
   }, [])
 
   // 关闭弹层：DOM 移除会重置滚动 → scroll-top 拉回原位。
-  // 加 0.001 偏移强制触发（scrollPos 已同步在 saved，同值不会触发 scroll-top）
+  // restoreTick +1 强制一次 mainContent 重建（scrollPos 不在依赖里，平时滚动不触发重建=不闪）。
   const closeTil = useCallback(() => {
     const saved = scrollTop
     setOpenTil(null)
-    setTimeout(() => setScrollPos(saved + 0.001), 50)
+    setTimeout(() => {
+      setScrollPos(saved + 0.001)
+      setRestoreTick((t) => t + 1)
+    }, 50)
   }, [scrollTop])
 
   // 回顶：先清锚点再设，scrollIntoView 同值不重放
@@ -401,7 +405,7 @@ export default function Home() {
       {/* TIL 全文弹层：独立于 home-page，开关不触发列表重建 */}
     </View>
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  ), [posts, tils, topH, scrollIntoView, type, category, mine, tag, total, tilTotal, page, tilPage, loading, err, tagsOpen, allTags, user, merged, scrollPos])
+  ), [posts, tils, topH, scrollIntoView, type, category, mine, tag, total, tilTotal, page, tilPage, loading, err, tagsOpen, allTags, user, merged, restoreTick])
 
   return (
     <>
