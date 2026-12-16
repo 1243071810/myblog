@@ -273,22 +273,19 @@ export default function Publish() {
             )}
           </View>
         </View>
+      </View>
 
-        {/* 发布状态（仅长文） */}
+      {/* 底部固定操作栏：发布状态 + 发布/保存按钮 */}
+      <View className="bottom-bar">
         {!isTil && (
-          <View className="field row">
-            <View>
-              <Text className="label">status · 发布状态</Text>
-              <Text className="status-txt">{publishNow ? '立即发布' : '存为草稿'}</Text>
-            </View>
+          <View className="bar-status">
+            <Text className="bar-label">{publishNow ? '立即发布' : '存为草稿'}</Text>
             <Switch checked={publishNow} onChange={(e) => setPublishNow(!!e.detail.value)} color="#3fb950" />
           </View>
         )}
-      </View>
-
-      {/* 发布 / 保存按钮 */}
-      <View className={`cta ${busy ? 'busy' : ''}`} onClick={() => !busy && submit()}>
-        <Text>{busy ? '…' : edit ? '$ save changes' : isTil ? '$ write til' : publishNow ? '$ publish' : '$ save draft'}</Text>
+        <View className={`cta ${busy ? 'busy' : ''}`} onClick={() => !busy && submit()}>
+          <Text>{busy ? '…' : edit ? '$ save changes' : isTil ? '$ write til' : publishNow ? '$ publish' : '$ save draft'}</Text>
+        </View>
       </View>
     </View>
   )

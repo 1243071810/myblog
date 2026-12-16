@@ -1,8 +1,14 @@
-/* 【样式】发布页 */
+/* 【样式】发布页。box-sizing:border-box 防 width:100%+padding 撑爆出横向滚动条 */
 .page {
   background: var(--bg);
   min-height: 100vh;
-  padding: 20px 28px 170px;
+  padding: 20px 28px 220px; /* 底部留给固定操作栏 */
+  box-sizing: border-box;
+  overflow-x: hidden;
+}
+
+.textarea {
+  box-sizing: border-box;
 }
 
 .chips-row {
@@ -135,7 +141,6 @@
 }
 
 .cta {
-  margin-top: 16px;
   background: linear-gradient(135deg, var(--green), #2ea043);
   border-radius: 99px;
   text-align: center;
@@ -147,4 +152,35 @@
 }
 .cta.busy {
   opacity: 0.55;
+}
+
+/* 底部固定操作栏：状态 + 发布按钮常驻 */
+.bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  padding: 16px 28px calc(16px + env(safe-area-inset-bottom));
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.bar-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.bar-label {
+  font-family: monospace;
+  font-size: 24px;
+  color: var(--text);
+  white-space: nowrap;
+}
+.bottom-bar .cta {
+  flex: 1;
+  margin-top: 0;
 }
