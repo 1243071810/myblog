@@ -135,13 +135,17 @@ export default function Home() {
     if (type === 'posts' && morePosts) loadPosts(page + 1, category, mine, tag)
   }
 
-  // 稳定引用 + useMemo 锁死 ScrollView——弹层开关（openTil 变化）不重建列表，滚动位置不丢
-  // 逐帧更新 useRef（零渲染）；targetScrollRef 同步当前值（mainContent 重建时 scroll-top=当前=原地踏步）
+  // 逐帧更新 useRef（零渲染）；targetScrollRef 同步当前值。
+  // setScrollTop 防抖 200ms——滚动中触发重渲染会打断惯性滚动（卡在 400 阈值处）。
+  const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const handleScroll = useCallback((e: { detail: { scrollTop: number } }) => {
     const st = e.detail.scrollTop
     scrollRef.current = st
     targetScrollRef.current = st
-    if ((st > 400) !== (scrollTop > 400)) setScrollTop(st)
+    if (scrollTimerRef.current) clearTimeout(scrollTimerRef.current)
+    scrollTimerRef.current = setTimeout(() => {
+      if ((st > 400) !== (scrollTop > 400)) setScrollTop(st)
+    }, 200)
   }, [scrollTop])
 
   // 关闭弹层：设目标位置到 ref → restoreTick +1 强制一次重建下发 scroll-top。
