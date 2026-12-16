@@ -206,7 +206,8 @@ export default function Home() {
         ].sort((a, b) => (a.d < b.d ? 1 : -1))
       : []
 
-  // useMemo 锁死列表区——弹层开关（openTil 变化）不重建 ScrollView，滚动位置不丢
+  // useMemo 重建时机：restoreTick（恢复）+ scrollTop（跨阈值，频率极低）。
+  // 重建时闭包读 targetScrollRef.current 最新值 = scroll-top 原地踏步不拉回。
   const mainContent = useMemo(() => (
     <View className="home-page">
       {/* 顶部固定块：搜索 + 筛选都不动，下面的列表单独滚 */}
@@ -412,7 +413,7 @@ export default function Home() {
       {/* TIL 全文弹层：独立于 home-page，开关不触发列表重建 */}
     </View>
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  ), [posts, tils, topH, scrollIntoView, type, category, mine, tag, total, tilTotal, page, tilPage, loading, err, tagsOpen, allTags, user, merged, restoreTick])
+  ), [posts, tils, topH, scrollIntoView, type, category, mine, tag, total, tilTotal, page, tilPage, loading, err, tagsOpen, allTags, user, merged, restoreTick, scrollTop])
 
   return (
     <>
