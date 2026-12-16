@@ -127,15 +127,18 @@ export default function Home() {
   }
 
   // 稳定引用 + useMemo 锁死 ScrollView——弹层开关（openTil 变化）不重建列表，滚动位置不丢
+  // scrollPos 始终同步当前滚动位置——scroll-top 重放 = 原地踏步，不拉回不锁死
   const handleScroll = useCallback((e: { detail: { scrollTop: number } }) => {
     setScrollTop(e.detail.scrollTop)
+    setScrollPos(e.detail.scrollTop)
   }, [])
 
-  // 关闭弹层：保存位置→关→50ms 后 scroll-top 拉回
+  // 关闭弹层：DOM 移除会重置滚动 → scroll-top 拉回原位。
+  // 加 0.001 偏移强制触发（scrollPos 已同步在 saved，同值不会触发 scroll-top）
   const closeTil = useCallback(() => {
     const saved = scrollTop
     setOpenTil(null)
-    setTimeout(() => setScrollPos(saved), 50)
+    setTimeout(() => setScrollPos(saved + 0.001), 50)
   }, [scrollTop])
 
   // 回顶：先清锚点再设，scrollIntoView 同值不重放

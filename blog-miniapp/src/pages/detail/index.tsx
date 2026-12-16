@@ -220,25 +220,28 @@ export default function Detail() {
         </View>
       </View>
 
-      {/* 文章头固定块：标题 + 作者 + 分类 + 标签（不随正文滚） */}
+      {/* 文章头固定块：标题 + 作者 + 分类 + 标签（不随正文滚）。点整块展开/收起标题 */}
       {post && (
         <View
           className="head-block"
           style={{ top: `${topH}px` }}
+          onClick={() => setTitleOpen((v) => !v)}
         >
           <View className="head">
             <View className="title-row">
               {headings.length > 0 && (
-                <Text className="toc-btn" onClick={() => setTocOpen(true)}>
+                <Text
+                  className="toc-btn"
+                  onClick={(e) => {
+                    e.stopPropagation?.()
+                    setTocOpen(true)
+                  }}
+                >
                   ☰
                 </Text>
               )}
               <View className="title-main">
-                {/* 收起 = 约两行截断 + 省略号；展开 = 完整标题。JS 截断（之前验证过能展开） */}
-                <Text
-                  className="title"
-                  onClick={() => setTitleOpen((v) => !v)}
-                >
+                <Text className="title">
                   {titleOpen
                     ? post.title
                     : post.title.length > 30
