@@ -413,7 +413,7 @@ export default function Home() {
       {/* TIL 全文弹层：独立于 home-page，开关不触发列表重建 */}
     </View>
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  ), [posts, tils, topH, scrollIntoView, type, category, mine, tag, total, tilTotal, page, tilPage, loading, err, tagsOpen, allTags, user, merged, restoreTick, scrollTop])
+  ), [posts, tils, topH, scrollIntoView, type, category, mine, tag, total, tilTotal, page, tilPage, loading, err, tagsOpen, allTags, user, merged, restoreTick])
 
   return (
     <>
