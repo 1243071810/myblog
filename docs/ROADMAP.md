@@ -147,7 +147,7 @@
 
 **一句话**：LangGraph.js 编排「选题 → 联网调研 → 大纲 → 草稿 → 进现有 posts 草稿箱（status=draft）→ /my 展示 → 人工审核发布」，表现数据回流下一轮选题。
 
-**现状约束**：node:sqlite 不动、不引 PostgreSQL、不新做后台页（草稿走现有 posts 接口 → /my 展示）；checkpointer 用 SQLite 版；自托管没 cron 用 node-cron；搜索 API（Tavily/Serper 等）另申请；阅读量未就绪时「表现异常」缺口诚实返回"暂不诊断"。
+**现状约束**：node:sqlite 不动、不引 PostgreSQL、不新做后台页（草稿走现有 posts 接口 → /my 展示）；checkpointer 用 SQLite 版**独立 `.db` 文件**（不和业务库共用，各拿各的写锁）；自托管没 cron 用 node-cron；搜索 API（Tavily/Serper 等）另申请，**调试先用 mock/缓存跑通再烧额度**；阅读量未就绪时「表现异常」缺口诚实返回"暂不诊断"。
 
 **核心架构**（五节点）：选题 → 联网调研 → 大纲 → 草稿 → 存入写作台草稿箱。编排哲学：可检查、可中断、可重试（早期示例 clarify → plan → research → synthesize → write 同构）。
 **技术**：StateGraph、Annotation.Root、条件边、Send 并行扇出、reducer 归约、checkpointer + thread_id、interrupt 人工审批、Store 长期记忆、webhook 通知、node-cron 定时。
@@ -157,13 +157,28 @@
 - [ ] 最小闭环（先 2–3 天试金石）：手动触发 → 出选题卡/草稿 → 写现有 posts 接口 status=draft → /my 展示 → 人工发布
 - [ ] interrupt 人工审批：人选卡后才跑贵的调研写作
 - [ ] node-cron 定时只跑便宜选题节点：每周出 3–5 张候选卡 + 随时手动种子
-- [ ] 数据驱动选题：画像/覆盖度/缺口/历史表现先算成 JSON → LLM 成卡 → 规则打分 → overlap_check → 人拍板
+- [ ] 数据驱动选题：画像/覆盖度/缺口/历史表现先算成 JSON → LLM 成卡 → 规则打分 → overlap_check → 人拍板。**overlap_check 顺序**：①tags/category 重叠（零成本）→ ②ai.js 拆词打分扫标题摘要 → ③LLM 语义比对（最后做）——别用 FTS5 MATCH（trigram 子串匹配整句命中不了，阶段④踩过）
 - [ ] 选题卡最小字段：title、angle、audience、keywords、why_now、evidence_needed、overlap_check、status、source_signal、related_posts（每张卡回答：写给谁、为什么现在写、拿什么证据写、和旧文什么关系）
-- [ ] 缺口诊断五类：覆盖度 / 系列断层 / 时效 / 表现异常 / 证据结构缺口 → 缺口卡（evidence + confidence），低置信不推，缺口是建议不是判决
-- [ ] 记忆分层：短期 checkpointer + thread_id（run 内中断恢复）；长期 Store/DB 存画像、表现、选题历史、人工反馈（拒绝/修改也是记忆）；要摘要、过期、可删，不无限堆
+- [ ] **run_id 幂等键**（必做，防重复草稿）：interrupt/resume 会重跑节点函数、节点副作用执行两次——写草稿前先按 run_id 查存在则跳过；draft、checkpoint、指标记录全带 run_id
+- [ ] **指标埋点从第 1 步就加**：人工修改率/引用覆盖率/恢复成功率/token 成本的原始记录第一天就落表（哪怕只 insert），第 6 步做的是聚合报表——后补没有基线
+- [ ] 缺口诊断**先做覆盖度和时效两类**，系列断层/证据结构随后；「表现异常」等阅读量数据就绪再开 → 缺口卡（evidence + confidence），低置信不推，缺口是建议不是判决
+- [ ] 记忆分层：短期 checkpointer + thread_id（run 内中断恢复，**checkpointer 独立 `.db` 文件**，不和业务库抢写锁）；长期 Store/DB（倾向 SQLite 表）存画像、表现、选题历史、人工反馈（拒绝/修改也是记忆）；要摘要、过期、可删，不无限堆
 - [ ] 生产链路进 Web 后台队列：贵活（调研写作）后台跑完用订阅消息/邮件推「草稿好了 / 3 张新卡待选」；小程序只读 + 轻通知 + 点一下触发，不阻塞不轮询
-- [ ] SQLite 写锁：Agent 写草稿/checkpoint 放低峰、批量小、超时重试，别和读者请求抢热写；必要时草稿/checkpoint 分表
+- [ ] SQLite 写锁：checkpointer 独立 `.db` 文件与业务库分开（根治抢锁）；Agent 写业务草稿放低峰、批量小、超时重试
 - [ ] 旧文建议更新入口（后台）：90 天未更新 / 补证据缺口 / 读者提问反哺
+
+**开工顺序**（6 步，先跑通再加糖）：
+
+| 步骤 | 内容 | 验收 |
+|---|---|---|
+| 1 | 手动触发 + mock 调研 + 写 draft（**指标表同步建，run_id 幂等**） | /my 看到带 run_id 的草稿 |
+| 2 | 接入真实搜索 API（先 mock/缓存跑通），串起五节点 | 五节点能跑通 |
+| 3 | 加 checkpointer（独立 `.db` 文件） | 中途 kill 后能恢复 |
+| 4 | interrupt 人工选卡 | 选卡前不触发调研 |
+| 5 | node-cron 定时选题 | 每周出候选卡 |
+| 6 | 指标聚合报表 + 一篇真实发布 | 有数据可写进博客 |
+
+> 「每日简报」排在第 4 步（最小闭环 + 审批）跑通之后做，不挡主线。
 
 **每日使用优化**（让人天天打开的三件事：打开有东西看、三分钟完成一次操作、用得越久越值钱）：
 

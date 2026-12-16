@@ -1,6 +1,6 @@
 // 【页面】小程序首页：顶部块（搜索+筛选）钉死不动，列表在 ScrollView 里自己滚。
 // all = 长文与短笔记按时间混排；posts = 只看长文（流里穿插 TIL 迷你卡）；til = 只看短笔记。卡片点开详情/全文弹层。
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback, useMemo } from 'react'
 import Taro from '@tarojs/taro'
 import { View, Text, ScrollView } from '@tarojs/components'
 import { fetchPosts } from '../api/posts'
@@ -39,6 +39,7 @@ export default function Home() {
   const [err, setErr] = useState('')
   const [scrollTop, setScrollTop] = useState(0) // 列表滚动位置：够深才亮「回顶」按钮
   const [scrollIntoView, setScrollIntoView] = useState('') // 回顶锚点（ScrollView 用）
+  const [restoreAnchorTop, setRestoreAnchorTop] = useState(0) // 恢复锚点的 marginTop（= 弹层打开前滚动位置）
   const [topH, setTopH] = useState(220) // 顶部块高度（px，JS 量）——列表区的 top 靠它，不赌 flex
 
   // 量顶部块高度（搜索+筛选的高度随标签行/类型变化，变一次量一次）
@@ -125,6 +126,22 @@ export default function Home() {
     if (type === 'posts' && morePosts) loadPosts(page + 1, category, mine, tag)
   }
 
+  // 稳定引用 + useMemo 锁死 ScrollView——弹层开关（openTil 变化）不重建列表，滚动位置不丢
+  const handleScroll = useCallback((e: { detail: { scrollTop: number } }) => {
+    setScrollTop(e.detail.scrollTop)
+  }, [])
+
+  // 关闭弹层：锚点跳到保存位置恢复滚动（scrollIntoView 清空不触发滚动，比 scrollTop 安全）
+  const closeTil = useCallback(() => {
+    const saved = scrollTop
+    setOpenTil(null)
+    setTimeout(() => {
+      setRestoreAnchorTop(saved)
+      setScrollIntoView('restore-anchor')
+      setTimeout(() => setScrollIntoView(''), 200)
+    }, 50)
+  }, [scrollTop])
+
   // 回顶：先清锚点再设，scrollIntoView 同值不重放
   const goTop = () => {
     setScrollIntoView('')
@@ -179,7 +196,8 @@ export default function Home() {
         ].sort((a, b) => (a.d < b.d ? 1 : -1))
       : []
 
-  return (
+  // useMemo 锁死列表区——弹层开关（openTil 变化）不重建 ScrollView，滚动位置不丢
+  const mainContent = useMemo(() => (
     <View className="home-page">
       {/* 顶部固定块：搜索 + 筛选都不动，下面的列表单独滚 */}
       <View className="top-sticky">
@@ -248,10 +266,12 @@ export default function Home() {
         style={{ top: `${topH}px` }}
         scrollIntoView={scrollIntoView}
         onScrollToLower={onReachListBottom}
-        onScroll={(e) => setScrollTop(e.detail.scrollTop)}
+        onScroll={handleScroll}
       >
       <View className="list-inner">
       <View id="list-top" />
+      {/* 恢复锚点：弹层关闭后滚回原位（marginTop = 弹层打开前的 scrollTop，数值内联样式生效） */}
+      <View id="restore-anchor" style={{ marginTop: `${restoreAnchorTop}px`, height: '1px', width: '100%' }} />
       <View className="count-row">
         <Text className="count">
           {type === 'til'
@@ -390,8 +410,15 @@ export default function Home() {
         </View>
       )}
 
-      {/* TIL 全文弹层（点卡片弹出） */}
-      <TilViewer til={openTil} onClose={() => setOpenTil(null)} />
+      {/* TIL 全文弹层：独立于 home-page，开关不触发列表重建 */}
     </View>
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  ), [posts, tils, topH, scrollIntoView, type, category, mine, tag, total, tilTotal, page, tilPage, loading, err, scrollTop, tagsOpen, allTags, user, merged])
+
+  return (
+    <>
+      {mainContent}
+      {openTil && <TilViewer til={openTil} onClose={closeTil} />}
+    </>
   )
 }

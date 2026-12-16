@@ -15,7 +15,7 @@ page {
   left: 0;
   right: 0;
   bottom: 0;
-  overflow: hidden;
+  overflow: visible;
   padding: 0;
 }
 
@@ -42,7 +42,7 @@ page {
   position: absolute;
   left: 0;
   right: 0;
-  z-index: 10;
+  z-index: 999;
   background: var(--bg);
 }
 
@@ -108,27 +108,31 @@ page {
   color: var(--text);
   word-break: break-word;
 }
-/* 标题超出两行：默认裁两行（line-clamp 给省略号，max-height 兜底——weapp 对 box 的 line-clamp 不稳），
-   点整行标题展开完整换行；右下角小箭头提示可展开（只在实测超出时出现）。
-   注意 max-height 用显式 px 不用 em——em 按父级 28px 算会裁错，要按标题自身 40px×1.4×2=112。 */
-.title-box.clamp {
+/* 收起态裁两行（40rpx × 1.4 × 2 = 112rpx）；展开态不加此类 = 完整换行 */
+.title-clip {
+  max-height: 112rpx;
+  overflow: hidden;
+}
+/* 收起态：两行省略号（line-clamp 在 View 上生效） */
+.title-clamp {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  max-height: 112px;
+  max-height: 112rpx;
 }
 .title-arrow {
   position: absolute;
   right: 0;
   bottom: 0;
   padding-left: 16px;
-  font-size: 24px;
-  line-height: 1.4;
+  font-size: 36px;
+  line-height: 1.2;
   color: var(--muted);
   background: var(--bg);
 }
-/* 隐藏孪生：不裁切，量真实高度判断是否溢出 */
+/* 隐藏孪生：不裁切，量真实高度判断是否溢出。
+   z-index: -1 压到所有元素下面不拦点击（weapp 对 pointer-events 支持不稳）。 */
 .title-measure {
   position: absolute;
   left: 0;
@@ -136,6 +140,7 @@ page {
   right: 0;
   visibility: hidden;
   pointer-events: none;
+  z-index: -1;
 }
 
 /* 快速回顶 / 到底 浮动按钮（右下角、操作栏上方） */

@@ -1,9 +1,11 @@
-// 【页面】我的内容管理（栈页）：文章 / TIL 分栏管理（状态徽章 + 改/删）。
+// 【页面】我的内容管理（栈页）：文章 / TIL 分栏管理（状态徽章 + 查看/改/删）。
 // 「改」→ Taro.eventCenter 投递 edit-request 后返回单页壳，发布视图（常驻）载入稿件进编辑模式。
+// 「查看」→ 文章跳详情页，TIL 弹 TilViewer 全文弹层。
 import { useEffect, useState } from 'react'
 import Taro from '@tarojs/taro'
 import { View, Text } from '@tarojs/components'
 import NavBar from '../../components/nav-bar'
+import TilViewer from '../../components/til-viewer'
 import { currentUser } from '../../api/auth'
 import { fetchMyPosts, deletePost, fetchMyFavorites, toggleFavorite, type MyPostItem } from '../../api/posts'
 import { fetchMyTils, deleteTil } from '../../api/tils'
@@ -20,10 +22,18 @@ export default function My() {
   const [tils, setTils] = useState<Til[]>([])
   const [favs, setFavs] = useState<PostListItem[]>([])
   const [loaded, setLoaded] = useState(false)
+  const [viewTil, setViewTil] = useState<Til | null>(null) // TIL 查看弹层
+  const [draftOnly, setDraftOnly] = useState(false) // 草稿箱模式：只看 status=draft
 
-  Taro.useLoad((options) => {
-    if (options.tab === 'til') setTab('til')
-    if (options.tab === 'fav') setTab('fav')
+  // 页面参数：useDidShow 比 useEffect 稳（页面真正显示时 router.params 才就绪）
+  Taro.useDidShow(() => {
+    const params = Taro.getCurrentInstance()?.router?.params ?? {}
+    if (params.draft == '1') {
+      setDraftOnly(true)
+    } else {
+      if (params.tab === 'til') setTab('til')
+      if (params.tab === 'fav') setTab('fav')
+    }
   })
 
   const load = async () => {
@@ -108,93 +118,131 @@ export default function My() {
         </View>
       ) : (
         <View>
-          {/* 分栏切换：文章 / TIL / 收藏 各管各的 */}
-          <View className="tab-row">
-            <Text className={`tab ${tab === 'post' ? 'on' : ''}`} onClick={() => setTab('post')}>
-              文章 · {posts.length}
-            </Text>
-            <Text className={`tab til ${tab === 'til' ? 'on' : ''}`} onClick={() => setTab('til')}>
-              TIL · {tils.length}
-            </Text>
-            <Text className={`tab fav ${tab === 'fav' ? 'on' : ''}`} onClick={() => setTab('fav')}>
-              收藏 · {favs.length}
-            </Text>
-          </View>
-
-          {/* 我的文章 */}
-          {tab === 'post' && (
+          {/* 草稿箱模式：不显示 tab，只列草稿 */}
+          {draftOnly ? (
             <View>
-              <Text className="sec-title">$ ls ~/posts</Text>
-              {loaded && posts.length === 0 && (
-                <Text className="empty-txt">（空）还没写过长文</Text>
-              )}
-              {posts.map((p) => (
-                <View className="item" key={p.id}>
-                  <Text className="item-title">{p.title}</Text>
-                  <View className="item-meta">
-                    <Text className={`badge ${p.status === 'draft' ? 'draft' : 'pub'}`}>
-                      {p.status === 'draft' ? 'draft' : 'published'}
-                    </Text>
-                    <Text className="item-date">{p.updated_at.slice(0, 10)}</Text>
-                  </View>
-                  <View className="item-ops">
-                    <Text className="op" onClick={() => goEdit('post', p.id)}>✎ 改</Text>
-                    <Text className="op danger" onClick={() => confirmDel('post', p.id, p.title)}>✕ 删</Text>
-                  </View>
-                </View>
-              ))}
-            </View>
-          )}
-
-          {/* 我的 TIL */}
-          {tab === 'til' && (
-            <View>
-              <Text className="sec-title">$ ls ~/til</Text>
-              {loaded && tils.length === 0 && (
-                <Text className="empty-txt">（空）还没写过 TIL</Text>
-              )}
-              {tils.map((t) => (
-                <View className="item" key={t.id}>
-                  <Text className="item-title">{t.title}</Text>
-                  <View className="item-meta">
-                    <Text className="item-date">{t.created_at.slice(0, 10)}</Text>
-                    {t.tags?.map((tag) => (
-                      <Text key={tag} className="tag">#{tag}</Text>
+              <Text className="sec-title">$ ls ~/drafts</Text>
+              {(() => {
+                const drafts = posts.filter((p) => p.status === 'draft')
+                return (
+                  <>
+                    {loaded && drafts.length === 0 && (
+                      <Text className="empty-txt">（空）没有草稿</Text>
+                    )}
+                    {drafts.map((p) => (
+                      <View className="item" key={p.id}>
+                        <Text className="item-title">{p.title}</Text>
+                        <View className="item-meta">
+                          <Text className="badge draft">draft</Text>
+                          <Text className="item-date">{p.updated_at.slice(0, 10)}</Text>
+                        </View>
+                        <View className="item-ops">
+                          <Text className="op" onClick={() => Taro.navigateTo({ url: `/pages/detail/index?id=${p.id}` })}>查看</Text>
+                          <Text className="op" onClick={() => goEdit('post', p.id)}>✎ 改</Text>
+                          <Text className="op danger" onClick={() => confirmDel('post', p.id, p.title)}>✕ 删</Text>
+                        </View>
+                      </View>
                     ))}
-                  </View>
-                  <View className="item-ops">
-                    <Text className="op" onClick={() => goEdit('til', t.id)}>✎ 改</Text>
-                    <Text className="op danger" onClick={() => confirmDel('til', t.id, t.title)}>✕ 删</Text>
-                  </View>
-                </View>
-              ))}
+                  </>
+                )
+              })()}
             </View>
-          )}
-
-          {/* 我的收藏 */}
-          {tab === 'fav' && (
+          ) : (
             <View>
-              <Text className="sec-title">$ ls ~/stars</Text>
-              {loaded && favs.length === 0 && (
-                <Text className="empty-txt">（空）还没有收藏，文章里点 ☆ 收藏</Text>
-              )}
-              {favs.map((p) => (
-                <View className="item" key={p.id}>
-                  <Text className="item-title">{p.title}</Text>
-                  <View className="item-meta">
-                    <Text className="item-date">{p.created_at.slice(0, 10)}</Text>
-                    <Text className="tag">♥ {p.likes}</Text>
-                  </View>
-                  <View className="item-ops">
-                    <Text className="op" onClick={() => Taro.navigateTo({ url: `/pages/detail/index?id=${p.id}` })}>查看</Text>
-                    <Text className="op danger" onClick={() => unfavorite(p.id, p.title)}>✕ 取消收藏</Text>
-                  </View>
+              {/* 分栏切换：文章 / TIL / 收藏 各管各的 */}
+              <View className="tab-row">
+                <Text className={`tab ${tab === 'post' ? 'on' : ''}`} onClick={() => setTab('post')}>
+                  文章 · {posts.length}
+                </Text>
+                <Text className={`tab til ${tab === 'til' ? 'on' : ''}`} onClick={() => setTab('til')}>
+                  TIL · {tils.length}
+                </Text>
+                <Text className={`tab fav ${tab === 'fav' ? 'on' : ''}`} onClick={() => setTab('fav')}>
+                  收藏 · {favs.length}
+                </Text>
+              </View>
+
+              {/* 我的文章 */}
+              {tab === 'post' && (
+                <View>
+                  <Text className="sec-title">$ ls ~/posts</Text>
+                  {loaded && posts.length === 0 && (
+                    <Text className="empty-txt">（空）还没写过长文</Text>
+                  )}
+                  {posts.map((p) => (
+                    <View className="item" key={p.id}>
+                      <Text className="item-title">{p.title}</Text>
+                      <View className="item-meta">
+                        <Text className={`badge ${p.status === 'draft' ? 'draft' : 'pub'}`}>
+                          {p.status === 'draft' ? 'draft' : 'published'}
+                        </Text>
+                        <Text className="item-date">{p.updated_at.slice(0, 10)}</Text>
+                      </View>
+                      <View className="item-ops">
+                        <Text className="op" onClick={() => Taro.navigateTo({ url: `/pages/detail/index?id=${p.id}` })}>查看</Text>
+                        <Text className="op" onClick={() => goEdit('post', p.id)}>✎ 改</Text>
+                        <Text className="op danger" onClick={() => confirmDel('post', p.id, p.title)}>✕ 删</Text>
+                      </View>
+                    </View>
+                  ))}
                 </View>
-              ))}
+              )}
+
+              {/* 我的 TIL */}
+              {tab === 'til' && (
+                <View>
+                  <Text className="sec-title">$ ls ~/til</Text>
+                  {loaded && tils.length === 0 && (
+                    <Text className="empty-txt">（空）还没写过 TIL</Text>
+                  )}
+                  {tils.map((t) => (
+                    <View className="item" key={t.id}>
+                      <Text className="item-title">{t.title}</Text>
+                      <View className="item-meta">
+                        <Text className="item-date">{t.created_at.slice(0, 10)}</Text>
+                        {t.tags?.map((tag) => (
+                          <Text key={tag} className="tag">#{tag}</Text>
+                        ))}
+                      </View>
+                      <View className="item-ops">
+                        <Text className="op" onClick={() => setViewTil(t)}>查看</Text>
+                        <Text className="op" onClick={() => goEdit('til', t.id)}>✎ 改</Text>
+                        <Text className="op danger" onClick={() => confirmDel('til', t.id, t.title)}>✕ 删</Text>
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              )}
+
+              {/* 我的收藏 */}
+              {tab === 'fav' && (
+                <View>
+                  <Text className="sec-title">$ ls ~/stars</Text>
+                  {loaded && favs.length === 0 && (
+                    <Text className="empty-txt">（空）还没有收藏，文章里点 ☆ 收藏</Text>
+                  )}
+                  {favs.map((p) => (
+                    <View className="item" key={p.id}>
+                      <Text className="item-title">{p.title}</Text>
+                      <View className="item-meta">
+                        <Text className="item-date">{p.created_at.slice(0, 10)}</Text>
+                        <Text className="tag">♥ {p.likes}</Text>
+                      </View>
+                      <View className="item-ops">
+                        <Text className="op" onClick={() => Taro.navigateTo({ url: `/pages/detail/index?id=${p.id}` })}>查看</Text>
+                        <Text className="op danger" onClick={() => unfavorite(p.id, p.title)}>✕ 取消收藏</Text>
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              )}
             </View>
           )}
         </View>
       )}
+
+      {/* TIL 全文弹层：点「查看」弹出 */}
+      <TilViewer til={viewTil} onClose={() => setViewTil(null)} />
     </View>
   )
 }

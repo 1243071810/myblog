@@ -65,5 +65,6 @@
   },
   // 根本不生效 还是要配置到prettier.config.js
   "prettier.singleQuote": true,
-  "prettier.semi": false
+  "prettier.semi": false,
+  "compile-hero.disable-compile-files-on-did-save-code": true
 }

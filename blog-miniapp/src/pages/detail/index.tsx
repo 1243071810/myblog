@@ -46,7 +46,7 @@ export default function Detail() {
   const [titleOverflow, setTitleOverflow] = useState(false)
   // 全文大纲：☰ 按钮弹出，点章节锚点跳转
   const [tocOpen, setTocOpen] = useState(false)
-  const [scrollIntoView, setScrollIntoView] = useState('')
+  const [scrollIntoView, setScrollIntoView] = useState<string | undefined>(undefined) // 锚点跳转；undefined = 不传（传 '' 会滚到顶）
   const [askText, setAskText] = useState('')
   const [aiQuestions, setAiQuestions] = useState<string[]>([])
   const [sugBusy, setSugBusy] = useState(false)
@@ -106,12 +106,12 @@ export default function Detail() {
   // 顶部阅读进度条：跟正文 ScrollView 的滚动联动（正文是唯一会动的区域）
   const [viewH, setViewH] = useState(0) // 正文滚动区可视高度（量一次算百分比用）
   const [topH, setTopH] = useState(0) // 顶部块（导航+进度条）高度
-  const [headH, setHeadH] = useState(0) // 文章头块（标题+元信息）高度——标题展开/收起会变
+  const [headH, setHeadH] = useState(260) // 文章头块高度；初始给安全值防 scroll-view 原生组件盖住标题吃点击
   const [barH, setBarH] = useState(0) // 底部操作栏高度
-  const [winH] = useState(() => Taro.getSystemInfoSync().windowHeight || 0) // 视口高度，算 ScrollView 高度用
+  const [winH, setWinH] = useState(() => Taro.getSystemInfoSync().windowHeight || 0) // 视口高度（先取 windowHeight，量到 .page 实测后覆盖）
 
-  // 一次量齐：各固定块高度 + 标题是否超出两行（隐藏孪生对比）。
-  // titleOpen 变了要重量——标题展开/收起改变文章头高度，正文区 top 跟着调。
+  // 一次量齐：各固定块高度。titleOpen 变了要重量——标题展开/收起改变文章头高度。
+  // 溢出判断用字数估算（40rpx 标题在 ~640rpx 宽度下每行约 16 字，两行 ≈ 32 字，留余量取 24）。
   useEffect(() => {
     const measure = () => {
       const q = Taro.createSelectorQuery()
@@ -120,35 +120,35 @@ export default function Detail() {
       q.select('.head-block').boundingClientRect()
       q.select('.action-bar').boundingClientRect()
       q.select('.article-scroll').boundingClientRect()
-      q.select('.title-measure').boundingClientRect()
-      q.select('.title-box').boundingClientRect()
       q.exec((res) => {
         const num = (r: unknown) => ((r as { height?: number } | null)?.height ?? 0)
         const top = num(res?.[1])
         const head = num(res?.[2])
         const bar = num(res?.[3])
         const view = num(res?.[4])
-        const full = num(res?.[5])
-        const clamped = num(res?.[6])
+        const page = num(res?.[0])
+        if (page > 0) setWinH(page)
         if (top > 0) setTopH(top)
-        setHeadH(head) // 允许 0（post 未到），不能 if>0 否则收起后回不去
+        setHeadH(head)
         if (bar > 0) setBarH(bar)
         if (view > 0) setViewH(view)
-        // 孪生比裁切盒高（容忍 2px）→ 标题真超了才出展开箭头。
-        // 只在收起态测——展开时两者等高会把 overflow 误判成 false
-        if (!titleOpen) {
-          if (full > 0 && clamped > 0) setTitleOverflow(full > clamped + 2)
-          else setTitleOverflow((post?.title?.length ?? 0) > 24) // 量不到按字数兜底
-        }
       })
     }
+    // 10ms 首量（标题展开/收起后立即让位，防 scroll-view 原生组件盖住标题吃点击）
+    const t0 = setTimeout(measure, 10)
     const t1 = setTimeout(measure, 80)
     const t2 = setTimeout(measure, 400)
     return () => {
+      clearTimeout(t0)
       clearTimeout(t1)
       clearTimeout(t2)
     }
   }, [state, titleOpen])
+
+  // 溢出判断：字数估算（标题超过 24 字大概率超两行）
+  useEffect(() => {
+    if (post) setTitleOverflow(post.title.length > 24)
+  }, [post])
 
   const onArticleScroll = (e: { detail: { scrollTop: number; scrollHeight: number } }) => {
     const { scrollTop, scrollHeight } = e.detail
@@ -203,10 +203,10 @@ export default function Detail() {
   // 全文大纲（id 和 md-body 的锚点一致，点击跳转）
   const headings = useMemo(() => (post ? extractHeadings(post.content, 'article') : []), [post])
 
-  // 跳到指定章节：先清锚点再设（scrollIntoView 同值不重放）
+  // 跳到指定章节：先清锚点再设，scrollIntoView 同值不重放（undefined = 不触发）
   const gotoHeading = (id: string) => {
     setTocOpen(false)
-    setScrollIntoView('')
+    setScrollIntoView(undefined)
     setTimeout(() => setScrollIntoView(id), 50)
   }
 
@@ -222,26 +222,38 @@ export default function Detail() {
 
       {/* 文章头固定块：标题 + 作者 + 分类 + 标签（不随正文滚） */}
       {post && (
-        <View className="head-block" style={{ top: `${topH}px` }}>
+        <View
+          className="head-block"
+          style={{ top: `${topH}px` }}
+          onClick={() => {
+            Taro.showToast({ title: `点了 open=${titleOpen}`, icon: 'none' })
+            setTitleOpen((v) => !v)
+          }}
+        >
+          {/* 点标题文字展开/收起（和操作栏按钮同模式：Text + onClick） */}
           <View className="head">
             <View className="title-row">
               {headings.length > 0 && (
-                <Text className="toc-btn" onClick={() => setTocOpen(true)}>☰</Text>
+                <Text className="toc-btn" onClick={() => setTocOpen(true)}>
+                  ☰
+                </Text>
               )}
-              <View className="title-main" onClick={() => setTitleOpen(!titleOpen)}>
-                {/* 裁切用内联样式（不走 CSS 类）——weapp 里类切换不可靠，内联必定生效。
-                    注意单位：内联样式吃 rpx（Taro 不转换内联 px），112rpx = 标题 40rpx×1.4×2 */}
-                <View
-                  className="title-box"
-                  style={titleOpen ? { maxHeight: 'none', overflow: 'visible' } : { maxHeight: '112rpx', overflow: 'hidden' }}
-                >
-                  <Text className="title">{post.title}</Text>
-                </View>
-                {titleOverflow && <Text className="title-arrow">{titleOpen ? '▴' : '▾'}</Text>}
-                {/* 隐藏孪生：不裁切的真实高度，用来判断是否超出两行 */}
-                <View className="title-measure">
-                  <Text className="title">{post.title}</Text>
-                </View>
+              <View className="title-main">
+                {titleOpen ? (
+                  <Text
+                    className="title"
+                    onClick={() => setTitleOpen((v) => !v)}
+                  >
+                    {post.title}
+                  </Text>
+                ) : (
+                  <Text
+                    className="title title-clamp"
+                    onClick={() => setTitleOpen((v) => !v)}
+                  >
+                    {post.title}
+                  </Text>
+                )}
               </View>
             </View>
             <View className="meta">

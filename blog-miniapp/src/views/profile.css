@@ -193,6 +193,26 @@
   border-radius: 16px;
   padding: 22px;
 }
+.stat-icon {
+  display: block;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  line-height: 48px;
+  text-align: center;
+  font-size: 24px;
+  margin-bottom: 12px;
+}
+.stat.draft {
+  border-color: rgba(188, 140, 255, 0.4);
+  background: rgba(188, 140, 255, 0.06);
+}
+.stat.draft .stat-icon {
+  border-color: rgba(188, 140, 255, 0.4);
+  color: var(--purple);
+}
 .num {
   display: block;
   font-family: monospace;

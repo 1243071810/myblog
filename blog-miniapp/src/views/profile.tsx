@@ -23,6 +23,7 @@ export default function Profile() {
   const [tilTotal, setTilTotal] = useState(0) // 全站 TIL 数（和 posts 一起算 commits）
   const [postCount, setPostCount] = useState(0) // 我的长文数（登录后）
   const [tilCount, setTilCount] = useState(0) // 我的 TIL 数（登录后）
+  const [draftCount, setDraftCount] = useState(0) // 我的草稿数（长文中 status=draft）
 
   useEffect(() => {
     setUser(currentUser())
@@ -36,9 +37,13 @@ export default function Profile() {
     if (!user) {
       setPostCount(0)
       setTilCount(0)
+      setDraftCount(0)
       return
     }
-    fetchMyPosts().then((d) => setPostCount(d.list.length)).catch(() => {})
+    fetchMyPosts().then((d) => {
+      setPostCount(d.list.length)
+      setDraftCount(d.list.filter((p) => p.status === 'draft').length)
+    }).catch(() => {})
     fetchMyTils().then((d) => setTilCount(d.list.length)).catch(() => {})
   }, [user])
 
@@ -223,32 +228,29 @@ export default function Profile() {
         </View>
       )}
 
-      {/* 我的统计（登录后才看得到，退出归零；未登录时上面的落地卡数据条顶着） */}
+      {/* 我的统计（登录后才看得到，退出归零）：三格都是入口，点进去看列表 */}
       {user && (
         <View className="stats-row">
-          <View className="stat">
+          <View className="stat" onClick={() => Taro.navigateTo({ url: '/pages/my/index?tab=post' })}>
+            <Text className="stat-icon">文</Text>
             <Text className="num">{postCount}</Text>
-            <Text className="lbl">posts · 长文</Text>
+            <Text className="lbl">posts · 长文 ›</Text>
           </View>
-          <View className="stat">
+          <View className="stat" onClick={() => Taro.navigateTo({ url: '/pages/my/index?tab=til' })}>
+            <Text className="stat-icon">⚡</Text>
             <Text className="num">{tilCount}</Text>
-            <Text className="lbl">til · 短笔记</Text>
+            <Text className="lbl">til · 短笔记 ›</Text>
+          </View>
+          <View className="stat draft" onClick={() => Taro.navigateTo({ url: '/pages/my/index?tab=post&draft=1' })}>
+            <Text className="stat-icon">✎</Text>
+            <Text className="num">{draftCount}</Text>
+            <Text className="lbl">草稿箱 ›</Text>
           </View>
         </View>
       )}
 
-      {/* 菜单一：内容 */}
+      {/* 菜单：内容（文章/短笔记已并入上面统计格，只剩收藏） */}
       <View className="menu-group">
-        <View className="menu-item" onClick={() => Taro.navigateTo({ url: '/pages/my/index?tab=post' })}>
-          <Text className="mi">文</Text>
-          <Text className="mtxt">我的文章</Text>
-          <Text className="arrow">{user ? postCount : 0} ›</Text>
-        </View>
-        <View className="menu-item" onClick={() => Taro.navigateTo({ url: '/pages/my/index?tab=til' })}>
-          <Text className="mi">⚡</Text>
-          <Text className="mtxt">我的 TIL</Text>
-          <Text className="arrow">{user ? tilCount : 0} ›</Text>
-        </View>
         <View className="menu-item" onClick={() => Taro.navigateTo({ url: '/pages/my/index?tab=fav' })}>
           <Text className="mi">★</Text>
           <Text className="mtxt">我的收藏</Text>
