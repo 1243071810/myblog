@@ -1,6 +1,6 @@
-// 【页面】Agent 轻后台（栈页）：今日待办 + 选题卡 选/弃 + 待审稿只读 + 简要统计。
-// 手机上只做「三分钟决定」；改稿、发布回 Web。不做长文编辑。
-import { useEffect, useRef, useState } from 'react'
+// 【页面】Agent 轻后台（栈页）：tab 分「复盘 / 选题 / 待审」，手机只做三分钟决定。
+// 点待审稿进文章详情；改稿发布回 Web。
+import { useEffect, useState } from 'react'
 import Taro from '@tarojs/taro'
 import { View, Text } from '@tarojs/components'
 import NavBar from '../../components/nav-bar'
@@ -12,6 +12,8 @@ import { isTopicsBusy, setTopicsBusy, onTopicsBusy, notifyTopicsChanged } from '
 import { useTheme } from '../../lib/theme'
 import './index.css'
 
+type Sec = 'recap' | 'topics' | 'review'
+
 export default function AgentBoard() {
   const theme = useTheme()
   const [user] = useState(currentUser())
@@ -22,22 +24,14 @@ export default function AgentBoard() {
   const [postTotal, setPostTotal] = useState(0)
   const [busy, setBusy] = useState<number | 'gen' | null>(isTopicsBusy() ? 'gen' : null)
   const [loaded, setLoaded] = useState(false)
-  const reviewRef = useRef<any>(null)
-  const topicsRef = useRef<any>(null)
-  const statsRef = useRef<any>(null)
+  const [sec, setSec] = useState<Sec>('recap')
 
-  // 首页三格直达：?sec=review|topics|stats
+  // 首页入口：?sec=review|topics|recap（旧 stats 映射到 recap）
   Taro.useDidShow(() => {
-    const sec = Taro.getCurrentInstance()?.router?.params?.sec
-    setTimeout(() => {
-      const map: Record<string, any> = {
-        review: reviewRef,
-        topics: topicsRef,
-        stats: statsRef,
-      }
-      const target = sec ? map[sec] : null
-      target?.current?.scrollIntoView?.({ duration: 200 })
-    }, 80)
+    const raw = Taro.getCurrentInstance()?.router?.params?.sec
+    if (raw === 'review') setSec('review')
+    else if (raw === 'topics') setSec('topics')
+    else if (raw === 'stats' || raw === 'recap') setSec('recap')
   })
 
   const load = async () => {
@@ -137,6 +131,7 @@ export default function AgentBoard() {
     })
   }
 
+
   return (
     <View className={`page ${theme}`}>
       <NavBar title="~/agent" onBack={() => Taro.navigateBack()} />
@@ -147,84 +142,68 @@ export default function AgentBoard() {
         </View>
       ) : (
         <View>
-          {/* 待办摘要 */}
-          <View ref={statsRef}>
-            <Text className="sec-title">$ today · 今日待办</Text>
-            <View className="stats">
-              <View className="stat">
-                <Text className="num">{topics.length}</Text>
-                <Text className="lbl">待选卡</Text>
-              </View>
-              <View className="stat">
-                <Text className="num">{drafts.length}</Text>
-                <Text className="lbl">待审稿</Text>
-              </View>
-              <View className="stat">
-                <Text className="num">{viewsTotal ?? '…'}</Text>
-                <Text className="lbl">views</Text>
-              </View>
-            </View>
+          {/* tab：复盘 / 选题 / 待审，一屏一件事 */}
+          <View className="tab-row">
+            {(
+              [
+                ['recap', '复盘'],
+                ['topics', `选题${topics.length ? ` · ${topics.length}` : ''}`],
+                ['review', `待审${drafts.length ? ` · ${drafts.length}` : ''}`],
+              ] as const
+            ).map(([k, label]) => (
+              <Text key={k} className={`tab ${sec === k ? 'on' : ''} ${k}`} onClick={() => setSec(k as Sec)}>
+                {label}
+              </Text>
+            ))}
           </View>
 
-          {/* 选题卡 */}
-          <View ref={topicsRef}>
-            <Text className="sec-title">$ topics · 选题</Text>
-          <Text className="hint">选中才写稿；弃掉以后不再出。改稿发布请到网页端。</Text>
-          <Text
-            className="hint linkish"
-            onClick={() => Taro.navigateTo({ url: '/pages/settings/index' })}
-          >
-            不满意这批？到「设置」补全职业 / 技术栈 / 简介，下次更贴你 →
-          </Text>
-          <View className="btn-row" style={{ marginBottom: 18 }}>
-            <View className={`btn ${busy === 'gen' ? 'busy' : ''}`} onClick={() => busy !== 'gen' && gen()}>
-              {busy === 'gen' ? '出卡中…' : '出 3 张候选'}
-            </View>
-          </View>
-
-          {loaded && topics.length === 0 && <Text className="empty">暂无待选卡，点上方出一批</Text>}
-          {topics.map((t) => (
-            <View className="card purple" key={t.id}>
-              <View className="tag-row">
-                {t.domain ? <Text className="tag">{t.domain}</Text> : null}
-                {t.takes ? <Text className="tag takes">{t.takes}</Text> : null}
-              </View>
-              <Text className="title">{t.title}</Text>
-              <Text className="desc">{t.angle}</Text>
-              {t.scenarios ? <Text className="use">用在哪：{t.scenarios}</Text> : null}
-              {t.payoff ? <Text className="use">读完能：{t.payoff}</Text> : null}
-              {(t.audience || t.keywords?.length) && (
-                <Text className="meta">
-                  写给：{t.audience || '开发者'}
-                  {t.keywords?.length ? ` · ${t.keywords.map((k) => `#${k}`).join(' ')}` : ''}
-                </Text>
-              )}
-              <View className="btn-row">
-                <View
-                  className={`btn ok ${busy === t.id ? 'busy' : ''}`}
-                  onClick={() => busy !== t.id && pick(t)}
-                >
-                  {busy === t.id ? '…' : '选，写稿'}
-                </View>
-                <View
-                  className={`btn danger ${busy === t.id ? 'busy' : ''}`}
-                  onClick={() => busy !== t.id && reject(t)}
-                >
-                  弃
-                </View>
-              </View>
-            </View>
-          ))}
-
-          {/* 最近已选：完整卡片样式（和选时一致），只读不再出按钮 */}
-          {picked.length > 0 && (
+          {sec === 'recap' && (
             <View>
-              <Text className="sec-title">$ picked · 最近已选</Text>
-              <Text className="hint">和当初选卡时同款展示；成稿在「待审稿」。</Text>
-              {picked.map((t) => (
-                <View className="card purple done" key={t.id}>
+              <Text className="sec-title">$ recap · 你写过的都在变多</Text>
+              <Text className="hint">心里有数：产出、阅读、还欠什么。不是考核。</Text>
+              <View className="stats">
+                <View className="stat">
+                  <Text className="num">{postTotal}</Text>
+                  <Text className="lbl">文章</Text>
+                </View>
+                <View className="stat">
+                  <Text className="num">{viewsTotal ?? '…'}</Text>
+                  <Text className="lbl">阅读</Text>
+                </View>
+                <View className="stat">
+                  <Text className="num">{drafts.length}</Text>
+                  <Text className="lbl">待审</Text>
+                </View>
+              </View>
+              <Text className="hint" style={{ marginTop: 20 }}>
+                机器不代你发布。改稿到 Web「待审稿」；下一步优先把待审清零。
+              </Text>
+            </View>
+          )}
+
+          {sec === 'topics' && (
+            <View>
+              <Text className="sec-title">$ topics · 选题</Text>
+              <Text className="hint">选中才写稿；弃掉以后不再出。</Text>
+              <Text
+                className="hint linkish"
+                onClick={() => Taro.navigateTo({ url: '/pages/settings/index' })}
+              >
+                不满意这批？到「设置」补全职业 / 技术栈 / 简介 →
+              </Text>
+              <View className="btn-row" style={{ marginBottom: 18 }}>
+                <View
+                  className={`btn ${busy === 'gen' ? 'busy' : ''}`}
+                  onClick={() => busy !== 'gen' && gen()}
+                >
+                  {busy === 'gen' ? '出卡中…' : '出 3 张候选'}
+                </View>
+              </View>
+
+              {loaded && topics.length === 0 && <Text className="empty">暂无待选卡，点上方出一批</Text>}
+              {topics.map((t) => (
+                <View className="card purple" key={t.id}>
                   <View className="tag-row">
-                    <Text className="tag done">已选</Text>
                     {t.domain ? <Text className="tag">{t.domain}</Text> : null}
                     {t.takes ? <Text className="tag takes">{t.takes}</Text> : null}
                   </View>
@@ -238,33 +217,75 @@ export default function AgentBoard() {
                       {t.keywords?.length ? ` · ${t.keywords.map((k) => `#${k}`).join(' ')}` : ''}
                     </Text>
                   )}
+                  <View className="btn-row">
+                    <View
+                      className={`btn ok ${busy === t.id ? 'busy' : ''}`}
+                      onClick={() => busy !== t.id && pick(t)}
+                    >
+                      {busy === t.id ? '…' : '选，写稿'}
+                    </View>
+                    <View
+                      className={`btn danger ${busy === t.id ? 'busy' : ''}`}
+                      onClick={() => busy !== t.id && reject(t)}
+                    >
+                      弃
+                    </View>
+                  </View>
+                </View>
+              ))}
+
+              {picked.length > 0 && (
+                <View>
+                  <Text className="sec-title">$ picked · 最近已选</Text>
+                  <Text className="hint">和当初选卡时同款；成稿在「待审」。</Text>
+                  {picked.map((t) => (
+                    <View className="card purple done" key={t.id}>
+                      <View className="tag-row">
+                        <Text className="tag done">已选</Text>
+                        {t.domain ? <Text className="tag">{t.domain}</Text> : null}
+                        {t.takes ? <Text className="tag takes">{t.takes}</Text> : null}
+                      </View>
+                      <Text className="title">{t.title}</Text>
+                      <Text className="desc">{t.angle}</Text>
+                      {t.scenarios ? <Text className="use">用在哪：{t.scenarios}</Text> : null}
+                      {t.payoff ? <Text className="use">读完能：{t.payoff}</Text> : null}
+                      {(t.audience || t.keywords?.length) && (
+                        <Text className="meta">
+                          写给：{t.audience || '开发者'}
+                          {t.keywords?.length ? ` · ${t.keywords.map((k) => `#${k}`).join(' ')}` : ''}
+                        </Text>
+                      )}
+                    </View>
+                  ))}
+                </View>
+              )}
+            </View>
+          )}
+
+          {sec === 'review' && (
+            <View>
+              <Text className="sec-title">$ review · 待审稿</Text>
+              <Text className="hint">点一条打开全文；改完再发到网页端。</Text>
+              {loaded && drafts.length === 0 && (
+                <Text className="empty">暂无待审稿。去「选题」选一张卡。</Text>
+              )}
+              {drafts.map((p) => (
+                <View
+                  className="card"
+                  key={p.id}
+                  onClick={() => Taro.navigateTo({ url: `/pages/detail/index?id=${p.id}` })}
+                >
+                  <View className="tag-row">
+                    <Text className="tag done">待审</Text>
+                    {p.agent_run_id ? <Text className="tag takes">agent</Text> : null}
+                  </View>
+                  <Text className="title">{p.title}</Text>
+                  <Text className="desc">{p.summary || '（无摘要）'}</Text>
+                  <Text className="meta">点开看全文 ›</Text>
                 </View>
               ))}
             </View>
           )}
-          </View>
-
-          {/* 待审稿只读 */}
-          <View ref={reviewRef}>
-            <Text className="sec-title">$ review · 待审稿</Text>
-          <Text className="hint">机器初稿。点标题看全文；改和发到网页端「待审稿」处理。</Text>
-          {loaded && drafts.length === 0 && <Text className="empty">暂无待审稿</Text>}
-          {drafts.map((p) => (
-            <View
-              className="card"
-              key={p.id}
-              onClick={() => Taro.navigateTo({ url: `/pages/detail/index?id=${p.id}` })}
-            >
-              <Text className="title">{p.title}</Text>
-              <Text className="desc">{p.summary || '（无摘要）'}</Text>
-              <Text className="meta">只读 · 改稿请到 Web</Text>
-            </View>
-          ))}
-          </View>
-
-          <Text className="hint" style={{ marginTop: 28 }}>
-            全站文章 {postTotal} 篇 · 机器不代你发布
-          </Text>
         </View>
       )}
     </View>

@@ -93,22 +93,21 @@
   font-size: 40px;
   font-weight: 700;
   color: var(--text);
-}
-.hub-num.ico {
-  font-size: 32px;
-  line-height: 1.25;
-  color: var(--purple);
+  line-height: 1.15;
+  text-align: center;
 }
 .hub-num.hot {
   color: var(--orange);
 }
 .hub-lbl {
   display: block;
-  margin-top: 4px;
+  margin-top: 6px;
   font-family: monospace;
   font-size: 20px;
   color: var(--muted);
   letter-spacing: 0.1em;
+  text-align: center;
+  line-height: 1.2;
 }
 .hub-tip {
   display: block;

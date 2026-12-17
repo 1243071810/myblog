@@ -27,9 +27,10 @@ export default function Home() {
   const [tagsOpen, setTagsOpen] = useState(false) // 标签行默认收起
   const [allTags, setAllTags] = useState<string[]>([])
   const [user, setUser] = useState(currentUser())
-  // 创作台角标：待选卡 / 待审稿（首页大菜单用）
+  // 创作台角标：待选卡 / 待审稿 / 阅读（复盘）
   const [hubTopics, setHubTopics] = useState(0)
   const [hubDrafts, setHubDrafts] = useState(0)
+  const [hubViews, setHubViews] = useState(0)
 
   // 两路列表（all 模式按时间混排）
   const [posts, setPosts] = useState<PostListItem[]>([])
@@ -141,6 +142,9 @@ export default function Home() {
       .catch(() => {})
     fetchMyPosts()
       .then((d) => setHubDrafts(d.list.filter((p) => p.status === 'draft').length))
+      .catch(() => {})
+    fetchPosts(1, 1)
+      .then((d) => setHubViews(d.views_total ?? 0))
       .catch(() => {})
     setHubFlash(isTopicsFlash())
   }
@@ -297,11 +301,11 @@ export default function Home() {
                 className="hub-cell"
                 onClick={(e) => {
                   e.stopPropagation()
-                  Taro.navigateTo({ url: '/pages/agent/index?sec=stats' })
+                  Taro.navigateTo({ url: '/pages/agent/index?sec=recap' })
                 }}
               >
-                <Text className="hub-num ico">▤</Text>
-                <Text className="hub-lbl">统计</Text>
+                <Text className="hub-num">{hubViews}</Text>
+                <Text className="hub-lbl">复盘</Text>
               </View>
             </View>
             {(hubDrafts > 0 || hubTopics > 0 || hubFlash) && (
@@ -495,7 +499,7 @@ export default function Home() {
       {/* TIL 全文弹层：独立于 home-page，开关不触发列表重建 */}
     </View>
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  ), [posts, tils, topH, scrollIntoView, type, category, mine, tag, total, tilTotal, page, tilPage, loading, err, tagsOpen, allTags, user, merged, restoreTick, hubTopics, hubDrafts, hubFlash])
+  ), [posts, tils, topH, scrollIntoView, type, category, mine, tag, total, tilTotal, page, tilPage, loading, err, tagsOpen, allTags, user, merged, restoreTick, hubTopics, hubDrafts, hubViews, hubFlash])
 
   return (
     <>
