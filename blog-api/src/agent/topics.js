@@ -245,9 +245,10 @@ payoff（读完能得到什么：提效/避坑/能讲清楚的点）, takes（�
 }
 
 function listTopics(status) {
+    // 新出的排前面（id 大 = 新），同批内再按分；score 只作参考不抢序
     const rows = status
-        ? db.prepare('SELECT * FROM agent_topics WHERE status = ? ORDER BY score DESC, id DESC').all(status)
-        : db.prepare('SELECT * FROM agent_topics ORDER BY score DESC, id DESC').all();
+        ? db.prepare('SELECT * FROM agent_topics WHERE status = ? ORDER BY id DESC, score DESC').all(status)
+        : db.prepare('SELECT * FROM agent_topics ORDER BY id DESC, score DESC').all();
     return rows.map(fromRow);
 }
 
