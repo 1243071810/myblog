@@ -83,8 +83,8 @@ export default function MyPosts() {
   const { data: favData, isPending: favPending } = useMyFavorites()
   const { data: likeData, isPending: likePending } = useMyLikes()
   const { data: tilLikeData, isPending: tilLikePending } = useMyTilLikes()
-  // 四栏 tab（文章/TIL/收藏/点赞）：收藏=以后要读，点赞=读完说好
-  const [tab, setTab] = useState<'posts' | 'tils' | 'favs' | 'likes'>('posts')
+  // 五栏 tab（文章/选题/TIL/收藏/点赞）：文章默认，选题单独不抢版面
+  const [tab, setTab] = useState<'posts' | 'topics' | 'tils' | 'favs' | 'likes'>('posts')
   const [target, setTarget] = useState<MyPostItem | null>(null)
   const [tilTarget, setTilTarget] = useState<MyTilItem | null>(null)
   const [topics, setTopics] = useState<AgentTopic[] | null>(null)
@@ -245,8 +245,7 @@ export default function MyPosts() {
               type="button"
               onClick={() => {
                 setTopicsOpen(true)
-                setTab('posts')
-                document.getElementById('agent-topics')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                setTab('topics')
               }}
               className="cursor-pointer rounded-md border border-orange/50 bg-card px-2.5 py-1 font-mono text-xs text-orange transition-colors hover:border-orange"
             >
@@ -271,7 +270,42 @@ export default function MyPosts() {
         </div>
       )}
 
-      {/* —— Agent 选题卡：先选/弃，选中才写稿 —— */}
+      {/* 五栏 tab：文章优先展示；选题单独一栏，避免卡片把正文列表顶没影 */}
+      <div className="mt-6 inline-flex max-w-full flex-wrap overflow-hidden rounded-md border border-line">
+        {(
+          [
+            ['posts', `文章 · ${data?.list.length ?? 0}`],
+            ['topics', `选题${pendingCount ? ` · ${pendingCount}` : ''}`],
+            ['tils', `TIL · ${tilData?.list.length ?? 0}`],
+            ['favs', `收藏 · ${favData?.list.length ?? 0}`],
+            ['likes', `点赞 · ${(likeData?.list.length ?? 0) + (tilLikeData?.list.length ?? 0)}`],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setTab(key)}
+            className={`cursor-pointer border-l border-line px-4 py-1.5 font-mono text-sm transition-colors first:border-l-0 ${
+              tab === key
+                ? key === 'favs'
+                  ? 'bg-yellow/15 text-yellow'
+                  : key === 'likes'
+                    ? 'bg-pink/15 text-pink'
+                    : key === 'tils'
+                      ? 'bg-purple/15 text-purple'
+                      : key === 'topics'
+                        ? 'bg-orange/15 text-orange'
+                        : 'bg-blue/10 text-blue'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {/* —— Agent 选题卡：单独 tab，先选/弃，选中才写稿 —— */}
+      {tab === 'topics' && (
       <section id="agent-topics" className="mt-6 rounded-xl border border-purple/35 bg-purple/5 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -372,37 +406,7 @@ export default function MyPosts() {
           </>
         )}
       </section>
-
-      {/* 四栏 tab：文章 / TIL / 收藏 / 点赞 各管各的 */}
-      <div className="mt-6 inline-flex overflow-hidden rounded-md border border-line">
-        {(
-          [
-            ['posts', `文章 · ${data?.list.length ?? 0}`],
-            ['tils', `TIL · ${tilData?.list.length ?? 0}`],
-            ['favs', `收藏 · ${favData?.list.length ?? 0}`],
-            ['likes', `点赞 · ${(likeData?.list.length ?? 0) + (tilLikeData?.list.length ?? 0)}`],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setTab(key)}
-            className={`cursor-pointer border-l border-line px-5 py-1.5 font-mono text-sm transition-colors first:border-l-0 ${
-              tab === key
-                ? key === 'favs'
-                  ? 'bg-yellow/15 text-yellow'
-                  : key === 'likes'
-                    ? 'bg-pink/15 text-pink'
-                    : key === 'tils'
-                      ? 'bg-purple/15 text-purple'
-                      : 'bg-blue/10 text-blue'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      )}
 
       {/* —— 我的文章：Agent 草稿 / 自己的草稿 / 已发布 —— */}
       {tab === 'posts' && (
