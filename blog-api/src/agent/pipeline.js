@@ -6,6 +6,9 @@ const { StateGraph, Annotation, START, END } = require('@langchain/langgraph');
 const { randomUUID } = require('node:crypto');
 const { db } = require('../db');
 const { webSearch, providerName } = require('./search');
+const { markNodeDone, loadThread, clearThread } = require('./checkpoint');
+
+const NODE_ORDER = ['select_topic', 'research', 'build_outline', 'write_draft', 'save_draft'];
 
 // 每个字段都是「节点写增量、reducer 取后写覆盖」——节点别整个 state 重写别人的字段
 const RunState = Annotation.Root({
@@ -164,14 +167,28 @@ async function saveDraft(state) {
     return { post_id: id };
 }
 
+// 包一层：跑完写 checkpoint；已 checkpoint 的节点直接跳过（state 里已注入产出）
+function withCp(name, fn) {
+    return async (state) => {
+        const { done } = loadThread(state.run_id);
+        if (done.includes(name)) {
+            return {}; // 恢复跑：这节点上次已完成，别再算一遍/再写副作用
+        }
+        const out = await fn(state);
+        const merged = { ...state, ...out };
+        markNodeDone(state.run_id, name, merged);
+        return out;
+    };
+}
+
 function buildGraph() {
     // 节点名不能和 state 字段同名（LangGraph 校验）：outline 字段 ↔ build_outline 节点
     return new StateGraph(RunState)
-        .addNode('select_topic', selectTopic)
-        .addNode('research', research)
-        .addNode('build_outline', outline)
-        .addNode('write_draft', writeDraft)
-        .addNode('save_draft', saveDraft)
+        .addNode('select_topic', withCp('select_topic', selectTopic))
+        .addNode('research', withCp('research', research))
+        .addNode('build_outline', withCp('build_outline', outline))
+        .addNode('write_draft', withCp('write_draft', writeDraft))
+        .addNode('save_draft', withCp('save_draft', saveDraft))
         .addEdge(START, 'select_topic')
         .addEdge('select_topic', 'research')
         .addEdge('research', 'build_outline')
@@ -184,10 +201,10 @@ function buildGraph() {
 const graph = buildGraph();
 
 // 手动触发一条 run：同步跑完（mock 节点都是毫秒级），返回最终状态
-// 返回形状始终一致：{ run_id, status, post_id, skipped, reused, topic }——新跑/重复提交只是 reused 不同
+// 返回形状始终一致：{ run_id, status, post_id, skipped, reused, topic, resumed_from }
+// 幂等：done 不重跑；running（进程被杀）从 checkpoint 起跳过已完成节点
 async function runOnce({ authorId, runId }) {
     const run_id = runId || randomUUID();
-    // 幂等入口：run_id 已存在且已完成 → 不重跑（调用方可当「重复提交」处理）
     const existing = db.prepare('SELECT * FROM agent_runs WHERE run_id = ?').get(run_id);
     if (existing && existing.status === 'done') {
         return {
@@ -197,23 +214,58 @@ async function runOnce({ authorId, runId }) {
             skipped: true,
             reused: true,
             topic: existing.topic ? { title: existing.topic } : null,
+            resumed_from: null,
         };
     }
+
+    const { done, state: saved } = loadThread(run_id);
+    const firstTodo = NODE_ORDER.find((n) => !done.includes(n)) || NODE_ORDER[0];
+    const isResume = done.length > 0;
+
     if (!existing) {
-        db.prepare('INSERT INTO agent_runs (run_id, status, topic) VALUES (?, ?, ?)').run(run_id, 'running', null);
+        db.prepare('INSERT INTO agent_runs (run_id, status, topic) VALUES (?, ?, ?)').run(run_id, 'running', saved.topic?.title ?? null);
     } else {
         db.prepare("UPDATE agent_runs SET status = 'running', error = NULL WHERE run_id = ?").run(run_id);
     }
 
+    const init = {
+        run_id,
+        author_id: authorId,
+        topic: saved.topic ?? null,
+        notes: saved.notes ?? [],
+        outline: saved.outline ?? [],
+        draft: saved.draft ?? null,
+        post_id: saved.post_id ?? null,
+        skipped: saved.skipped ?? false,
+    };
+
     const t0 = Date.now();
     try {
-        const final = await graph.invoke({ run_id, author_id: authorId });
+        // 已全部跑完只差状态没标 done（极少见）→ 直接收尾
+        if (done.length >= NODE_ORDER.length && saved.post_id) {
+            db.prepare(`
+                UPDATE agent_runs SET status = 'done', topic = ?, post_id = ?, finished_at = CURRENT_TIMESTAMP
+                WHERE run_id = ?
+            `).run(saved.topic?.title ?? null, saved.post_id, run_id);
+            return {
+                run_id,
+                status: 'done',
+                post_id: saved.post_id,
+                skipped: true,
+                reused: true,
+                topic: saved.topic,
+                resumed_from: isResume ? firstTodo : null,
+            };
+        }
+
+        const final = await graph.invoke(init);
         db.prepare(`
             UPDATE agent_runs
             SET status = 'done', topic = ?, post_id = ?, finished_at = CURRENT_TIMESTAMP
             WHERE run_id = ?
         `).run(final.topic?.title ?? null, final.post_id, run_id);
-        recordMetric(run_id, 'total_ms', Date.now() - t0, final.skipped ? 'idempotent-skip' : 'written');
+        recordMetric(run_id, 'total_ms', Date.now() - t0, isResume ? `resume_from=${firstTodo}` : 'written');
+        recordMetric(run_id, 'resume_from', isResume ? 1 : 0, firstTodo);
         return {
             run_id,
             status: 'done',
@@ -221,6 +273,7 @@ async function runOnce({ authorId, runId }) {
             skipped: !!final.skipped,
             reused: false,
             topic: final.topic,
+            resumed_from: isResume ? firstTodo : null,
         };
     } catch (e) {
         db.prepare("UPDATE agent_runs SET status = 'failed', error = ?, finished_at = CURRENT_TIMESTAMP WHERE run_id = ?")
@@ -230,4 +283,4 @@ async function runOnce({ authorId, runId }) {
     }
 }
 
-module.exports = { runOnce, graph };
+module.exports = { runOnce, graph, NODE_ORDER };

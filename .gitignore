@@ -1,5 +1,6 @@
 node_modules
 blog.db
+agent-checkpoints.db
 .mimocode/
 .playwright-mcp/
 nul
