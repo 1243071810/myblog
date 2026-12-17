@@ -84,7 +84,7 @@ export default function MyPosts() {
   const { data: likeData, isPending: likePending } = useMyLikes()
   const { data: tilLikeData, isPending: tilLikePending } = useMyTilLikes()
   // 五栏 tab（文章/选题/TIL/收藏/点赞）：文章默认，选题单独不抢版面
-  const [tab, setTab] = useState<'posts' | 'topics' | 'tils' | 'favs' | 'likes'>('posts')
+  const [tab, setTab] = useState<'posts' | 'todos' | 'topics' | 'tils' | 'favs' | 'likes'>('posts')
   const [target, setTarget] = useState<MyPostItem | null>(null)
   const [tilTarget, setTilTarget] = useState<MyTilItem | null>(null)
   const [topics, setTopics] = useState<AgentTopic[] | null>(null)
@@ -99,6 +99,7 @@ export default function MyPosts() {
   const humanDrafts = (data?.list ?? []).filter((p) => p.status === 'draft' && !p.agent_run_id)
   const published = (data?.list ?? []).filter((p) => p.status !== 'draft')
   const pendingCount = topics?.length ?? 0
+  const todoCount = pendingCount + agentDrafts.length
 
   // 选题卡：进页面拉 pending；出卡/选/弃后本地刷新
   useEffect(() => {
@@ -236,45 +237,12 @@ export default function MyPosts() {
         </Link>
       </div>
 
-      {/* —— 今日待办：有事才出现，点一下直达 —— */}
-      {(pendingCount > 0 || agentDrafts.length > 0) && (
-        <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-orange/40 bg-orange/8 px-4 py-3">
-          <span className="font-mono text-xs font-semibold tracking-wide text-orange">今日待办</span>
-          {pendingCount > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                setTopicsOpen(true)
-                setTab('topics')
-              }}
-              className="cursor-pointer rounded-md border border-orange/50 bg-card px-2.5 py-1 font-mono text-xs text-orange transition-colors hover:border-orange"
-            >
-              {pendingCount} 张卡待选 →
-            </button>
-          )}
-          {agentDrafts.length > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                setTab('posts')
-                const id = agentDrafts[0].id
-                setJustPickedId(id)
-                setTimeout(() => setJustPickedId(null), 4000)
-              }}
-              className="cursor-pointer rounded-md border border-orange/50 bg-card px-2.5 py-1 font-mono text-xs text-orange transition-colors hover:border-orange"
-            >
-              {agentDrafts.length} 篇草稿待审 →
-            </button>
-          )}
-          <span className="ml-auto text-[12px] text-muted-foreground">选完 / 审完即可关掉本页</span>
-        </div>
-      )}
-
-      {/* 五栏 tab：文章优先展示；选题单独一栏，避免卡片把正文列表顶没影 */}
+      {/* 今日待办 / 选题 / 文章… 全部平级 tab；文章优先，默认打开 */}
       <div className="mt-6 inline-flex max-w-full flex-wrap overflow-hidden rounded-md border border-line">
         {(
           [
             ['posts', `文章 · ${data?.list.length ?? 0}`],
+            ['todos', `今日待办${todoCount ? ` · ${todoCount}` : ''}`],
             ['topics', `选题${pendingCount ? ` · ${pendingCount}` : ''}`],
             ['tils', `TIL · ${tilData?.list.length ?? 0}`],
             ['favs', `收藏 · ${favData?.list.length ?? 0}`],
@@ -293,7 +261,7 @@ export default function MyPosts() {
                     ? 'bg-pink/15 text-pink'
                     : key === 'tils'
                       ? 'bg-purple/15 text-purple'
-                      : key === 'topics'
+                      : key === 'topics' || key === 'todos'
                         ? 'bg-orange/15 text-orange'
                         : 'bg-blue/10 text-blue'
                 : 'text-muted-foreground hover:text-foreground'
@@ -303,6 +271,71 @@ export default function MyPosts() {
           </button>
         ))}
       </div>
+
+      {/* —— 今日待办：和选题平级，只列「要你动手」的两件事 —— */}
+      {tab === 'todos' && (
+        <section className="mt-6 flex flex-col gap-4">
+          <div className="rounded-xl border border-orange/35 bg-orange/5 p-5">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="font-mono text-sm text-orange">待选卡 · {pendingCount}</p>
+                <p className="mt-1 text-[13px] text-muted-foreground">选中才写稿；弃掉以后不再出。</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setTopicsOpen(true)
+                  setTab('topics')
+                }}
+                className="shrink-0 cursor-pointer rounded-md border border-orange/50 bg-card px-3 py-1.5 font-mono text-xs text-orange hover:border-orange"
+              >
+                去选卡 →
+              </button>
+            </div>
+            {pendingCount === 0 && (
+              <p className="mt-3 text-[12px] text-muted-foreground">没有待选卡。到「选题」栏出一批。</p>
+            )}
+            {topics?.slice(0, 3).map((t) => (
+              <p key={t.id} className="mt-2 truncate text-[13px]">
+                <span className="text-muted-foreground">·</span> {t.title}
+              </p>
+            ))}
+          </div>
+
+          <div className="rounded-xl border border-purple/35 bg-purple/5 p-5">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="font-mono text-sm text-purple">草稿待审 · {agentDrafts.length}</p>
+                <p className="mt-1 text-[13px] text-muted-foreground">Agent 写完的稿，你改完再发。</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTab('posts')}
+                className="shrink-0 cursor-pointer rounded-md border border-purple/50 bg-card px-3 py-1.5 font-mono text-xs text-purple hover:border-purple"
+              >
+                去审稿 →
+              </button>
+            </div>
+            {agentDrafts.length === 0 && (
+              <p className="mt-3 text-[12px] text-muted-foreground">暂无待审草稿。</p>
+            )}
+            {agentDrafts.map((p) => (
+              <p key={p.id} className="mt-2 truncate text-[13px]">
+                <span className="text-muted-foreground">·</span>{' '}
+                <Link to={`/write/${p.id}`} className="hover:text-blue">
+                  {p.title}
+                </Link>
+              </p>
+            ))}
+          </div>
+
+          {todoCount === 0 && (
+            <p className="rounded-xl border border-dashed border-line bg-card px-4 py-8 text-center text-[13px] text-muted-foreground">
+              今天没有待办。去「选题」出几张卡，或直接写你的文章。
+            </p>
+          )}
+        </section>
+      )}
 
       {/* —— Agent 选题卡：单独 tab，先选/弃，选中才写稿 —— */}
       {tab === 'topics' && (
