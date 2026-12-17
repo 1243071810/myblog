@@ -222,8 +222,14 @@ export default function MyPosts() {
                     </div>
                     <h3 className="mt-1.5 text-[15px] font-bold leading-snug">{t.title}</h3>
                     <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{t.angle}</p>
-                    {t.payoff && (
+                    {t.scenarios && (
                       <p className="mt-1.5 text-[13px] leading-relaxed">
+                        <span className="font-mono text-[11px] text-orange">用在哪：</span>
+                        {t.scenarios}
+                      </p>
+                    )}
+                    {t.payoff && (
+                      <p className="mt-1 text-[13px] leading-relaxed">
                         <span className="font-mono text-[11px] text-green">读完能：</span>
                         {t.payoff}
                       </p>

@@ -15,6 +15,7 @@ const TOPIC_POOL = [
         keywords: ['状态机', '幂等', '异步'],
         why_now: '个人博客正在做 Agent 流水线，正好拿真实场景练手',
         domain: '后端 / 工程化',
+        scenarios: '导出大报表、批量发货、定时备份、视频转码这类「跑很久」的任务',
         payoff: '任务能中断恢复，不重复扣费、不写重稿',
         takes: '约 8 分钟 · 有一段 Node/SQL 概念即可',
     },
@@ -25,6 +26,7 @@ const TOPIC_POOL = [
         keywords: ['审核', '责任', '草稿'],
         why_now: '内容生产线一开，第一个要定的就是边界',
         domain: 'AI 内容 / 产品',
+        scenarios: 'AI 写周报/公众号/客服回复、自动出文档、简历改写——凡是要发出去的字',
         payoff: '一套可抄的「草稿 → 人审 → 发布」边界，少背一次锅',
         takes: '约 5 分钟 · 写过内容或管过 AI 产出即可',
     },
@@ -35,6 +37,7 @@ const TOPIC_POOL = [
         keywords: ['埋点', '基线', '复盘'],
         why_now: '阶段⑥开工顺序里被标了「必做」',
         domain: '工程效能 / 复盘',
+        scenarios: '页面变慢、接口优化、写作产量、减肥记体重——凡是想说「比以前好」的',
         payoff: '知道第一天该记哪几个数，优化能说出「快了多少」',
         takes: '约 6 分钟 · 有 SQL/表格经验即可',
     },
@@ -45,6 +48,7 @@ const TOPIC_POOL = [
         keywords: ['SQLite', '写锁', '架构'],
         why_now: 'Agent checkpointer 必须和业务库分开，踩过才写得出',
         domain: '架构 / 存储',
+        scenarios: '个人博客、小工具、桌面软件的本地库、小程序后端——单机够用的场景',
         payoff: '少被锁死；知道何时拆库、何时一台机就够',
         takes: '约 7 分钟 · 用过 SQLite/MySQL 即可',
     },
@@ -82,6 +86,7 @@ function fromRow(r) {
         keywords,
         why_now: r.why_now,
         domain: r.domain ?? '',
+        scenarios: r.scenarios ?? '',
         payoff: r.payoff ?? '',
         takes: r.takes ?? '',
         status: r.status,
@@ -103,9 +108,9 @@ function generateTopics(n = 3) {
         if (existing.has(t.title)) continue;
         const score = scoreCard(t);
         const info = db.prepare(`
-            INSERT INTO agent_topics (title, angle, audience, keywords, why_now, domain, payoff, takes, score)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `).run(t.title, t.angle, t.audience, JSON.stringify(t.keywords), t.why_now, t.domain, t.payoff, t.takes, score);
+            INSERT INTO agent_topics (title, angle, audience, keywords, why_now, domain, scenarios, payoff, takes, score)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(t.title, t.angle, t.audience, JSON.stringify(t.keywords), t.why_now, t.domain, t.scenarios ?? null, t.payoff, t.takes, score);
         picked.push({
             id: Number(info.lastInsertRowid),
             ...t,
@@ -125,10 +130,12 @@ function insertCards(list, n) {
         if (saved.length >= n) break;
         if (!t?.title || existing.has(t.title)) continue;
         const keywords = Array.isArray(t.keywords) ? t.keywords.slice(0, 4).map(String) : [];
+        // scenarios 允许数组：拼成「甲；乙；丙」，卡片上好读
+        const scenariosRaw = Array.isArray(t.scenarios) ? t.scenarios.join('；') : t.scenarios ?? '';
         const score = scoreCard({ ...t, keywords });
         const info = db.prepare(`
-            INSERT INTO agent_topics (title, angle, audience, keywords, why_now, domain, payoff, takes, score)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO agent_topics (title, angle, audience, keywords, why_now, domain, scenarios, payoff, takes, score)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `).run(
             String(t.title).slice(0, 80),
             String(t.angle ?? '').slice(0, 160),
@@ -136,7 +143,8 @@ function insertCards(list, n) {
             JSON.stringify(keywords),
             String(t.why_now ?? '').slice(0, 120),
             String(t.domain ?? '').slice(0, 40),
-            String(t.payoff ?? '').slice(0, 120),
+            String(scenariosRaw).slice(0, 200),
+            String(t.payoff ?? '').slice(0, 160),
             String(t.takes ?? '').slice(0, 40),
             score,
         );
@@ -148,6 +156,7 @@ function insertCards(list, n) {
             keywords,
             why_now: t.why_now,
             domain: t.domain,
+            scenarios: t.scenarios,
             payoff: t.payoff,
             takes: t.takes,
             score,
@@ -168,7 +177,9 @@ async function generateTopicsAsync(n = 3, authorHint = '') {
 背景：${authorHint || '个人技术博客，读者是开发者。'}
 每张卡 JSON 对象字段：
 title（≤30字）, angle（切入点一句话）, audience（写给谁）, keywords（2~4个词）,
-why_now（为什么现在写）, domain（适用领域，如 后端/AI/架构）, payoff（读完能得到什么，要具体提效或避坑）, takes（阅读成本，如 约 8 分钟）。
+why_now（为什么现在写）, domain（适用领域，如 后端/AI/架构）,
+scenarios（通俗场景：具体到「导出报表 / 订单超时取消 / 写周报」这种一听就懂的例子，不要抽象词）,
+payoff（读完能得到什么，要具体提效或避坑）, takes（阅读成本，如 约 8 分钟）。
 只要 JSON 数组，不要别的文字。主题避开：${Array.from(new Set(db.prepare('SELECT title FROM agent_topics').all().map((r) => r.title))).join('；') || '（无）'}`;
             const text = await chat([{ role: 'user', content: prompt }]);
             const m = text.match(/\[[\s\S]*\]/);

@@ -10,6 +10,8 @@ export interface AgentTopic {
   why_now: string
   /** 适用领域（后端/AI/架构…）——选卡时看「用在哪」 */
   domain: string
+  /** 通俗使用场景：具体例子（导出报表、写周报…），别用抽象词 */
+  scenarios: string
   /** 读完能得到什么（提效/避坑/能讲清楚…） */
   payoff: string
   /** 阅读成本，如「约 8 分钟」 */

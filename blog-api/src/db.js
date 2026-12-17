@@ -110,6 +110,7 @@ db.exec(`
     keywords    TEXT,
     why_now     TEXT,
     domain      TEXT,
+    scenarios   TEXT,
     payoff      TEXT,
     takes       TEXT,
     status      TEXT NOT NULL DEFAULT 'pending',
@@ -178,6 +179,7 @@ if (topicCols.length > 0) {
     if (!topicCols.includes('domain')) db.exec('ALTER TABLE agent_topics ADD COLUMN domain TEXT');
     if (!topicCols.includes('payoff')) db.exec('ALTER TABLE agent_topics ADD COLUMN payoff TEXT');
     if (!topicCols.includes('takes')) db.exec('ALTER TABLE agent_topics ADD COLUMN takes TEXT');
+    if (!topicCols.includes('scenarios')) db.exec('ALTER TABLE agent_topics ADD COLUMN scenarios TEXT');
 }
 
 // 全文检索：FTS5 虚拟表。trigram 分词对中文友好（按 3 字滑窗切，子串能搜到）；
