@@ -296,7 +296,7 @@ export default function Profile() {
               Taro.showToast({ title: '请先登录', icon: 'none' })
               return
             }
-            Taro.navigateTo({ url: '/pages/agent/index' })
+            Taro.eventCenter.trigger('switch-tab', 'agent')
           }}
         >
           <Text className="mi">✦</Text>

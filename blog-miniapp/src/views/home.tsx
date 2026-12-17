@@ -272,7 +272,7 @@ export default function Home() {
         {/* 创作台大菜单：登录后展示；三格可点直达 Agent 对应区块 */}
         {user && (
           <View className={`creator-hub ${hubFlash ? 'flash' : ''}`}>
-            <View className="hub-row" onClick={() => Taro.navigateTo({ url: '/pages/agent/index?sec=topics' })}>
+            <View className="hub-row" onClick={() => Taro.eventCenter.trigger('switch-tab', 'agent')}>
               <Text className="hub-title">✦ 创作台</Text>
               <Text className="hub-go">{hubFlash ? '有新卡 ›' : isTopicsBusy() ? '出卡中… ›' : '进入 ›'}</Text>
             </View>
@@ -281,7 +281,7 @@ export default function Home() {
                 className="hub-cell"
                 onClick={(e) => {
                   e.stopPropagation()
-                  Taro.navigateTo({ url: '/pages/agent/index?sec=review' })
+                  Taro.eventCenter.trigger('switch-tab', 'agent')
                 }}
               >
                 <Text className={`hub-num ${hubDrafts > 0 ? 'hot' : ''}`}>{hubDrafts}</Text>
@@ -291,7 +291,7 @@ export default function Home() {
                 className="hub-cell"
                 onClick={(e) => {
                   e.stopPropagation()
-                  Taro.navigateTo({ url: '/pages/agent/index?sec=topics' })
+                  Taro.eventCenter.trigger('switch-tab', 'agent')
                 }}
               >
                 <Text className={`hub-num ${hubTopics > 0 || hubFlash ? 'hot' : ''}`}>{hubTopics}</Text>
@@ -301,7 +301,7 @@ export default function Home() {
                 className="hub-cell"
                 onClick={(e) => {
                   e.stopPropagation()
-                  Taro.navigateTo({ url: '/pages/agent/index?sec=recap' })
+                  Taro.eventCenter.trigger('switch-tab', 'agent')
                 }}
               >
                 <Text className="hub-num">{hubViews}</Text>

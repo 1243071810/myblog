@@ -13,18 +13,20 @@ import meLightOn from '../assets/tab/me-light-on.png'
 import plusIcon from '../assets/tab/plus.png'
 import './tab-bar.css'
 
-export type TabKey = 'home' | 'publish' | 'profile'
+export type TabKey = 'home' | 'agent' | 'publish' | 'profile'
 
 const TABS: Array<{
   key: TabKey
   label: string
-  icon: string
-  iconOn: string
-  iconLight: string
-  iconLightOn: string
+  icon?: string
+  iconOn?: string
+  iconLight?: string
+  iconLightOn?: string
+  glyph?: string
   center?: boolean
 }> = [
   { key: 'home', label: 'home', icon: homeIcon, iconOn: homeOn, iconLight: homeLight, iconLightOn: homeLightOn },
+  { key: 'agent', label: '创作', glyph: '✦' },
   { key: 'publish', label: 'write', icon: plusIcon, iconOn: plusIcon, iconLight: plusIcon, iconLightOn: plusIcon, center: true },
   { key: 'profile', label: 'me', icon: meIcon, iconOn: meOn, iconLight: meLight, iconLightOn: meLightOn },
 ]
@@ -43,13 +45,15 @@ export default function TabBar({
     <View className={`tab-bar ${light ? 'theme-light' : ''}`}>
       {TABS.map((t) => {
         const on = active === t.key
-        const src = light ? (on ? t.iconLightOn : t.iconLight) : on ? t.iconOn : t.icon
+        const src = t.icon ? (light ? (on ? t.iconLightOn : t.iconLight) : on ? t.iconOn : t.icon) : ''
         return (
           <View key={t.key} className={`tab ${on ? 'active' : ''}`} onClick={() => onSelect(t.key)}>
             {t.center ? (
               <View className="plus">
                 <Image className="plus-ico" src={src} mode="aspectFit" />
               </View>
+            ) : t.glyph ? (
+              <Text className={`ico glyph ${on ? 'on' : ''}`}>{t.glyph}</Text>
             ) : (
               <Image className="ico" src={src} mode="aspectFit" />
             )}

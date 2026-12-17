@@ -1,10 +1,10 @@
-// 【页面】单页壳（tab 容器）：home / write / me 是**同页内的视图切换**——
-// 点 tab 不销毁重建页面，切换零白闪、零白边、瞬间完成；三个视图常驻（display 切换），
-// 发布草稿、滚动位置等状态都留着。用在：路由 /（tab 由底部菜单组件承担）。
+// 【页面】单页壳（tab 容器）：home / 创作 / write / me 同页视图切换——
+// 点 tab 不销毁重建，零白闪；创作（Agent）常驻，滚动和选题状态都留着。
 import { useEffect, useState } from 'react'
 import Taro from '@tarojs/taro'
 import { View } from '@tarojs/components'
 import HomeView from '../../views/home'
+import AgentView from '../../views/agent'
 import PublishView from '../../views/publish'
 import ProfileView from '../../views/profile'
 import TabBar, { type TabKey } from '../../components/tab-bar'
@@ -22,6 +22,7 @@ export default function Main() {
   // 标题跟登录用户走：home 标签登录后是 ~/用户名（和 web 顶栏一致），未登录回落站名
   const TITLES: Record<TabKey, string> = {
     home: user ? `~/${user.username}` : "~/xxx's notes",
+    agent: '~/agent',
     publish: 'new post',
     profile: '~/me',
   }
@@ -50,6 +51,17 @@ export default function Main() {
     return () => Taro.eventCenter.off('edit-request', onEdit)
   }, [])
 
+  // 首页/我的等触发「switch-tab」：创作台三格、菜单入口一键切 tab
+  useEffect(() => {
+    const onSwitch = (k: string) => {
+      if (k === 'home' || k === 'agent' || k === 'publish' || k === 'profile') {
+        setTab(k as TabKey)
+      }
+    }
+    Taro.eventCenter.on('switch-tab', onSwitch)
+    return () => Taro.eventCenter.off('switch-tab', onSwitch)
+  }, [])
+
   // 导航栏标题跟着视图走
   useEffect(() => {
     Taro.setNavigationBarTitle({ title: TITLES[tab] })
@@ -60,6 +72,9 @@ export default function Main() {
       <NavBar title={TITLES[tab]} />
       <View className={`view ${tab === 'home' ? 'on' : ''}`}>
         <HomeView />
+      </View>
+      <View className={`view ${tab === 'agent' ? 'on' : ''}`}>
+        <AgentView />
       </View>
       <View className={`view ${tab === 'publish' ? 'on' : ''}`}>
         <PublishView />
