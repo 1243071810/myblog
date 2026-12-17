@@ -111,7 +111,53 @@ router.get('/likes/mine', auth, (req, res) => {
     for (const p of list) p.tags = tagMap[p.id] ?? [];
     res.json({ list });
 });
+// 清空我的全部点赞（需登录）  POST /api/posts/likes/clear
+router.post('/likes/clear', auth, (req, res) => {
+    const result = db.prepare('DELETE FROM post_likes WHERE user_id = ?').run(req.user.id);
+    res.json({ message: '已清空', deleted: result.changes })
+});
 
+// 本周我赞了几条（文章 + TIL）（需登录）  GET /api/posts/likes/stats
+router.get('/likes/stats', auth, (req, res) => {
+    const oneWeekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const row = db.prepare(`
+        SELECT
+          (SELECT COUNT(*) FROM post_likes WHERE user_id = ? AND created_at >= ?)
+        + (SELECT COUNT(*) FROM til_likes  WHERE user_id = ? AND created_at >= ?)
+        AS count
+    `).get(req.user.id, oneWeekAgo, req.user.id, oneWeekAgo)
+    res.json({ count: row.count })
+});
+
+// 清零自己文章的阅读量（需登录 + 本人）  POST /api/posts/:id/views/reset
+router.post('/:id/views/reset', auth, (req, res) => {
+    const post = db.prepare('SELECT id, title, author_id, views FROM posts WHERE id = ?').get(req.params.id)
+    if (!post) return res.status(404).json({ message: '文章不存在' })
+    if (post.author_id !== req.user.id) return res.status(403).json({ message: '无权限，只能改自己的文章！' })
+    db.prepare('UPDATE posts SET views = 0 WHERE id = ? AND author_id = ?').run(req.params.id, req.user.id)
+    res.json({
+        message: '已清零',
+        post: { id: post.id, title: post.title, views: 0 },
+        user: { id: req.user.id, username: req.user.username },
+    })
+});
+
+// 发布我的草稿（需登录 + 本人）  POST /api/posts/:id/publish
+router.post('/:id/publish', auth, (req, res) => {
+    const post = db.prepare('SELECT id, title, status, author_id FROM posts WHERE id = ?')
+        .get(req.params.id)
+    if (!post) return res.status(404).json({ message: '文章不存在' })
+    if (post.author_id !== req.user.id) return res.status(403).json({ message: '只能发布自己的文章' })
+    if (post.status !== 'draft') return res.status(400).json({ message: '只有草稿才能发布' })
+    db.prepare("UPDATE posts SET status = 'published', updated_at = ? WHERE id = ? AND author_id = ?")
+        .run(new Date().toISOString(), req.params.id, req.user.id)
+    res.json({
+        message: `《${post.title}》已发布`,
+        id: post.id,
+        title: post.title,
+        status: 'published',
+    })
+})
 // 点赞开关（需登录）  POST /api/posts/:id/like —— 已赞则取消，返回最新状态和计数
 router.post('/:id/like', auth, (req, res) => {
     const post = db.prepare('SELECT id FROM posts WHERE id = ?').get(req.params.id);

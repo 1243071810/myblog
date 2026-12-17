@@ -113,3 +113,23 @@ POST {{base}}/ai/ask
 Content-Type: application/json
 
 {"question":"这篇文章的要点是什么？","post_id":35}
+
+### 清空我的全部点赞
+POST {{base}}/posts/likes/clear
+Authorization: Bearer {{login.response.body.token}}
+
+### 本周我赞了几条
+GET {{base}}/posts/likes/stats
+Authorization: Bearer {{login.response.body.token}}
+
+### 清零我的文章阅读量
+POST {{base}}/posts/106/views/reset
+Authorization: Bearer {{login.response.body.token}}
+
+### 发布我的草稿
+POST {{base}}/posts/108/publish
+Authorization: Bearer {{login.response.body.token}}
+
+### 我的文章（找 status: draft）
+GET {{base}}/posts/mine
+Authorization: Bearer {{login.response.body.token}}
