@@ -158,7 +158,7 @@
 
 - [ ] 最小闭环（先 2–3 天试金石）：手动触发 → 出选题卡/草稿 → 写现有 posts 接口 status=draft → /my 展示 → 人工发布
 - [ ] interrupt 人工审批：人选卡后才跑贵的调研写作
-- [ ] node-cron 定时只跑便宜选题节点：每周出 3–5 张候选卡 + 随时手动种子
+- [x] node-cron 定时只跑便宜选题节点（每周一 09:30 出 3 张，CRON_TOPIC 可调）+ 随时手动种子
 - [ ] 数据驱动选题：画像/覆盖度/缺口/历史表现先算成 JSON → LLM 成卡 → 规则打分 → overlap_check → 人拍板。**overlap_check 顺序**：①tags/category 重叠（零成本）→ ②ai.js 拆词打分扫标题摘要 → ③LLM 语义比对（最后做）——别用 FTS5 MATCH（trigram 子串匹配整句命中不了，阶段④踩过）
 - [ ] 选题卡最小字段：title、angle、audience、keywords、why_now、evidence_needed、overlap_check、status、source_signal、related_posts（每张卡回答：写给谁、为什么现在写、拿什么证据写、和旧文什么关系）
 - [ ] **run_id 幂等键**（必做，防重复草稿）：interrupt/resume 会重跑节点函数、节点副作用执行两次——写草稿前先按 run_id 查存在则跳过；draft、checkpoint、指标记录全带 run_id
@@ -178,7 +178,7 @@
 | 2 | 接入真实搜索 API（先 mock/缓存跑通），串起五节点 | 五节点能跑通 |
 | 3 | 加 checkpointer（独立 `.db` 文件） | 中途 kill 后能恢复 |
 | 4 | interrupt 人工选卡 | 选卡前不触发调研 |
-| 5 | node-cron 定时选题 | 每周出候选卡 |
+| 5 | node-cron 定时选题 | 每周出候选卡 | ✅ |
 | 6 | 指标聚合报表 + 一篇真实发布 | 有数据可写进博客 |
 
 > 「每日简报」排在第 4 步（最小闭环 + 审批）跑通之后做，不挡主线。
