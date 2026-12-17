@@ -27,7 +27,7 @@ export default function Home() {
   const [tagsOpen, setTagsOpen] = useState(false) // 标签行默认收起
   const [allTags, setAllTags] = useState<string[]>([])
   const [user, setUser] = useState(currentUser())
-  // 创作台角标：待选卡 / 待审稿 / 阅读（复盘）
+  // 工作台角标：待选卡 / 待审稿 / 阅读（复盘）
   const [hubTopics, setHubTopics] = useState(0)
   const [hubDrafts, setHubDrafts] = useState(0)
   const [hubViews, setHubViews] = useState(0)
@@ -133,7 +133,7 @@ export default function Home() {
     return () => Taro.eventCenter.off('user-updated', onUser)
   }, [])
 
-  // 创作台角标：登录才拉；出卡完成/状态变化时刷新，刚出完闪一会儿
+  // 工作台角标：登录才拉；出卡完成/状态变化时刷新，刚出完闪一会儿
   const [hubFlash, setHubFlash] = useState(false)
   const loadHub = () => {
     if (!user) return
@@ -269,11 +269,11 @@ export default function Home() {
           </Text>
         </View>
 
-        {/* 创作台大菜单：登录后展示；三格可点直达 Agent 对应区块 */}
+        {/* 工作台大菜单：个人定制（选题/待审/复盘），一键进工作台 */}
         {user && (
           <View className={`creator-hub ${hubFlash ? 'flash' : ''}`}>
             <View className="hub-row" onClick={() => Taro.eventCenter.trigger('switch-tab', 'agent')}>
-              <Text className="hub-title">✦ 创作台</Text>
+              <Text className="hub-title">✦ 工作台</Text>
               <Text className="hub-go">{hubFlash ? '有新卡 ›' : isTopicsBusy() ? '出卡中… ›' : '进入 ›'}</Text>
             </View>
             <View className="hub-row">

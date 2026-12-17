@@ -1,4 +1,4 @@
-// 【页面】Agent 轻后台（栈页）：tab 分「复盘 / 选题 / 待审」，手机只做三分钟决定。
+// 【页面】个人工作台（壳内 tab）：复盘 / 选题 / 题库 / 待审；定位是「帮你定制与复盘」，不是写稿工具。
 // 点待审稿进文章详情；改稿发布回 Web。
 import { useEffect, useRef, useState } from 'react'
 import Taro from '@tarojs/taro'
@@ -259,7 +259,7 @@ export default function AgentBoard() {
 
           {sec === 'recap' && (
             <View>
-              <Text className="sec-title">$ recap · 你写过的都在变多</Text>
+              <Text className="sec-title">$ recap · 复盘</Text>
               <Text className="hint">心里有数：产出、阅读、还欠什么。不是考核。</Text>
               <View className="stats">
                 <View className="stat">

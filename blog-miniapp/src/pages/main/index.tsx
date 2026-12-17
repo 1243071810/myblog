@@ -22,7 +22,7 @@ export default function Main() {
   // 标题跟登录用户走：home 标签登录后是 ~/用户名（和 web 顶栏一致），未登录回落站名
   const TITLES: Record<TabKey, string> = {
     home: user ? `~/${user.username}` : "~/xxx's notes",
-    agent: '~/agent',
+    agent: '~/工作台',
     publish: 'new post',
     profile: '~/me',
   }

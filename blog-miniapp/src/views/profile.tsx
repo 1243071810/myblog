@@ -300,8 +300,8 @@ export default function Profile() {
           }}
         >
           <Text className="mi">✦</Text>
-          <Text className="mtxt">Agent 待办</Text>
-          <Text className="arrow">选卡 / 审稿 ›</Text>
+          <Text className="mtxt">工作台</Text>
+          <Text className="arrow">选题 / 复盘 / 待审 ›</Text>
         </View>
       </View>
 

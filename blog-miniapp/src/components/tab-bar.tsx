@@ -26,7 +26,7 @@ const TABS: Array<{
   center?: boolean
 }> = [
   { key: 'home', label: 'home', icon: homeIcon, iconOn: homeOn, iconLight: homeLight, iconLightOn: homeLightOn },
-  { key: 'agent', label: '创作', glyph: '✦' },
+  { key: 'agent', label: '工作台', glyph: '✦' },
   { key: 'publish', label: 'write', icon: plusIcon, iconOn: plusIcon, iconLight: plusIcon, iconLightOn: plusIcon, center: true },
   { key: 'profile', label: 'me', icon: meIcon, iconOn: meOn, iconLight: meLight, iconLightOn: meLightOn },
 ]
