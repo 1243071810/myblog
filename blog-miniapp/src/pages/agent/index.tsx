@@ -1,6 +1,6 @@
 // 【页面】Agent 轻后台（栈页）：tab 分「复盘 / 选题 / 待审」，手机只做三分钟决定。
 // 点待审稿进文章详情；改稿发布回 Web。
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Taro from '@tarojs/taro'
 import { View, Text } from '@tarojs/components'
 import NavBar from '../../components/nav-bar'
@@ -26,13 +26,16 @@ export default function AgentBoard() {
   const [busy, setBusy] = useState<number | 'gen' | null>(isTopicsBusy() ? 'gen' : null)
   const [loaded, setLoaded] = useState(false)
   const [sec, setSec] = useState<Sec>('recap')
+  const secInited = useRef(false)
 
-  // 首页入口：?sec=review|topics|recap（旧 stats 映射到 recap）
+  // 首页入口：?sec=review|topics|recap——只在首次显示时应用，从详情返回不重置 tab
   Taro.useDidShow(() => {
+    if (secInited.current) return
     const raw = Taro.getCurrentInstance()?.router?.params?.sec
     if (raw === 'review') setSec('review')
     else if (raw === 'topics') setSec('topics')
     else if (raw === 'stats' || raw === 'recap') setSec('recap')
+    secInited.current = true
   })
 
   const load = async () => {
