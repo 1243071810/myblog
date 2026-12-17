@@ -155,6 +155,12 @@ export default function AgentBoard() {
               <Text className="desc">{t.angle}</Text>
               {t.scenarios ? <Text className="use">用在哪：{t.scenarios}</Text> : null}
               {t.payoff ? <Text className="use">读完能：{t.payoff}</Text> : null}
+              {(t.audience || t.keywords?.length) && (
+                <Text className="meta">
+                  写给：{t.audience || '开发者'}
+                  {t.keywords?.length ? ` · ${t.keywords.map((k) => `#${k}`).join(' ')}` : ''}
+                </Text>
+              )}
               <View className="btn-row">
                 <View
                   className={`btn ok ${busy === t.id ? 'busy' : ''}`}
@@ -184,7 +190,7 @@ export default function AgentBoard() {
             >
               <Text className="title">{p.title}</Text>
               <Text className="desc">{p.summary || '（无摘要）'}</Text>
-              <Text className="desc">只读 · 改稿请到 Web</Text>
+              <Text className="meta">只读 · 改稿请到 Web</Text>
             </View>
           ))}
 

@@ -54,6 +54,18 @@
   font-weight: 700;
   color: var(--text);
   line-height: 1.45;
+  /* 小程序行截断不可靠；用 break-all 完整换行，禁止省略号吞标题 */
+  word-break: break-all;
+  white-space: normal;
+}
+.meta {
+  display: block;
+  font-family: monospace;
+  font-size: 19px;
+  color: var(--muted);
+  line-height: 1.55;
+  margin-top: 10px;
+  word-break: break-all;
 }
 .desc {
   display: block;
