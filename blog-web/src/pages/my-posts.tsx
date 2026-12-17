@@ -132,8 +132,12 @@ export default function MyPosts() {
       await generateAgentTopics(3)
       await refreshTopics()
       show('已出 3 张候选卡', 'success')
-    } catch (err) {
-      show(errText(err), 'error')
+    } catch (err: any) {
+      if (err?.status === 409 || /出题中/.test(err?.message || '')) {
+        show('正在出题中，请稍候', 'error')
+      } else {
+        show(errText(err), 'error')
+      }
     } finally {
       setGenBusy(false)
     }

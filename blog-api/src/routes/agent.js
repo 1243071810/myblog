@@ -59,15 +59,29 @@ router.get('/runs/:id', auth, (req, res) => {
 
 // —— 选题卡（人工审批）——
 
+// 出卡进行中：同一实例只允许一个 generate（防连点重复烧 LLM）
+let topicsGenerating = false;
+
 // 出候选卡（需登录）：优先按「个人资料 + 职业主航道」LLM 成卡（烧 MiMo），失败回退模板池；不触发调研
 router.post('/topics', auth, async (req, res) => {
+    if (topicsGenerating) {
+        return res.status(409).json({ message: '正在出题中，请稍候', busy: true });
+    }
+    topicsGenerating = true;
     const n = Math.min(5, Math.max(1, parseInt(req.body?.n) || 3));
     try {
         const { list, source } = await generateTopicsAsync(n, '', req.user.id);
         res.status(201).json({ list, total: list.length, source });
     } catch (e) {
         res.status(500).json({ message: '出卡失败', error: String(e?.message || e) });
+    } finally {
+        topicsGenerating = false;
     }
+});
+
+// 查询出卡是否进行中（前端回页恢复状态用）
+router.get('/topics/status', auth, (req, res) => {
+    res.json({ generating: topicsGenerating });
 });
 
 router.get('/topics', auth, (req, res) => {

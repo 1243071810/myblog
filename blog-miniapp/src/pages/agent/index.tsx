@@ -9,6 +9,7 @@ import { fetchPosts, fetchMyPosts } from '../../api/posts'
 import { fetchAgentTopics, generateAgentTopics, pickAgentTopic, rejectAgentTopic, type AgentTopic } from '../../api/agent'
 import type { MyPostItem } from '../../api/posts'
 import { isTopicsBusy, setTopicsBusy, onTopicsBusy, notifyTopicsChanged } from '../../lib/agent-bus'
+import { api } from '../../api/client'
 import { useTheme } from '../../lib/theme'
 import './index.css'
 
@@ -55,8 +56,18 @@ export default function AgentBoard() {
   }
 
   useEffect(() => {
-    if (user) load()
-    else setLoaded(true)
+    if (user) {
+      load()
+      // 服务端可能正在出卡（别的设备/刚才进程）：对齐状态
+      api<{ generating: boolean }>('/agent/topics/status')
+        .then((d) => {
+          if (d.generating) {
+            setBusy('gen')
+            setTopicsBusy(true)
+          }
+        })
+        .catch(() => {})
+    } else setLoaded(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -68,8 +79,8 @@ export default function AgentBoard() {
   }, [])
 
   const gen = async () => {
-    if (isTopicsBusy()) {
-      Taro.showToast({ title: '还在出卡，请稍候', icon: 'none' })
+    if (isTopicsBusy() || busy === 'gen') {
+      Taro.showToast({ title: '正在出题中，请稍候', icon: 'none' })
       return
     }
     setBusy('gen')
@@ -79,10 +90,15 @@ export default function AgentBoard() {
       await load()
       notifyTopicsChanged()
       Taro.showToast({ title: '已出 3 张候选', icon: 'success' })
-    } catch (e) {
-      Taro.showToast({ title: (e as Error)?.message || '出卡失败', icon: 'none' })
-    } finally {
       setTopicsBusy(false)
+    } catch (e: any) {
+      if (e?.status === 409) {
+        // 别人/别的设备正在出：保持「出卡中」
+        Taro.showToast({ title: '正在出题中，请稍候', icon: 'none' })
+      } else {
+        Taro.showToast({ title: e?.message || '出卡失败', icon: 'none' })
+        setTopicsBusy(false)
+      }
     }
   }
 
