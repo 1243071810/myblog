@@ -1,6 +1,6 @@
 // 【页面】个人工作台（壳内 tab）：复盘 / 选题 / 题库 / 待审；定位是「帮你定制与复盘」，不是写稿工具。
 // 点待审稿进文章详情；改稿发布回 Web。
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Taro from '@tarojs/taro'
 import { View, Text } from '@tarojs/components'
 import { currentUser } from '../api/auth'
@@ -28,6 +28,12 @@ export default function AgentBoard() {
   const [loaded, setLoaded] = useState(false)
   const [sec, setSec] = useState<Sec>('recap')
   const [pubBusy, setPubBusy] = useState<number | 'all' | null>(null)
+  // 待审稿可能来自选题卡：按 run_id 挂上领域/用在哪/读完能
+  const topicByRun = useMemo(() => {
+    const m = new Map<string, AgentTopic>()
+    for (const x of picked) if (x.run_id) m.set(x.run_id, x)
+    return m
+  }, [picked])
 
   const load = async () => {
     try {
@@ -38,7 +44,7 @@ export default function AgentBoard() {
         fetchPosts(1, 1),
       ])
       setTopics(t.list)
-      setPicked(pickedRes.list.slice(0, 5))
+      setPicked(pickedRes.list.slice(0, 30))
       const all = await fetchAgentTopics()
       // 题库：出过的题都留档（含已弃）
       setLib(all.list.slice(0, 30))
@@ -440,18 +446,29 @@ export default function AgentBoard() {
               {loaded && drafts.length === 0 && (
                 <Text className="empty">暂无待审稿。去「选题」选一张卡。</Text>
               )}
-              {drafts.map((p) => (
+              {drafts.map((p) => {
+                const tk = p.agent_run_id ? topicByRun.get(p.agent_run_id) : undefined
+                return (
                 <View
-                  className="card"
+                  className="card purple"
                   key={p.id}
                   onClick={() => Taro.navigateTo({ url: `/pages/detail/index?id=${p.id}` })}
                 >
                   <View className="tag-row">
                     <Text className="tag done">待审</Text>
-                    {p.agent_run_id ? <Text className="tag takes">agent</Text> : null}
+                    {tk?.domain ? <Text className="tag">{tk.domain}</Text> : p.agent_run_id ? <Text className="tag">agent</Text> : null}
+                    {tk?.takes ? <Text className="tag takes">{tk.takes}</Text> : p.reading_minutes ? <Text className="tag takes">约 {p.reading_minutes} 分钟</Text> : null}
                   </View>
                   <Text className="title">{p.title}</Text>
-                  <Text className="desc">{p.summary || '（无摘要）'}</Text>
+                  <Text className="desc">{tk?.angle || p.summary || '（无摘要）'}</Text>
+                  {tk?.scenarios ? <Text className="use">用在哪：{tk.scenarios}</Text> : null}
+                  {tk?.payoff ? <Text className="use">读完能：{tk.payoff}</Text> : null}
+                  {(tk?.audience || tk?.keywords?.length) && (
+                    <Text className="meta">
+                      写给：{tk.audience || '开发者'}
+                      {tk.keywords?.length ? ` · ${tk.keywords.map((k) => `#${k}`).join(' ')}` : ''}
+                    </Text>
+                  )}
                   <View className="btn-row">
                     <View
                       className="btn"
@@ -473,7 +490,8 @@ export default function AgentBoard() {
                     </View>
                   </View>
                 </View>
-              ))}
+                )
+              })}
             </View>
           )}
         </View>

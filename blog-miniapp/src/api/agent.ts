@@ -12,6 +12,8 @@ export interface AgentTopic {
   payoff: string
   takes: string
   status: 'pending' | 'picked' | 'rejected'
+  /** 选中后绑定的 run_id，可用来对上待审稿 */
+  run_id: string | null
 }
 
 export function fetchAgentTopics(status = 'pending') {
