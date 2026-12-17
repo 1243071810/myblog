@@ -50,7 +50,10 @@ const TOPIC_POOL = [
 
 async function selectTopic(state) {
     const n = db.prepare("SELECT COUNT(*) AS c FROM posts WHERE agent_run_id IS NOT NULL").get().c;
-    const topic = TOPIC_POOL[n % TOPIC_POOL.length];
+    const base = TOPIC_POOL[n % TOPIC_POOL.length];
+    // mock 池只有 3 题会轮换重复，标题带短 run 标记，草稿箱里能分清是哪一次跑的
+    const tag = state.run_id.slice(0, 8);
+    const topic = { ...base, title: `${base.title} · ${tag}` };
     recordMetric(state.run_id, 'select_topic', 1, topic.title);
     return { topic };
 }
@@ -81,7 +84,7 @@ async function outline(state) {
 
 async function writeDraft(state) {
     const t0 = Date.now();
-    const { topic, notes, outline } = state;
+    const { run_id, topic, notes, outline } = state;
     const body = [
         `> ${topic.angle}`,
         '',
@@ -94,6 +97,7 @@ async function writeDraft(state) {
         '',
         '---',
         `keywords: ${topic.keywords.join(' / ')}`,
+        `run: ${run_id}`,
     ].join('\n');
     const draft = {
         title: topic.title,
