@@ -13,7 +13,7 @@ import { api } from '../../api/client'
 import { useTheme } from '../../lib/theme'
 import './index.css'
 
-type Sec = 'recap' | 'topics' | 'review'
+type Sec = 'recap' | 'topics' | 'lib' | 'review'
 
 export default function AgentBoard() {
   const theme = useTheme()
@@ -36,6 +36,7 @@ export default function AgentBoard() {
     const raw = Taro.getCurrentInstance()?.router?.params?.sec
     if (raw === 'review') setSec('review')
     else if (raw === 'topics') setSec('topics')
+    else if (raw === 'lib' || raw === 'library') setSec('lib')
     else if (raw === 'stats' || raw === 'recap') setSec('recap')
     secInited.current = true
   })
@@ -97,7 +98,7 @@ export default function AgentBoard() {
       await generateAgentTopics(3)
       await load()
       notifyTopicsChanged()
-      Taro.showToast({ title: '已出 3 张候选', icon: 'success' })
+      Taro.showToast({ title: '已生成选题卡', icon: 'success' })
       setTopicsBusy(false)
     } catch (e: any) {
       if (e?.status === 409) {
@@ -246,6 +247,7 @@ export default function AgentBoard() {
               [
                 ['recap', '复盘'],
                 ['topics', `选题${topics.length ? ` · ${topics.length}` : ''}`],
+                ['lib', `题库${lib.length ? ` · ${lib.length}` : ''}`],
                 ['review', `待审${drafts.length ? ` · ${drafts.length}` : ''}`],
               ] as const
             ).map(([k, label]) => (
@@ -289,16 +291,17 @@ export default function AgentBoard() {
               >
                 不满意这批？到「设置」补全职业 / 技术栈 / 简介 →
               </Text>
-              <View className="btn-row" style={{ marginBottom: 18 }}>
-                <View
-                  className={`btn ${busy === 'gen' ? 'busy' : ''}`}
-                  onClick={() => busy !== 'gen' && gen()}
-                >
-                  {busy === 'gen' ? '出卡中…' : '出 3 张候选'}
-                </View>
+              <View
+                className={`btn primary ${busy === 'gen' ? 'busy' : ''}`}
+                style={{ marginBottom: 18 }}
+                onClick={() => busy !== 'gen' && gen()}
+              >
+                {busy === 'gen' ? '生成中，请稍候…' : '✦ 生成选题卡'}
               </View>
 
-              {loaded && topics.length === 0 && <Text className="empty">暂无待选卡，点上方出一批</Text>}
+              {loaded && topics.length === 0 && (
+                <Text className="empty">暂无待选卡。点上方「生成选题卡」。</Text>
+              )}
               {topics.map((t) => (
                 <View className="card purple" key={t.id}>
                   <View className="tag-row">
@@ -357,10 +360,17 @@ export default function AgentBoard() {
                   ))}
                 </View>
               )}
+            </View>
+          )}
 
+          {sec === 'lib' && (
+            <View>
+              <Text className="sec-title">$ library · 题库（含已弃）</Text>
+              <Text className="hint">出过的题都留档。入列不重新生成、不费额度。</Text>
+              {loaded && lib.length === 0 && <Text className="empty">题库还空着。生成过的题会留在这里。</Text>}
               {lib.length > 0 && (
                 <View>
-                  <Text className="sec-title">$ library · 题库（含已弃）</Text>
+                  <Text className="hint">可直接选 / 弃 / 重新入列。</Text>
                   <Text className="hint">出过的题都留档。入列不重新生成、不费额度。</Text>
                   {lib.map((t) => (
                     <View className="card purple done" key={t.id}>

@@ -135,6 +135,22 @@
   border: 1px solid var(--line);
   color: var(--muted);
 }
+/* 主操作：生成选题卡——要显眼 */
+.btn.primary {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 20px 0;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  background: linear-gradient(135deg, var(--purple), var(--blue));
+  border: none;
+  color: #fff;
+}
+.btn.primary.busy {
+  opacity: 0.65;
+}
 .btn.ok {
   background: var(--green);
   border-color: var(--green);
