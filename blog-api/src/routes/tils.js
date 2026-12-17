@@ -34,7 +34,7 @@ router.get('/', optionalAuth, (req, res) => {
     }
 
     const list = db.prepare(`
-        SELECT x.id, x.title, x.content, x.source_url, x.created_at, x.author_id, u.username AS author,
+        SELECT x.id, x.title, x.content, LENGTH(x.content) AS length, x.source_url, x.created_at, x.author_id, u.username AS author,
                (SELECT COUNT(*) FROM til_likes tl WHERE tl.til_id = x.id) AS likes
         FROM tils x JOIN users u ON x.author_id = u.id ${join}
         WHERE ${where.join(' AND ')}
