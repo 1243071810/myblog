@@ -281,7 +281,7 @@ export default function Home() {
                 className="hub-cell"
                 onClick={(e) => {
                   e.stopPropagation()
-                  Taro.eventCenter.trigger('switch-tab', 'agent')
+                  Taro.eventCenter.trigger('switch-tab', { key: 'agent', sec: 'review' })
                 }}
               >
                 <Text className={`hub-num ${hubDrafts > 0 ? 'hot' : ''}`}>{hubDrafts}</Text>
@@ -291,7 +291,7 @@ export default function Home() {
                 className="hub-cell"
                 onClick={(e) => {
                   e.stopPropagation()
-                  Taro.eventCenter.trigger('switch-tab', 'agent')
+                  Taro.eventCenter.trigger('switch-tab', { key: 'agent', sec: 'topics' })
                 }}
               >
                 <Text className={`hub-num ${hubTopics > 0 || hubFlash ? 'hot' : ''}`}>{hubTopics}</Text>
@@ -301,7 +301,7 @@ export default function Home() {
                 className="hub-cell"
                 onClick={(e) => {
                   e.stopPropagation()
-                  Taro.eventCenter.trigger('switch-tab', 'agent')
+                  Taro.eventCenter.trigger('switch-tab', { key: 'agent', sec: 'recap' })
                 }}
               >
                 <Text className="hub-num">{hubViews}</Text>

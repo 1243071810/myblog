@@ -1,6 +1,6 @@
 // 【页面】个人工作台（壳内 tab）：复盘 / 选题 / 题库 / 待审；定位是「帮你定制与复盘」，不是写稿工具。
 // 点待审稿进文章详情；改稿发布回 Web。
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import Taro from '@tarojs/taro'
 import { View, Text } from '@tarojs/components'
 import { currentUser } from '../api/auth'
@@ -27,19 +27,7 @@ export default function AgentBoard() {
   const [busyCards, setBusyCards] = useState<Set<number>>(() => new Set())
   const [loaded, setLoaded] = useState(false)
   const [sec, setSec] = useState<Sec>('recap')
-  const secInited = useRef(false)
   const [pubBusy, setPubBusy] = useState<number | 'all' | null>(null)
-
-  // 首页入口：?sec=review|topics|recap——只在首次显示时应用，从详情返回不重置 tab
-  Taro.useDidShow(() => {
-    if (secInited.current) return
-    const raw = Taro.getCurrentInstance()?.router?.params?.sec
-    if (raw === 'review') setSec('review')
-    else if (raw === 'topics') setSec('topics')
-    else if (raw === 'lib' || raw === 'library') setSec('lib')
-    else if (raw === 'stats' || raw === 'recap') setSec('recap')
-    secInited.current = true
-  })
 
   const load = async () => {
     try {
@@ -85,6 +73,17 @@ export default function AgentBoard() {
     return onTopicsBusy((b) => {
       setGenBusy(b)
     })
+  }, [])
+
+  // 首页三格 / 菜单：定位到 对应 sec（review|topics|lib|recap）
+  useEffect(() => {
+    const onSec = (raw: string) => {
+      if (raw === 'review' || raw === 'topics' || raw === 'lib' || raw === 'recap') {
+        setSec(raw as Sec)
+      }
+    }
+    Taro.eventCenter.on('agent-sec', onSec)
+    return () => Taro.eventCenter.off('agent-sec', onSec)
   }, [])
 
   const lockCard = (id: number) => setBusyCards((s) => new Set(s).add(id))

@@ -51,11 +51,14 @@ export default function Main() {
     return () => Taro.eventCenter.off('edit-request', onEdit)
   }, [])
 
-  // 首页/我的等触发「switch-tab」：创作台三格、菜单入口一键切 tab
+  // 首页/我的 → 工作台：支持 { key, sec } 定位到复盘/选题/待审
   useEffect(() => {
-    const onSwitch = (k: string) => {
+    const onSwitch = (p: unknown) => {
+      const k = typeof p === 'string' ? p : (p as { key?: string })?.key
+      const sec = typeof p === 'object' ? (p as { sec?: string })?.sec : undefined
       if (k === 'home' || k === 'agent' || k === 'publish' || k === 'profile') {
         setTab(k as TabKey)
+        if (k === 'agent' && sec) Taro.eventCenter.trigger('agent-sec', sec)
       }
     }
     Taro.eventCenter.on('switch-tab', onSwitch)
@@ -69,7 +72,7 @@ export default function Main() {
 
   return (
     <View className={`shell ${theme === 'light' ? 'theme-light' : ''}`}>
-      <NavBar title={TITLES[tab]} />
+      <NavBar title={TITLES[tab]} onBack={tab === 'agent' ? () => setTab('home') : undefined} />
       <View className={`view ${tab === 'home' ? 'on' : ''}`}>
         <HomeView />
       </View>
