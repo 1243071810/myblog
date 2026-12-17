@@ -10,6 +10,7 @@ const searchRouter = require('./routes/search');
 const aiRouter = require('./routes/ai');
 const profileRouter = require('./routes/profile');
 const agentRouter = require('./routes/agent');
+const { startScheduler } = require('./agent/scheduler');
 
 // 载入 .env（LLM_API_KEY 等）。文件不存在就跳过——变量也可以由外部环境注入。
 try { process.loadEnvFile(); } catch { /* 没有 .env 就用环境变量/默认值 */ }
@@ -38,4 +39,7 @@ app.use((err, req, res, next) => {       // 统一错误处理：4 个参数
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`blog后端已启动：http://localhost:${PORT}`));
+app.listen(PORT, () => {
+    console.log(`blog后端已启动：http://localhost:${PORT}`);
+    startScheduler(); // 定时只出选题卡，不自动写稿
+});
