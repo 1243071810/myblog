@@ -13,6 +13,9 @@ const TOPIC_POOL = [
         audience: '写过后端异步任务、被「跑到一半失败」坑过的人',
         keywords: ['状态机', '幂等', '异步'],
         why_now: '个人博客正在做 Agent 流水线，正好拿真实场景练手',
+        domain: '后端 / 工程化',
+        payoff: '任务能中断恢复，不重复扣费、不写重稿',
+        takes: '约 8 分钟 · 有一段 Node/SQL 概念即可',
     },
     {
         title: '草稿为什么必须人工发布：自动写的文，人要负什么责',
@@ -20,6 +23,9 @@ const TOPIC_POOL = [
         audience: '想用 AI 量产内容、又怕翻车的独立作者',
         keywords: ['审核', '责任', '草稿'],
         why_now: '内容生产线一开，第一个要定的就是边界',
+        domain: 'AI 内容 / 产品',
+        payoff: '一套可抄的「草稿 → 人审 → 发布」边界，少背一次锅',
+        takes: '约 5 分钟 · 写过内容或管过 AI 产出即可',
     },
     {
         title: '指标埋点为什么第一天就要落表：后补没有基线',
@@ -27,6 +33,9 @@ const TOPIC_POOL = [
         audience: '做过性能优化/写作复盘却拿不出对比数据的人',
         keywords: ['埋点', '基线', '复盘'],
         why_now: '阶段⑥开工顺序里被标了「必做」',
+        domain: '工程效能 / 复盘',
+        payoff: '知道第一天该记哪几个数，优化能说出「快了多少」',
+        takes: '约 6 分钟 · 有 SQL/表格经验即可',
     },
     {
         title: 'SQLite 写锁和「多库拆开」：个人项目够用的取舍',
@@ -34,6 +43,9 @@ const TOPIC_POOL = [
         audience: '单机跑博客、被 database is locked 折磨过的人',
         keywords: ['SQLite', '写锁', '架构'],
         why_now: 'Agent checkpointer 必须和业务库分开，踩过才写得出',
+        domain: '架构 / 存储',
+        payoff: '少被锁死；知道何时拆库、何时一台机就够',
+        takes: '约 7 分钟 · 用过 SQLite/MySQL 即可',
     },
 ];
 
@@ -51,6 +63,9 @@ function toRow(t, score) {
         audience: t.audience,
         keywords: JSON.stringify(t.keywords || []),
         why_now: t.why_now,
+        domain: t.domain ?? null,
+        payoff: t.payoff ?? null,
+        takes: t.takes ?? null,
         score,
     };
 }
@@ -65,6 +80,9 @@ function fromRow(r) {
         audience: r.audience,
         keywords,
         why_now: r.why_now,
+        domain: r.domain ?? '',
+        payoff: r.payoff ?? '',
+        takes: r.takes ?? '',
         status: r.status,
         score: r.score,
         run_id: r.run_id,
@@ -84,10 +102,15 @@ function generateTopics(n = 3) {
         if (existing.has(t.title)) continue;
         const score = scoreCard(t);
         const info = db.prepare(`
-            INSERT INTO agent_topics (title, angle, audience, keywords, why_now, score)
-            VALUES (?, ?, ?, ?, ?, ?)
-        `).run(t.title, t.angle, t.audience, JSON.stringify(t.keywords), t.why_now, score);
-        picked.push({ id: Number(info.lastInsertRowid), ...t, score, status: 'pending' });
+            INSERT INTO agent_topics (title, angle, audience, keywords, why_now, domain, payoff, takes, score)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(t.title, t.angle, t.audience, JSON.stringify(t.keywords), t.why_now, t.domain, t.payoff, t.takes, score);
+        picked.push({
+            id: Number(info.lastInsertRowid),
+            ...t,
+            score,
+            status: 'pending',
+        });
     }
     return picked;
 }

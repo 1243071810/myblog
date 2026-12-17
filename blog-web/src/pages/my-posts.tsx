@@ -210,8 +210,24 @@ export default function MyPosts() {
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <h3 className="text-[15px] font-bold leading-snug">{t.title}</h3>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {t.domain && (
+                        <span className="rounded-full border border-blue/40 bg-blue/10 px-2 py-0.5 font-mono text-[10px] text-blue">
+                          {t.domain}
+                        </span>
+                      )}
+                      {t.takes && (
+                        <span className="font-mono text-[10px] text-muted-foreground">{t.takes}</span>
+                      )}
+                    </div>
+                    <h3 className="mt-1.5 text-[15px] font-bold leading-snug">{t.title}</h3>
                     <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{t.angle}</p>
+                    {t.payoff && (
+                      <p className="mt-1.5 text-[13px] leading-relaxed">
+                        <span className="font-mono text-[11px] text-green">读完能：</span>
+                        {t.payoff}
+                      </p>
+                    )}
                     <p className="mt-1.5 font-mono text-[11px] text-muted-foreground">
                       写给：{t.audience}
                       {t.keywords?.length ? ` · #${t.keywords.join(' #')}` : ''}

@@ -8,6 +8,12 @@ export interface AgentTopic {
   audience: string
   keywords: string[]
   why_now: string
+  /** 适用领域（后端/AI/架构…）——选卡时看「用在哪」 */
+  domain: string
+  /** 读完能得到什么（提效/避坑/能讲清楚…） */
+  payoff: string
+  /** 阅读成本，如「约 8 分钟」 */
+  takes: string
   status: 'pending' | 'picked' | 'rejected'
   score: number
   run_id: string | null

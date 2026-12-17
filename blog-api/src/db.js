@@ -109,6 +109,9 @@ db.exec(`
     audience    TEXT,
     keywords    TEXT,
     why_now     TEXT,
+    domain      TEXT,
+    payoff      TEXT,
+    takes       TEXT,
     status      TEXT NOT NULL DEFAULT 'pending',
     run_id      TEXT,
     score       REAL DEFAULT 0,
@@ -167,6 +170,14 @@ if (!userCols.includes('has_password')) {
     db.exec('ALTER TABLE users ADD COLUMN has_password INTEGER NOT NULL DEFAULT 1');
     // 老数据：带 openid 的建号时写的是随机占位哈希，先当没设密（他们中途改过密的无法区分，首次改密会跳过验旧一轮）
     db.exec('UPDATE users SET has_password = 0 WHERE wechat_openid IS NOT NULL');
+}
+
+// 选题卡补列：适用领域 / 读完能得到 / 阅读成本（给博主「选不选」用，不是装饰）
+const topicCols = db.prepare('PRAGMA table_info(agent_topics)').all().map((c) => c.name);
+if (topicCols.length > 0) {
+    if (!topicCols.includes('domain')) db.exec('ALTER TABLE agent_topics ADD COLUMN domain TEXT');
+    if (!topicCols.includes('payoff')) db.exec('ALTER TABLE agent_topics ADD COLUMN payoff TEXT');
+    if (!topicCols.includes('takes')) db.exec('ALTER TABLE agent_topics ADD COLUMN takes TEXT');
 }
 
 // 全文检索：FTS5 虚拟表。trigram 分词对中文友好（按 3 字滑窗切，子串能搜到）；
