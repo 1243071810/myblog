@@ -19,6 +19,10 @@
   line-height: 1.6;
   margin-bottom: 16px;
 }
+.hint.linkish {
+  color: var(--blue);
+  margin-top: -6px;
+}
 .card {
   border: 1px solid var(--line);
   border-radius: 16px;

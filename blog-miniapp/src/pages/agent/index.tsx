@@ -138,6 +138,12 @@ export default function AgentBoard() {
           {/* 选题卡 */}
           <Text className="sec-title">$ topics · 选题</Text>
           <Text className="hint">选中才写稿；弃掉以后不再出。改稿发布请到网页端。</Text>
+          <Text
+            className="hint linkish"
+            onClick={() => Taro.navigateTo({ url: '/pages/settings/index' })}
+          >
+            不满意这批？到「设置」补全职业 / 技术栈 / 简介，下次更贴你 →
+          </Text>
           <View className="btn-row" style={{ marginBottom: 18 }}>
             <View className={`btn ${busy === 'gen' ? 'busy' : ''}`} onClick={() => busy !== 'gen' && gen()}>
               {busy === 'gen' ? '出卡中…' : '出 3 张候选'}

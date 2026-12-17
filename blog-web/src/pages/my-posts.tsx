@@ -344,6 +344,13 @@ export default function MyPosts() {
             <p className="mt-1 text-[13px] text-muted-foreground">
               选中的才会调研并写成草稿；弃掉的以后不再出。三分钟点完即可。
             </p>
+            <p className="mt-1 text-[12px] text-muted-foreground">
+              不满意这批？
+              <Link to="/settings" className="text-blue hover:underline">
+                到设置补全职业 / 技术栈 / 简介
+              </Link>
+              ，下次更贴你；弃掉的题也不会再来。
+            </p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <button
@@ -371,7 +378,11 @@ export default function MyPosts() {
             )}
             {topics !== null && topics.length === 0 && (
               <p className="mt-4 rounded-lg border border-dashed border-line bg-card px-4 py-6 text-center text-[13px] text-muted-foreground">
-                暂无待选卡。点右上角「出 3 张候选」来一批。
+                暂无待选卡。点「出 3 张候选」来一批；
+                <Link to="/settings" className="text-blue hover:underline">
+                  完善资料
+                </Link>
+                会让题目更准。
               </p>
             )}
             {topics !== null && topics.length > 0 && (
