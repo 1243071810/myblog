@@ -110,6 +110,13 @@ db.exec(`
     detail     TEXT,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP
   );
+  CREATE TABLE IF NOT EXISTS search_cache (
+    q          TEXT NOT NULL,
+    provider   TEXT NOT NULL,
+    results    TEXT NOT NULL,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (q, provider)
+  );
 `);
 
 // posts 补列（系列归属 + 系列内顺序 + 分类）。已有库跑这段只补列，不重建表、不丢数据。

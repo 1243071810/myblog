@@ -5,6 +5,7 @@
 const { StateGraph, Annotation, START, END } = require('@langchain/langgraph');
 const { randomUUID } = require('node:crypto');
 const { db } = require('../db');
+const { webSearch, providerName } = require('./search');
 
 // 每个字段都是「节点写增量、reducer 取后写覆盖」——节点别整个 state 重写别人的字段
 const RunState = Annotation.Root({
@@ -53,21 +54,41 @@ async function selectTopic(state) {
     const base = TOPIC_POOL[n % TOPIC_POOL.length];
     // mock 池只有 3 题会轮换重复，标题带短 run 标记，草稿箱里能分清是哪一次跑的
     const tag = state.run_id.slice(0, 8);
-    const topic = { ...base, title: `${base.title} · ${tag}` };
+    const topic = {
+        ...base,
+        title: `${base.title} · ${tag}`,
+        // 调研查询词用「干净题面」，别带 run 标记——否则 search_cache 同题命不中
+        queries: [base.title, ...base.keywords],
+    };
     recordMetric(state.run_id, 'select_topic', 1, topic.title);
     return { topic };
 }
 
 async function research(state) {
-    // mock 调研：假装读了 3 个来源，正文后面可当「引用」
+    // 联网调研（缓存/mock/真 API 由 search.js 决定）：对选题关键词逐个搜，汇成带出处的 notes
     const t0 = Date.now();
-    const notes = [
-        { source: 'mock://note/1', claim: '幂等键让「重跑」不再产生重复副作用' },
-        { source: 'mock://note/2', claim: '人工审核是发布责任链的一环，不是效率瓶颈' },
-        { source: 'mock://note/3', claim: '指标从第 1 天记，第 30 天才有对比' },
-    ];
-    recordMetric(state.run_id, 'research_ms', Date.now() - t0, `mock notes=${notes.length}`);
+    const queries = state.topic.queries?.length
+        ? state.topic.queries
+        : [state.topic.title, ...state.topic.keywords];
+    const notes = [];
+    let cacheHits = 0;
+
+    for (const q of queries) {
+        try {
+            const { results, cached, provider } = await webSearch(q);
+            if (cached) cacheHits += 1;
+            for (const r of results.slice(0, 2)) {
+                notes.push({ query: q, source: r.url, claim: r.snippet || r.title, title: r.title, provider });
+            }
+        } catch (e) {
+            // 搜挂了不能拖死整条流水线：记指标，继续下一词
+            recordMetric(state.run_id, 'search_error', 1, `${q}: ${e.message}`);
+        }
+    }
+
+    recordMetric(state.run_id, 'research_ms', Date.now() - t0, `provider=${providerName()} queries=${queries.length}`);
     recordMetric(state.run_id, 'citation_count', notes.length);
+    recordMetric(state.run_id, 'search_cache_hits', cacheHits);
     return { notes };
 }
 
@@ -85,15 +106,22 @@ async function outline(state) {
 async function writeDraft(state) {
     const t0 = Date.now();
     const { run_id, topic, notes, outline } = state;
+    // 引用块：notes 带 url/title，正文里能溯源（引用覆盖率指标以后按这里算）
+    const citations = notes.slice(0, 6).map((n, i) => `- [${i + 1}] [${n.title || n.source}](${n.source})：${n.claim}`);
     const body = [
         `> ${topic.angle}`,
         '',
         `写给：${topic.audience}。为什么现在写：${topic.why_now}`,
         '',
         ...outline.map((sec, i) => {
-            const note = notes[i % notes.length];
-            return `## ${i + 1}. ${sec}\n\n${note.claim}（来源：${note.source}）\n`;
+            const note = notes[i] || notes[i % Math.max(notes.length, 1)];
+            const claim = note?.claim || '（本节点待补调研笔记）';
+            const src = note ? `（来源：${note.source}）` : '';
+            return `## ${i + 1}. ${sec}\n\n${claim}${src}\n`;
         }),
+        '',
+        '## 参考',
+        ...(citations.length ? citations : ['- （无外部来源，本轮调研为空）']),
         '',
         '---',
         `keywords: ${topic.keywords.join(' / ')}`,
@@ -106,7 +134,7 @@ async function writeDraft(state) {
         category: 'engineering',
         tags: topic.keywords.slice(0, 3),
     };
-    recordMetric(state.run_id, 'write_ms', Date.now() - t0, `chars=${body.length}`);
+    recordMetric(state.run_id, 'write_ms', Date.now() - t0, `chars=${body.length} notes=${notes.length}`);
     recordMetric(state.run_id, 'draft_chars', body.length);
     return { draft };
 }
