@@ -383,7 +383,20 @@ export default function MyPosts() {
             </button>
             <button
               type="button"
-              onClick={() => setLibOpen((v) => !v)}
+              disabled={genBusy}
+              onClick={genTopics}
+              className="cursor-pointer rounded-md border border-purple/50 bg-card px-3 py-1.5 font-mono text-xs text-purple transition-colors hover:border-purple disabled:opacity-50"
+            >
+              {genBusy ? '出卡中…' : '出 3 张候选'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLibOpen(true)
+                setTimeout(() => {
+                  document.getElementById('topic-library')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                }, 50)
+              }}
               className={`cursor-pointer rounded-md border px-3 py-1.5 font-mono text-xs transition-colors ${
                 libOpen
                   ? 'border-purple bg-purple/10 text-purple'
@@ -391,14 +404,6 @@ export default function MyPosts() {
               }`}
             >
               题库（含已弃）{library.length ? ` ${library.length}` : ''}
-            </button>
-            <button
-              type="button"
-              disabled={genBusy}
-              onClick={genTopics}
-              className="cursor-pointer rounded-md border border-purple/50 bg-card px-3 py-1.5 font-mono text-xs text-purple transition-colors hover:border-purple disabled:opacity-50"
-            >
-              {genBusy ? '出卡中…' : '出 3 张候选'}
             </button>
           </div>
         </div>
@@ -478,9 +483,9 @@ export default function MyPosts() {
           </>
         )}
 
-        {/* 题库面板：右上角按钮开关，出过的题都留着，含已弃可捞回 */}
+        {/* 题库面板：右上角「题库」跳到这里；出过的题都留着，含已弃可捞回 */}
         {libOpen && (
-          <div className="mt-6 border-t border-dashed border-line pt-4">
+          <div id="topic-library" className="mt-6 scroll-mt-24 border-t border-dashed border-line pt-4">
             <p className="text-[12px] text-muted-foreground">
               出过的题都留档；「重新入列」不重新生成、不费额度。
             </p>
