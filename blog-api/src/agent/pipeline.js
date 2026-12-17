@@ -152,12 +152,20 @@ function buildGraph() {
 const graph = buildGraph();
 
 // 手动触发一条 run：同步跑完（mock 节点都是毫秒级），返回最终状态
+// 返回形状始终一致：{ run_id, status, post_id, skipped, reused, topic }——新跑/重复提交只是 reused 不同
 async function runOnce({ authorId, runId }) {
     const run_id = runId || randomUUID();
     // 幂等入口：run_id 已存在且已完成 → 不重跑（调用方可当「重复提交」处理）
     const existing = db.prepare('SELECT * FROM agent_runs WHERE run_id = ?').get(run_id);
     if (existing && existing.status === 'done') {
-        return { run_id, status: 'done', post_id: existing.post_id, reused: true };
+        return {
+            run_id,
+            status: 'done',
+            post_id: existing.post_id,
+            skipped: true,
+            reused: true,
+            topic: existing.topic ? { title: existing.topic } : null,
+        };
     }
     if (!existing) {
         db.prepare('INSERT INTO agent_runs (run_id, status, topic) VALUES (?, ?, ?)').run(run_id, 'running', null);
@@ -179,6 +187,7 @@ async function runOnce({ authorId, runId }) {
             status: 'done',
             post_id: final.post_id,
             skipped: !!final.skipped,
+            reused: false,
             topic: final.topic,
         };
     } catch (e) {
