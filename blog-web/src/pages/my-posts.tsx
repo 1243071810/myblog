@@ -100,7 +100,8 @@ export default function MyPosts() {
   const [topics, setTopics] = useState<AgentTopic[] | null>(null)
   const [library, setLibrary] = useState<AgentTopic[]>([])
   const [libOpen, setLibOpen] = useState(false)
-  const [topicBusy, setTopicBusy] = useState<number | null>(null)
+  const [busyCards, setBusyCards] = useState<Set<number>>(() => new Set())
+  const cardBusy = (id: number) => busyCards.has(id)
   const [genBusy, setGenBusy] = useState(false)
   const [topicsOpen, setTopicsOpen] = useState(true)
   const [justPickedId, setJustPickedId] = useState<number | null>(null)
@@ -119,7 +120,8 @@ export default function MyPosts() {
   }, [])
 
   const doRevive = async (t: AgentTopic) => {
-    setTopicBusy(t.id)
+    if (busyCards.has(t.id)) return
+    lockCard(t.id)
     try {
       const r = await reviveAgentTopic(t.id)
       show(r.message || '已重新入列', 'success')
@@ -160,17 +162,23 @@ export default function MyPosts() {
     }
   }
 
+  const lockCard = (id: number) => setBusyCards((s) => new Set(s).add(id))
+  const unlockCard = (id: number) =>
+    setBusyCards((s) => {
+      const n = new Set(s)
+      n.delete(id)
+      return n
+    })
+
+  // 同一张卡处理中不能再点；其它卡不锁，可并行选
   const doPick = async (t: AgentTopic) => {
-    if (topicBusy !== null) return
-    setTopicBusy(t.id)
-    // 乐观移除：点下就别再看见这张卡，避免连点
-    setTopics((prev) => (prev ?? []).filter((x) => x.id !== t.id))
+    if (busyCards.has(t.id)) return
+    lockCard(t.id)
     try {
       const r = await pickAgentTopic(t.id)
       show(r.message || '草稿已写好', 'success')
       await queryClient.invalidateQueries({ queryKey: ['my-posts'] })
       await refreshTopics()
-      // 闭环：跳到「待审稿」栏并高亮刚生成的草稿
       if (r.post_id) {
         setTab('review')
         setJustPickedId(r.post_id)
@@ -178,25 +186,22 @@ export default function MyPosts() {
       }
     } catch (err) {
       show(errText(err), 'error')
-      await refreshTopics() // 失败把卡拉回来
     } finally {
-      setTopicBusy(null)
+      unlockCard(t.id)
     }
   }
 
   const doReject = async (t: AgentTopic) => {
-    if (topicBusy !== null) return
-    setTopicBusy(t.id)
-    setTopics((prev) => (prev ?? []).filter((x) => x.id !== t.id))
+    if (busyCards.has(t.id)) return
+    lockCard(t.id)
     try {
       const r = await rejectAgentTopic(t.id)
       show(r.message || '已丢弃', 'success')
       await refreshTopics()
     } catch (err) {
       show(errText(err), 'error')
-      await refreshTopics()
     } finally {
-      setTopicBusy(null)
+      unlockCard(t.id)
     }
   }
 
@@ -467,15 +472,15 @@ export default function MyPosts() {
                       <div className="flex shrink-0 gap-2">
                         <button
                           type="button"
-                          disabled={topicBusy !== null}
+                          disabled={busyCards.has(t.id)}
                           onClick={() => doPick(t)}
                           className="cursor-pointer rounded-md border border-green bg-green px-3 py-1.5 font-mono text-xs text-white transition-[filter] hover:brightness-110 disabled:opacity-50"
                         >
-                          {topicBusy === t.id ? '写稿中…' : '选，写稿'}
+                          {busyCards.has(t.id) ? '生成中…' : '选，写稿'}
                         </button>
                         <button
                           type="button"
-                          disabled={topicBusy !== null}
+                          disabled={busyCards.has(t.id)}
                           onClick={() => doReject(t)}
                           className="cursor-pointer rounded-md border border-line px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:border-pink hover:text-pink disabled:opacity-50"
                         >
@@ -557,26 +562,26 @@ export default function MyPosts() {
                       {t.status === 'rejected' && (
                         <button
                           type="button"
-                          disabled={topicBusy === t.id}
+                          disabled={busyCards.has(t.id)}
                           onClick={() => doRevive(t)}
                           className="cursor-pointer rounded-md border border-green bg-green px-3 py-1.5 font-mono text-xs text-white transition-[filter] hover:brightness-110 disabled:opacity-50"
                         >
-                          {topicBusy === t.id ? '…' : '重新入列'}
+                          {busyCards.has(t.id) ? '生成中…' : '重新入列'}
                         </button>
                       )}
                       {t.status === 'pending' && (
                         <>
                           <button
                             type="button"
-                            disabled={topicBusy !== null}
+                            disabled={busyCards.has(t.id)}
                             onClick={() => doPick(t)}
                             className="cursor-pointer rounded-md border border-green bg-green px-3 py-1.5 font-mono text-xs text-white transition-[filter] hover:brightness-110 disabled:opacity-50"
                           >
-                            {topicBusy === t.id ? '写稿中…' : '选，写稿'}
+                            {busyCards.has(t.id) ? '生成中…' : '选，写稿'}
                           </button>
                           <button
                             type="button"
-                            disabled={topicBusy !== null}
+                            disabled={busyCards.has(t.id)}
                             onClick={() => doReject(t)}
                             className="cursor-pointer rounded-md border border-line px-3 py-1.5 font-mono text-xs text-muted-foreground hover:border-pink hover:text-pink disabled:opacity-50"
                           >

@@ -24,7 +24,8 @@ export default function AgentBoard() {
   const [drafts, setDrafts] = useState<MyPostItem[]>([])
   const [viewsTotal, setViewsTotal] = useState<number | null>(null)
   const [postTotal, setPostTotal] = useState(0)
-  const [busy, setBusy] = useState<number | 'gen' | null>(isTopicsBusy() ? 'gen' : null)
+  const [genBusy, setGenBusy] = useState(isTopicsBusy())
+  const [busyCards, setBusyCards] = useState<Set<number>>(() => new Set())
   const [loaded, setLoaded] = useState(false)
   const [sec, setSec] = useState<Sec>('recap')
   const secInited = useRef(false)
@@ -71,7 +72,7 @@ export default function AgentBoard() {
       api<{ generating: boolean }>('/agent/topics/status')
         .then((d) => {
           if (d.generating) {
-            setBusy('gen')
+            setGenBusy(true)
             setTopicsBusy(true)
           }
         })
@@ -83,42 +84,46 @@ export default function AgentBoard() {
   // 出卡进行中：跨页面回进来仍显示「出卡中」
   useEffect(() => {
     return onTopicsBusy((b) => {
-      setBusy(b ? 'gen' : null)
+      setGenBusy(b)
     })
   }, [])
 
+  const lockCard = (id: number) => setBusyCards((s) => new Set(s).add(id))
+  const unlockCard = (id: number) =>
+    setBusyCards((s) => {
+      const n = new Set(s)
+      n.delete(id)
+      return n
+    })
+
   const gen = async () => {
-    if (isTopicsBusy() || busy === 'gen') {
+    if (isTopicsBusy() || genBusy) {
       Taro.showToast({ title: '正在出题中，请稍候', icon: 'none' })
       return
     }
-    setBusy('gen')
+    setGenBusy(true)
     setTopicsBusy(true)
     try {
       await generateAgentTopics(3)
       await load()
       notifyTopicsChanged()
       Taro.showToast({ title: '已生成选题卡', icon: 'success' })
+      setGenBusy(false)
       setTopicsBusy(false)
     } catch (e: any) {
       if (e?.status === 409) {
-        // 别人/别的设备正在出：保持「出卡中」
         Taro.showToast({ title: '正在出题中，请稍候', icon: 'none' })
       } else {
-        Taro.showToast({ title: e?.message || '出卡失败', icon: 'none' })
+        Taro.showToast({ title: e?.message || '生成失败', icon: 'none' })
+        setGenBusy(false)
         setTopicsBusy(false)
       }
     }
   }
 
   const pick = async (t: AgentTopic) => {
-    if (t.status !== 'pending' || busy !== null) {
-      Taro.showToast({ title: busy ? '正在处理，请稍候' : '这张已处理过', icon: 'none' })
-      return
-    }
-    setBusy(t.id)
-    // 乐观摘掉，防止连点
-    setTopics((prev) => prev.filter((x) => x.id !== t.id))
+    if (t.status !== 'pending' || busyCards.has(t.id)) return
+    lockCard(t.id)
     try {
       const r = await pickAgentTopic(t.id)
       await load()
@@ -126,17 +131,13 @@ export default function AgentBoard() {
       Taro.showToast({ title: r.reused ? '已选过' : '草稿已写好', icon: 'success' })
     } catch (e) {
       Taro.showToast({ title: (e as Error)?.message || '失败', icon: 'none' })
-      await load()
     } finally {
-      setBusy(null)
+      unlockCard(t.id)
     }
   }
 
   const reject = (t: AgentTopic) => {
-    if (t.status !== 'pending') {
-      Taro.showToast({ title: '这张已处理过', icon: 'none' })
-      return
-    }
+    if (t.status !== 'pending' || busyCards.has(t.id)) return
     Taro.showModal({
       title: '弃掉这张卡？',
       content: t.title,
@@ -144,7 +145,7 @@ export default function AgentBoard() {
       confirmColor: '#f85149',
       success: async (r) => {
         if (!r.confirm) return
-        setBusy(t.id)
+        lockCard(t.id)
         try {
           await rejectAgentTopic(t.id)
           await load()
@@ -153,7 +154,7 @@ export default function AgentBoard() {
         } catch (e) {
           Taro.showToast({ title: (e as Error)?.message || '失败', icon: 'none' })
         } finally {
-          setBusy(null)
+          unlockCard(t.id)
         }
       },
     })
@@ -194,7 +195,8 @@ export default function AgentBoard() {
   }
 
   const revive = (t: AgentTopic) => {
-    setBusy(t.id)
+    if (busyCards.has(t.id)) return
+    lockCard(t.id)
     reviveAgentTopic(t.id)
       .then(async () => {
         await load()
@@ -202,7 +204,7 @@ export default function AgentBoard() {
         Taro.showToast({ title: '已重新入列', icon: 'success' })
       })
       .catch((e) => Taro.showToast({ title: (e as Error)?.message || '失败', icon: 'none' }))
-      .finally(() => setBusy(null))
+      .finally(() => unlockCard(t.id))
   }
 
   const publishAll = async () => {
@@ -292,11 +294,11 @@ export default function AgentBoard() {
                 不满意这批？到「设置」补全职业 / 技术栈 / 简介 →
               </Text>
               <View
-                className={`btn primary ${busy === 'gen' ? 'busy' : ''}`}
+                className={`btn primary ${genBusy ? 'busy' : ''}`}
                 style={{ marginBottom: 18 }}
-                onClick={() => busy !== 'gen' && gen()}
+                onClick={() => !genBusy && gen()}
               >
-                {busy === 'gen' ? '生成中，请稍候…' : '✦ 生成选题卡'}
+                {genBusy ? '生成中，请稍候…' : '✦ 生成选题卡'}
               </View>
 
               {loaded && topics.length === 0 && (
@@ -320,14 +322,14 @@ export default function AgentBoard() {
                   )}
                   <View className="btn-row">
                     <View
-                      className={`btn ok ${busy === t.id ? 'busy' : ''}`}
-                      onClick={() => busy === null && pick(t)}
+                      className={`btn ok ${busyCards.has(t.id) ? 'busy' : ''}`}
+                      onClick={() => pick(t)}
                     >
-                      {busy === t.id ? '写稿中…' : '选，写稿'}
+                      {busyCards.has(t.id) ? '生成中…' : '选，写稿'}
                     </View>
                     <View
-                      className={`btn danger ${busy === t.id ? 'busy' : ''}`}
-                      onClick={() => busy === null && reject(t)}
+                      className={`btn danger ${busyCards.has(t.id) ? 'busy' : ''}`}
+                      onClick={() => reject(t)}
                     >
                       弃
                     </View>
@@ -394,24 +396,24 @@ export default function AgentBoard() {
                       {t.status === 'rejected' && (
                         <View className="btn-row">
                           <View
-                            className={`btn ok ${busy === t.id ? 'busy' : ''}`}
-                            onClick={() => busy !== t.id && revive(t)}
+                            className={`btn ok ${busyCards.has(t.id) ? 'busy' : ''}`}
+                            onClick={() => revive(t)}
                           >
-                            {busy === t.id ? '…' : '重新入列'}
+                            {busyCards.has(t.id) ? '生成中…' : '重新入列'}
                           </View>
                         </View>
                       )}
                       {t.status === 'pending' && (
                         <View className="btn-row">
                           <View
-                            className={`btn ok ${busy === t.id ? 'busy' : ''}`}
-                            onClick={() => busy === null && pick(t)}
+                            className={`btn ok ${busyCards.has(t.id) ? 'busy' : ''}`}
+                            onClick={() => pick(t)}
                           >
-                            {busy === t.id ? '写稿中…' : '选，写稿'}
+                            {busyCards.has(t.id) ? '生成中…' : '选，写稿'}
                           </View>
                           <View
-                            className={`btn danger ${busy === t.id ? 'busy' : ''}`}
-                            onClick={() => busy === null && reject(t)}
+                            className={`btn danger ${busyCards.has(t.id) ? 'busy' : ''}`}
+                            onClick={() => reject(t)}
                           >
                             弃
                           </View>
