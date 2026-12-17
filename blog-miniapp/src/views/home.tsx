@@ -3,9 +3,10 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import Taro from '@tarojs/taro'
 import { View, Text, ScrollView } from '@tarojs/components'
-import { fetchPosts } from '../api/posts'
+import { fetchPosts, fetchMyPosts } from '../api/posts'
 import { fetchTils } from '../api/tils'
 import { fetchTags } from '../api/tags'
+import { fetchAgentTopics } from '../api/agent'
 import { currentUser } from '../api/auth'
 import type { PostListItem, Til } from '../api/types'
 import TilViewer from '../components/til-viewer'
@@ -25,6 +26,9 @@ export default function Home() {
   const [tagsOpen, setTagsOpen] = useState(false) // 标签行默认收起
   const [allTags, setAllTags] = useState<string[]>([])
   const [user, setUser] = useState(currentUser())
+  // 创作台角标：待选卡 / 待审稿（首页大菜单用）
+  const [hubTopics, setHubTopics] = useState(0)
+  const [hubDrafts, setHubDrafts] = useState(0)
 
   // 两路列表（all 模式按时间混排）
   const [posts, setPosts] = useState<PostListItem[]>([])
@@ -126,6 +130,21 @@ export default function Home() {
     Taro.eventCenter.on('user-updated', onUser)
     return () => Taro.eventCenter.off('user-updated', onUser)
   }, [])
+
+  // 创作台角标：登录才拉，待选卡 + 待审稿数量
+  useEffect(() => {
+    if (!user) {
+      setHubTopics(0)
+      setHubDrafts(0)
+      return
+    }
+    fetchAgentTopics('pending')
+      .then((d) => setHubTopics(d.list.length))
+      .catch(() => {})
+    fetchMyPosts()
+      .then((d) => setHubDrafts(d.list.filter((p) => p.status === 'draft').length))
+      .catch(() => {})
+  }, [user])
 
   // 触底翻页（ScrollView 的 onScrollToLower，all = 两路没到底的都翻）
   const onReachListBottom = () => {
@@ -229,6 +248,37 @@ export default function Home() {
             ✦ AI
           </Text>
         </View>
+
+        {/* 创作台大菜单：登录后展示，点进 Agent 后台（选卡/审稿/统计） */}
+        {user && (
+          <View className="creator-hub" onClick={() => Taro.navigateTo({ url: '/pages/agent/index' })}>
+            <View className="hub-row">
+              <Text className="hub-title">✦ 创作台</Text>
+              <Text className="hub-go">进入 ›</Text>
+            </View>
+            <View className="hub-row">
+              <View className="hub-cell">
+                <Text className={`hub-num ${hubDrafts > 0 ? 'hot' : ''}`}>{hubDrafts}</Text>
+                <Text className="hub-lbl">待审稿</Text>
+              </View>
+              <View className="hub-cell">
+                <Text className={`hub-num ${hubTopics > 0 ? 'hot' : ''}`}>{hubTopics}</Text>
+                <Text className="hub-lbl">待选卡</Text>
+              </View>
+              <View className="hub-cell">
+                <Text className="hub-num">📊</Text>
+                <Text className="hub-lbl">统计</Text>
+              </View>
+            </View>
+            {(hubDrafts > 0 || hubTopics > 0) && (
+              <Text className="hub-tip">
+                {hubDrafts > 0 ? `${hubDrafts} 篇稿等你审` : ''}
+                {hubDrafts > 0 && hubTopics > 0 ? ' · ' : ''}
+                {hubTopics > 0 ? `${hubTopics} 张卡可选` : ''}
+              </Text>
+            )}
+          </View>
+        )}
 
       {/* 筛选一行：左「全部/我的」范围段，右 all/posts/til 类型 */}
       <View className="filter-row">
@@ -410,7 +460,7 @@ export default function Home() {
       {/* TIL 全文弹层：独立于 home-page，开关不触发列表重建 */}
     </View>
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  ), [posts, tils, topH, scrollIntoView, type, category, mine, tag, total, tilTotal, page, tilPage, loading, err, tagsOpen, allTags, user, merged, restoreTick])
+  ), [posts, tils, topH, scrollIntoView, type, category, mine, tag, total, tilTotal, page, tilPage, loading, err, tagsOpen, allTags, user, merged, restoreTick, hubTopics, hubDrafts])
 
   return (
     <>
