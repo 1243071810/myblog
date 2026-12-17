@@ -5,7 +5,7 @@ import Taro from '@tarojs/taro'
 import { View, Text } from '@tarojs/components'
 import NavBar from '../../components/nav-bar'
 import { currentUser } from '../../api/auth'
-import { fetchPosts, fetchMyPosts } from '../../api/posts'
+import { fetchPosts, fetchMyPosts, publishPost } from '../../api/posts'
 import { fetchAgentTopics, generateAgentTopics, pickAgentTopic, rejectAgentTopic, type AgentTopic } from '../../api/agent'
 import type { MyPostItem } from '../../api/posts'
 import { isTopicsBusy, setTopicsBusy, onTopicsBusy, notifyTopicsChanged } from '../../lib/agent-bus'
@@ -27,6 +27,7 @@ export default function AgentBoard() {
   const [loaded, setLoaded] = useState(false)
   const [sec, setSec] = useState<Sec>('recap')
   const secInited = useRef(false)
+  const [pubBusy, setPubBusy] = useState<number | 'all' | null>(null)
 
   // 首页入口：?sec=review|topics|recap——只在首次显示时应用，从详情返回不重置 tab
   Taro.useDidShow(() => {
@@ -150,6 +151,65 @@ export default function AgentBoard() {
     })
   }
 
+
+  // 发布草稿（人拍板）：单篇 / 全部
+  const publishOne = (p: MyPostItem, thenAll = false) => {
+    return new Promise<boolean>((resolve) => {
+      Taro.showModal({
+        title: thenAll ? '发布这篇？' : '发布这篇文章？',
+        content: p.title,
+        confirmText: '发布',
+        success: async (r) => {
+          if (!r.confirm) return resolve(false)
+          setPubBusy(thenAll ? 'all' : p.id)
+          try {
+            await publishPost(p.id)
+            resolve(true)
+          } catch (e: any) {
+            Taro.showToast({ title: e?.message || '发布失败', icon: 'none' })
+            resolve(false)
+          } finally {
+            if (!thenAll) setPubBusy(null)
+          }
+        },
+      })
+    })
+  }
+
+  const publishOneClick = async (p: MyPostItem) => {
+    const ok = await publishOne(p)
+    if (ok) {
+      await load()
+      notifyTopicsChanged()
+      Taro.showToast({ title: '已发布', icon: 'success' })
+    }
+  }
+
+  const publishAll = async () => {
+    if (drafts.length === 0) return
+    Taro.showModal({
+      title: '全部发布？',
+      content: `将发布 ${drafts.length} 篇草稿，发布后公开可见`,
+      confirmText: '全部发布',
+      success: async (r) => {
+        if (!r.confirm) return
+        setPubBusy('all')
+        let ok = 0
+        for (const p of drafts) {
+          try {
+            await publishPost(p.id)
+            ok += 1
+          } catch {
+            /* 单篇失败不中断 */
+          }
+        }
+        setPubBusy(null)
+        await load()
+        notifyTopicsChanged()
+        Taro.showToast({ title: `已发布 ${ok} 篇`, icon: 'success' })
+      },
+    })
+  }
 
   return (
     <View className={`page ${theme}`}>
@@ -284,7 +344,17 @@ export default function AgentBoard() {
           {sec === 'review' && (
             <View>
               <Text className="sec-title">$ review · 待审稿</Text>
-              <Text className="hint">点一条打开全文；改完再发到网页端。</Text>
+              <Text className="hint">点一条看全文；确认没问题可直接发布（发前仍要你点头）。</Text>
+              {drafts.length > 0 && (
+                <View className="btn-row" style={{ marginBottom: 16 }}>
+                  <View
+                    className={`btn ok ${pubBusy === 'all' ? 'busy' : ''}`}
+                    onClick={() => pubBusy !== 'all' && publishAll()}
+                  >
+                    {pubBusy === 'all' ? '发布中…' : `全部发布（${drafts.length}）`}
+                  </View>
+                </View>
+              )}
               {loaded && drafts.length === 0 && (
                 <Text className="empty">暂无待审稿。去「选题」选一张卡。</Text>
               )}
@@ -300,7 +370,26 @@ export default function AgentBoard() {
                   </View>
                   <Text className="title">{p.title}</Text>
                   <Text className="desc">{p.summary || '（无摘要）'}</Text>
-                  <Text className="meta">点开看全文 ›</Text>
+                  <View className="btn-row">
+                    <View
+                      className="btn"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        Taro.navigateTo({ url: `/pages/detail/index?id=${p.id}` })
+                      }}
+                    >
+                      看全文
+                    </View>
+                    <View
+                      className={`btn ok ${pubBusy === p.id || pubBusy === 'all' ? 'busy' : ''}`}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        if (pubBusy !== 'all') publishOneClick(p)
+                      }}
+                    >
+                      {pubBusy === p.id ? '…' : '发布'}
+                    </View>
+                  </View>
                 </View>
               ))}
             </View>

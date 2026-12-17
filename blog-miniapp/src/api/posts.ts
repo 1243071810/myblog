@@ -41,6 +41,14 @@ export function fetchMyPosts() {
   return api<{ list: MyPostItem[] }>('/posts/mine')
 }
 
+/** 发布草稿（本人）；已发布的会 400 */
+export function publishPost(id: number) {
+  return api<{ message: string; id: number; title: string; status: string }>(`/posts/${id}/publish`, {
+    method: 'POST',
+    data: {},
+  })
+}
+
 // 改文章：字段没传就沿用旧值（后端语义），只传要改的即可
 export function updatePost(id: number, input: Partial<Parameters<typeof createPost>[0]>) {
   return api<{ message: string }>(`/posts/${id}`, { method: 'PUT', data: input })
