@@ -161,7 +161,10 @@ export default function MyPosts() {
   }
 
   const doPick = async (t: AgentTopic) => {
+    if (topicBusy !== null) return
     setTopicBusy(t.id)
+    // 乐观移除：点下就别再看见这张卡，避免连点
+    setTopics((prev) => (prev ?? []).filter((x) => x.id !== t.id))
     try {
       const r = await pickAgentTopic(t.id)
       show(r.message || '草稿已写好', 'success')
@@ -175,19 +178,23 @@ export default function MyPosts() {
       }
     } catch (err) {
       show(errText(err), 'error')
+      await refreshTopics() // 失败把卡拉回来
     } finally {
       setTopicBusy(null)
     }
   }
 
   const doReject = async (t: AgentTopic) => {
+    if (topicBusy !== null) return
     setTopicBusy(t.id)
+    setTopics((prev) => (prev ?? []).filter((x) => x.id !== t.id))
     try {
       const r = await rejectAgentTopic(t.id)
       show(r.message || '已丢弃', 'success')
       await refreshTopics()
     } catch (err) {
       show(errText(err), 'error')
+      await refreshTopics()
     } finally {
       setTopicBusy(null)
     }
@@ -460,15 +467,15 @@ export default function MyPosts() {
                       <div className="flex shrink-0 gap-2">
                         <button
                           type="button"
-                          disabled={topicBusy === t.id}
+                          disabled={topicBusy !== null}
                           onClick={() => doPick(t)}
                           className="cursor-pointer rounded-md border border-green bg-green px-3 py-1.5 font-mono text-xs text-white transition-[filter] hover:brightness-110 disabled:opacity-50"
                         >
-                          {topicBusy === t.id ? '…' : '选，写稿'}
+                          {topicBusy === t.id ? '写稿中…' : '选，写稿'}
                         </button>
                         <button
                           type="button"
-                          disabled={topicBusy === t.id}
+                          disabled={topicBusy !== null}
                           onClick={() => doReject(t)}
                           className="cursor-pointer rounded-md border border-line px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:border-pink hover:text-pink disabled:opacity-50"
                         >
@@ -561,15 +568,15 @@ export default function MyPosts() {
                         <>
                           <button
                             type="button"
-                            disabled={topicBusy === t.id}
+                            disabled={topicBusy !== null}
                             onClick={() => doPick(t)}
                             className="cursor-pointer rounded-md border border-green bg-green px-3 py-1.5 font-mono text-xs text-white transition-[filter] hover:brightness-110 disabled:opacity-50"
                           >
-                            选，写稿
+                            {topicBusy === t.id ? '写稿中…' : '选，写稿'}
                           </button>
                           <button
                             type="button"
-                            disabled={topicBusy === t.id}
+                            disabled={topicBusy !== null}
                             onClick={() => doReject(t)}
                             className="cursor-pointer rounded-md border border-line px-3 py-1.5 font-mono text-xs text-muted-foreground hover:border-pink hover:text-pink disabled:opacity-50"
                           >

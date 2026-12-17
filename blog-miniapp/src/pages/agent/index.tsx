@@ -111,11 +111,13 @@ export default function AgentBoard() {
   }
 
   const pick = async (t: AgentTopic) => {
-    if (t.status !== 'pending') {
-      Taro.showToast({ title: '这张已处理过', icon: 'none' })
+    if (t.status !== 'pending' || busy !== null) {
+      Taro.showToast({ title: busy ? '正在处理，请稍候' : '这张已处理过', icon: 'none' })
       return
     }
     setBusy(t.id)
+    // 乐观摘掉，防止连点
+    setTopics((prev) => prev.filter((x) => x.id !== t.id))
     try {
       const r = await pickAgentTopic(t.id)
       await load()
@@ -123,6 +125,7 @@ export default function AgentBoard() {
       Taro.showToast({ title: r.reused ? '已选过' : '草稿已写好', icon: 'success' })
     } catch (e) {
       Taro.showToast({ title: (e as Error)?.message || '失败', icon: 'none' })
+      await load()
     } finally {
       setBusy(null)
     }
@@ -315,13 +318,13 @@ export default function AgentBoard() {
                   <View className="btn-row">
                     <View
                       className={`btn ok ${busy === t.id ? 'busy' : ''}`}
-                      onClick={() => busy !== t.id && pick(t)}
+                      onClick={() => busy === null && pick(t)}
                     >
-                      {busy === t.id ? '…' : '选，写稿'}
+                      {busy === t.id ? '写稿中…' : '选，写稿'}
                     </View>
                     <View
                       className={`btn danger ${busy === t.id ? 'busy' : ''}`}
-                      onClick={() => busy !== t.id && reject(t)}
+                      onClick={() => busy === null && reject(t)}
                     >
                       弃
                     </View>
@@ -392,13 +395,13 @@ export default function AgentBoard() {
                         <View className="btn-row">
                           <View
                             className={`btn ok ${busy === t.id ? 'busy' : ''}`}
-                            onClick={() => busy !== t.id && pick(t)}
+                            onClick={() => busy === null && pick(t)}
                           >
-                            {busy === t.id ? '…' : '选，写稿'}
+                            {busy === t.id ? '写稿中…' : '选，写稿'}
                           </View>
                           <View
                             className={`btn danger ${busy === t.id ? 'busy' : ''}`}
-                            onClick={() => busy !== t.id && reject(t)}
+                            onClick={() => busy === null && reject(t)}
                           >
                             弃
                           </View>
