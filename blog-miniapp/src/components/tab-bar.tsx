@@ -15,6 +15,7 @@ import './tab-bar.css'
 
 export type TabKey = 'home' | 'agent' | 'publish' | 'profile'
 
+// 工作台（agent）是内部视图：从首页工作台卡进入，不占底部菜单位
 const TABS: Array<{
   key: TabKey
   label: string
@@ -26,7 +27,6 @@ const TABS: Array<{
   center?: boolean
 }> = [
   { key: 'home', label: 'home', icon: homeIcon, iconOn: homeOn, iconLight: homeLight, iconLightOn: homeLightOn },
-  { key: 'agent', label: '工作台', glyph: '✦' },
   { key: 'publish', label: 'write', icon: plusIcon, iconOn: plusIcon, iconLight: plusIcon, iconLightOn: plusIcon, center: true },
   { key: 'profile', label: 'me', icon: meIcon, iconOn: meOn, iconLight: meLight, iconLightOn: meLightOn },
 ]
