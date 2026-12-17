@@ -49,6 +49,12 @@ export default function Home() {
     savedScrollRef.current = scrollRef.current
     setOpenTil(t)
   }, [])
+
+  // 弹层里点赞后同步列表和当前打开的那条（只赞不藏）
+  const onTilLike = useCallback((id: number, liked: boolean, likes: number) => {
+    setTils((prev) => prev.map((t) => (t.id === id ? { ...t, liked, likes } : t)))
+    setOpenTil((prev) => (prev && prev.id === id ? { ...prev, liked, likes } : prev))
+  }, [])
   const [topH, setTopH] = useState(220) // 顶部块高度（px，JS 量）——列表区的 top 靠它，不赌 flex
 
   // 量顶部块高度（搜索+筛选的高度随标签行/类型变化，变一次量一次）
@@ -331,6 +337,7 @@ export default function Home() {
                 <View className="t-meta">
                   <Text className="t-tag">#{item.t.tags[0] ?? 'TIL'}</Text>
                   <Text className="t-author">@ {item.t.author}</Text>
+                  {(item.t.likes ?? 0) > 0 && <Text className="t-date">♥ {item.t.likes}</Text>}
                   <Text className="t-date">{item.t.created_at.slice(5, 10)}</Text>
                 </View>
                 <Text className="t-title">{item.t.title}</Text>
@@ -374,6 +381,7 @@ export default function Home() {
               <View className="t-meta">
                 <Text className="t-tag">#{t.tags[0] ?? 'TIL'}</Text>
                 <Text className="t-author">@ {t.author}</Text>
+                {(t.likes ?? 0) > 0 && <Text className="t-date">♥ {t.likes}</Text>}
                 <Text className="t-date">{t.created_at.slice(5, 10)}</Text>
               </View>
               <Text className="t-title">{t.title}</Text>
@@ -413,7 +421,7 @@ export default function Home() {
           <Text>↑</Text>
         </View>
       )}
-      {openTil && <TilViewer til={openTil} onClose={closeTil} />}
+      {openTil && <TilViewer til={openTil} onClose={closeTil} onLike={onTilLike} />}
     </>
   )
 }

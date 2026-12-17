@@ -2,6 +2,7 @@
 //   GET /            列表（公开，?tag=&page=&size= 标签筛选 + 分页）
 //   GET /heatmap     连续记录热力图（公开，按天计数）—— 必须写在 /:id 之前
 //   GET /:id         详情（公开）
+//   POST /:id/like   点赞开关（登录；只赞不藏，没有收藏）
 //   POST /           记一条（登录；title ≤ 60 字、tags ≤ 2，设计稿约定）
 //   PUT / DELETE     改删（登录 + 本人）
 const express = require('express');
@@ -33,7 +34,8 @@ router.get('/', optionalAuth, (req, res) => {
     }
 
     const list = db.prepare(`
-        SELECT x.id, x.title, x.content, x.source_url, x.created_at, x.author_id, u.username AS author
+        SELECT x.id, x.title, x.content, x.source_url, x.created_at, x.author_id, u.username AS author,
+               (SELECT COUNT(*) FROM til_likes tl WHERE tl.til_id = x.id) AS likes
         FROM tils x JOIN users u ON x.author_id = u.id ${join}
         WHERE ${where.join(' AND ')}
         ORDER BY x.created_at DESC, x.id DESC LIMIT ? OFFSET ?
@@ -43,7 +45,13 @@ router.get('/', optionalAuth, (req, res) => {
     `).get(...params);
 
     const tagMap = tagNamesFor('tils', 'til_id', list.map((x) => x.id));
-    for (const x of list) x.tags = tagMap[x.id] ?? [];
+    const likedSet = req.user
+        ? new Set(db.prepare('SELECT til_id FROM til_likes WHERE user_id = ?').all(req.user.id).map((r) => r.til_id))
+        : new Set();
+    for (const x of list) {
+        x.tags = tagMap[x.id] ?? [];
+        x.liked = likedSet.has(x.id);
+    }
 
     res.json({ list, total, page, size });
 });
@@ -73,15 +81,30 @@ router.get('/heatmap', (req, res) => {
 });
 
 // TIL 详情  GET /api/til/:id
-router.get('/:id', (req, res) => {
+router.get('/:id', optionalAuth, (req, res) => {
     const til = db.prepare(`
-        SELECT x.*, u.username AS author
+        SELECT x.*, u.username AS author,
+               (SELECT COUNT(*) FROM til_likes tl WHERE tl.til_id = x.id) AS likes
         FROM tils x JOIN users u ON x.author_id = u.id
         WHERE x.id = ?
     `).get(req.params.id);
     if (!til) return res.status(404).json({ message: 'TIL 不存在' });
     til.tags = tagNamesFor('tils', 'til_id', [til.id])[til.id] ?? [];
+    til.liked = req.user
+        ? !!db.prepare('SELECT 1 FROM til_likes WHERE user_id = ? AND til_id = ?').get(req.user.id, til.id)
+        : false;
     res.json(til);
+});
+
+// 点赞开关（需登录）  POST /api/til/:id/like —— 已赞则取消，返回最新状态和计数。TIL 只赞不藏
+router.post('/:id/like', auth, (req, res) => {
+    const til = db.prepare('SELECT id FROM tils WHERE id = ?').get(req.params.id);
+    if (!til) return res.status(404).json({ message: 'TIL 不存在' });
+    const hit = db.prepare('SELECT 1 FROM til_likes WHERE user_id = ? AND til_id = ?').get(req.user.id, til.id);
+    if (hit) db.prepare('DELETE FROM til_likes WHERE user_id = ? AND til_id = ?').run(req.user.id, til.id);
+    else db.prepare('INSERT INTO til_likes (user_id, til_id) VALUES (?, ?)').run(req.user.id, til.id);
+    const { likes } = db.prepare('SELECT COUNT(*) AS likes FROM til_likes WHERE til_id = ?').get(til.id);
+    res.json({ liked: !hit, likes });
 });
 
 // 记一条 TIL（需登录）

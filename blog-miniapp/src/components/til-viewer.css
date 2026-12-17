@@ -65,3 +65,25 @@
   color: var(--blue);
   word-break: break-all;
 }
+.til-like {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+  padding: 12px 22px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  align-self: flex-start;
+}
+.til-like.on {
+  border-color: var(--pink);
+  color: var(--pink);
+}
+.til-like-icon {
+  font-size: 22px;
+  line-height: 1;
+}
+.til-like-txt {
+  font-family: monospace;
+  font-size: 19px;
+}

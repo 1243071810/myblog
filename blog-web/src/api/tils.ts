@@ -57,3 +57,8 @@ export function updateTil(id: number, input: CreateTilInput) {
 export function deleteTil(id: number) {
   return api<{ message: string }>(`/til/${id}`, { method: 'DELETE' })
 }
+
+// 点赞开关（已赞则取消）。TIL 只赞不藏
+export function toggleTilLike(id: number) {
+  return api<{ liked: boolean; likes: number }>(`/til/${id}/like`, { method: 'POST' })
+}
