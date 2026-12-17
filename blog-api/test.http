@@ -151,3 +151,25 @@ Content-Type: application/json
 ### run 列表
 GET {{base}}/agent/runs
 Authorization: Bearer {{login.response.body.token}}
+
+### 阶段⑥：出选题卡（不写稿）
+POST {{base}}/agent/topics
+Authorization: Bearer {{login.response.body.token}}
+Content-Type: application/json
+
+{ "n": 3 }
+
+### 选题卡列表
+GET {{base}}/agent/topics
+Authorization: Bearer {{login.response.body.token}}
+
+### 选一张卡并写稿（把 :id 换成卡片 id）
+POST {{base}}/agent/topics/1/pick
+Authorization: Bearer {{login.response.body.token}}
+Content-Type: application/json
+
+{}
+
+### 弃一张卡（下次不再出同题）
+POST {{base}}/agent/topics/2/reject
+Authorization: Bearer {{login.response.body.token}}
