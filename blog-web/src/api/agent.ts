@@ -1,0 +1,39 @@
+// 【接口】Agent 内容生产线（阶段⑥）：选题卡 + run 查询。草稿仍走 posts API。
+import { api } from './client'
+
+export interface AgentTopic {
+  id: number
+  title: string
+  angle: string
+  audience: string
+  keywords: string[]
+  why_now: string
+  status: 'pending' | 'picked' | 'rejected'
+  score: number
+  run_id: string | null
+  created_at: string
+  decided_at: string | null
+}
+
+export function fetchAgentTopics(status?: string) {
+  const q = status ? `?status=${encodeURIComponent(status)}` : ''
+  return api<{ list: AgentTopic[] }>(`/agent/topics${q}`)
+}
+
+export function generateAgentTopics(n = 3) {
+  return api<{ list: AgentTopic[]; total: number }>('/agent/topics', {
+    method: 'POST',
+    body: JSON.stringify({ n }),
+  })
+}
+
+export function pickAgentTopic(id: number) {
+  return api<{ message: string; run_id?: string; post_id?: number | null; reused?: boolean; topic?: AgentTopic }>(
+    `/agent/topics/${id}/pick`,
+    { method: 'POST', body: JSON.stringify({}) },
+  )
+}
+
+export function rejectAgentTopic(id: number) {
+  return api<{ message: string; topic: AgentTopic }>(`/agent/topics/${id}/reject`, { method: 'POST' })
+}

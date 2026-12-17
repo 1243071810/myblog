@@ -1,11 +1,18 @@
-// 【页面】我的管理：自己的全部文章（含草稿）+ 自己的 TIL + 收藏/点赞回顾。用在：路由 /my（登录后）
-import { useState } from 'react'
+// 【页面】我的管理：选题卡（Agent）+ 自己的全部文章（含草稿）+ TIL + 收藏/点赞。用在：路由 /my（登录后）
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useMyPosts, useMyFavorites, useMyLikes } from '@/hooks/use-posts'
 import { useMyTils, useMyTilLikes } from '@/hooks/use-tils'
 import { deletePost, toggleFavorite, toggleLike, type MyPostItem } from '@/api/posts'
 import { deleteTil, toggleTilLike, type MyTilItem } from '@/api/tils'
+import {
+  fetchAgentTopics,
+  generateAgentTopics,
+  pickAgentTopic,
+  rejectAgentTopic,
+  type AgentTopic,
+} from '@/api/agent'
 import ConfirmModal from '@/components/confirm-modal'
 import { errText, useToast } from '@/contexts/toast'
 
@@ -31,8 +38,67 @@ export default function MyPosts() {
   const [tab, setTab] = useState<'posts' | 'tils' | 'favs' | 'likes'>('posts')
   const [target, setTarget] = useState<MyPostItem | null>(null)
   const [tilTarget, setTilTarget] = useState<MyTilItem | null>(null)
+  const [topics, setTopics] = useState<AgentTopic[] | null>(null)
+  const [topicBusy, setTopicBusy] = useState<number | null>(null)
+  const [genBusy, setGenBusy] = useState(false)
   const queryClient = useQueryClient()
   const { show } = useToast()
+
+  // 选题卡：进页面拉 pending；出卡/选/弃后本地刷新
+  useEffect(() => {
+    fetchAgentTopics('pending')
+      .then((d) => setTopics(d.list))
+      .catch(() => setTopics([]))
+  }, [])
+
+  const refreshTopics = async () => {
+    try {
+      const d = await fetchAgentTopics('pending')
+      setTopics(d.list)
+    } catch {
+      /* 列表失败不挡页面 */
+    }
+  }
+
+  const genTopics = async () => {
+    setGenBusy(true)
+    try {
+      await generateAgentTopics(3)
+      await refreshTopics()
+      show('已出 3 张候选卡', 'success')
+    } catch (err) {
+      show(errText(err), 'error')
+    } finally {
+      setGenBusy(false)
+    }
+  }
+
+  const doPick = async (t: AgentTopic) => {
+    setTopicBusy(t.id)
+    try {
+      const r = await pickAgentTopic(t.id)
+      show(r.message || '已选，草稿写好了', 'success')
+      queryClient.invalidateQueries({ queryKey: ['my-posts'] })
+      await refreshTopics()
+    } catch (err) {
+      show(errText(err), 'error')
+    } finally {
+      setTopicBusy(null)
+    }
+  }
+
+  const doReject = async (t: AgentTopic) => {
+    setTopicBusy(t.id)
+    try {
+      const r = await rejectAgentTopic(t.id)
+      show(r.message || '已丢弃', 'success')
+      await refreshTopics()
+    } catch (err) {
+      show(errText(err), 'error')
+    } finally {
+      setTopicBusy(null)
+    }
+  }
 
   const confirmDelete = async () => {
     if (!target) return
@@ -107,6 +173,74 @@ export default function MyPosts() {
           ✍ 写新文章
         </Link>
       </div>
+
+      {/* —— Agent 选题卡：先选/弃，选中才写稿 —— */}
+      <section className="mt-8 rounded-xl border border-purple/35 bg-purple/5 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="font-mono text-sm text-purple">$ agent topics · 待选</p>
+            <p className="mt-1 text-[13px] text-muted-foreground">
+              选中的才会调研并写成草稿；弃掉的以后不再出。三分钟点完即可。
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={genBusy}
+            onClick={genTopics}
+            className="shrink-0 cursor-pointer rounded-md border border-purple/50 bg-card px-3 py-1.5 font-mono text-xs text-purple transition-colors hover:border-purple disabled:opacity-50"
+          >
+            {genBusy ? '出卡中…' : '出 3 张候选'}
+          </button>
+        </div>
+
+        {topics === null && (
+          <p className="mt-4 font-mono text-xs text-muted-foreground">加载选题卡…</p>
+        )}
+        {topics !== null && topics.length === 0 && (
+          <p className="mt-4 rounded-lg border border-dashed border-line bg-card px-4 py-6 text-center text-[13px] text-muted-foreground">
+            暂无待选卡。点右上角「出 3 张候选」来一批。
+          </p>
+        )}
+        {topics !== null && topics.length > 0 && (
+          <ul className="mt-4 flex flex-col gap-3">
+            {topics.map((t) => (
+              <li
+                key={t.id}
+                className="rounded-lg border border-line bg-card p-[14px_16px]"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-[15px] font-bold leading-snug">{t.title}</h3>
+                    <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{t.angle}</p>
+                    <p className="mt-1.5 font-mono text-[11px] text-muted-foreground">
+                      写给：{t.audience}
+                      {t.keywords?.length ? ` · #${t.keywords.join(' #')}` : ''}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 gap-2">
+                    <button
+                      type="button"
+                      disabled={topicBusy === t.id}
+                      onClick={() => doPick(t)}
+                      className="cursor-pointer rounded-md border border-green bg-green px-3 py-1.5 font-mono text-xs text-white transition-[filter] hover:brightness-110 disabled:opacity-50"
+                    >
+                      {topicBusy === t.id ? '…' : '选，写稿'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={topicBusy === t.id}
+                      onClick={() => doReject(t)}
+                      className="cursor-pointer rounded-md border border-line px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:border-pink hover:text-pink disabled:opacity-50"
+                    >
+                      弃
+                    </button>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       {/* 四栏 tab：文章 / TIL / 收藏 / 点赞 各管各的 */}
       <div className="mt-6 inline-flex overflow-hidden rounded-md border border-line">
