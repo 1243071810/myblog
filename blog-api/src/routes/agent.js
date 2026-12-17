@@ -11,7 +11,7 @@ const express = require('express');
 const { db } = require('../db');
 const { auth } = require('../middleware/auth');
 const { runOnce } = require('../agent/pipeline');
-const { generateTopics, listTopics, getTopic, rejectTopic, pickTopic } = require('../agent/topics');
+const { generateTopics, generateTopicsAsync, listTopics, getTopic, rejectTopic, pickTopic } = require('../agent/topics');
 
 const router = express.Router();
 
@@ -59,11 +59,15 @@ router.get('/runs/:id', auth, (req, res) => {
 
 // —— 选题卡（人工审批）——
 
-// 出候选卡（需登录）：便宜，只写 agent_topics，不触发调研
-router.post('/topics', auth, (req, res) => {
+// 出候选卡（需登录）：优先 LLM 成卡（烧 MiMo），失败回退模板池；不触发调研
+router.post('/topics', auth, async (req, res) => {
     const n = Math.min(5, Math.max(1, parseInt(req.body?.n) || 3));
-    const created = generateTopics(n);
-    res.status(201).json({ list: created, total: created.length });
+    try {
+        const { list, source } = await generateTopicsAsync(n);
+        res.status(201).json({ list, total: list.length, source });
+    } catch (e) {
+        res.status(500).json({ message: '出卡失败', error: String(e?.message || e) });
+    }
 });
 
 router.get('/topics', auth, (req, res) => {

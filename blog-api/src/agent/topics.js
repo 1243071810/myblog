@@ -4,6 +4,7 @@
 const { randomUUID } = require('node:crypto');
 const { db } = require('../db');
 const { markNodeDone } = require('./checkpoint');
+const { chat, isMock } = require('../llm');
 
 // 和 pipeline 共用的 mock 选题池（下一步再换成数据驱动 + LLM 成卡）
 const TOPIC_POOL = [
@@ -115,6 +116,72 @@ function generateTopics(n = 3) {
     return picked;
 }
 
+function insertCards(list, n) {
+    const existing = new Set(
+        db.prepare('SELECT title FROM agent_topics').all().map((r) => r.title),
+    );
+    const saved = [];
+    for (const t of list) {
+        if (saved.length >= n) break;
+        if (!t?.title || existing.has(t.title)) continue;
+        const keywords = Array.isArray(t.keywords) ? t.keywords.slice(0, 4).map(String) : [];
+        const score = scoreCard({ ...t, keywords });
+        const info = db.prepare(`
+            INSERT INTO agent_topics (title, angle, audience, keywords, why_now, domain, payoff, takes, score)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(
+            String(t.title).slice(0, 80),
+            String(t.angle ?? '').slice(0, 160),
+            String(t.audience ?? '').slice(0, 80),
+            JSON.stringify(keywords),
+            String(t.why_now ?? '').slice(0, 120),
+            String(t.domain ?? '').slice(0, 40),
+            String(t.payoff ?? '').slice(0, 120),
+            String(t.takes ?? '').slice(0, 40),
+            score,
+        );
+        saved.push({
+            id: Number(info.lastInsertRowid),
+            title: t.title,
+            angle: t.angle,
+            audience: t.audience,
+            keywords,
+            why_now: t.why_now,
+            domain: t.domain,
+            payoff: t.payoff,
+            takes: t.takes,
+            score,
+            status: 'pending',
+        });
+    }
+    return saved;
+}
+
+/**
+ * 优先让 LLM 按博主处境出卡（烧 MiMo token）；没配 key / 解析失败 / 题太少
+ * 时回退到本地 TOPIC_POOL（零成本），保证接口永远能出卡。
+ */
+async function generateTopicsAsync(n = 3, authorHint = '') {
+    if (!isMock()) {
+        try {
+            const prompt = `你是技术博客选题助手。为独立博主出 ${n} 个选题卡。
+背景：${authorHint || '个人技术博客，读者是开发者。'}
+每张卡 JSON 对象字段：
+title（≤30字）, angle（切入点一句话）, audience（写给谁）, keywords（2~4个词）,
+why_now（为什么现在写）, domain（适用领域，如 后端/AI/架构）, payoff（读完能得到什么，要具体提效或避坑）, takes（阅读成本，如 约 8 分钟）。
+只要 JSON 数组，不要别的文字。主题避开：${Array.from(new Set(db.prepare('SELECT title FROM agent_topics').all().map((r) => r.title))).join('；') || '（无）'}`;
+            const text = await chat([{ role: 'user', content: prompt }]);
+            const m = text.match(/\[[\s\S]*\]/);
+            const arr = m ? JSON.parse(m[0]) : JSON.parse(text);
+            const cards = insertCards(Array.isArray(arr) ? arr : [], n);
+            if (cards.length > 0) return { list: cards, source: 'llm' };
+        } catch {
+            /* 模型抽风就走模板 */
+        }
+    }
+    return { list: generateTopics(n), source: isMock() ? 'pool-mock' : 'pool' };
+}
+
 function listTopics(status) {
     const rows = status
         ? db.prepare('SELECT * FROM agent_topics WHERE status = ? ORDER BY score DESC, id DESC').all(status)
@@ -148,4 +215,4 @@ function pickTopic(id, runId) {
     return { topic: getTopic(id), run_id, already: false };
 }
 
-module.exports = { TOPIC_POOL, generateTopics, listTopics, getTopic, rejectTopic, pickTopic, fromRow };
+module.exports = { TOPIC_POOL, generateTopics, generateTopicsAsync, listTopics, getTopic, rejectTopic, pickTopic, fromRow };
