@@ -136,7 +136,8 @@ export default function MyPosts() {
       const d = await fetchAgentTopics('pending')
       setTopics(d.list)
       const all = await fetchAgentTopics()
-      setLibrary(all.list.filter((t) => t.status !== 'pending'))
+      // 共享题库：所有人出过的题都进库（含待选/已选/已弃）
+      setLibrary(all.list)
     } catch {
       /* 列表失败不挡页面 */
     }
@@ -464,22 +465,22 @@ export default function MyPosts() {
               </ul>
             )}
 
-            {/* 题库：烧 token 出过的题都在，弃了也能捞回 */}
+            {/* 共享题库：所有人烧 token 出过的题，含已弃，可捞回 */}
             <div className="mt-6 border-t border-dashed border-line pt-4">
               <button
                 type="button"
                 onClick={() => setLibOpen((v) => !v)}
                 className="cursor-pointer rounded-md border border-line px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:border-purple hover:text-purple"
               >
-                题库 · 曾出过的卡 {library.length ? `(${library.length})` : ''} {libOpen ? '▴' : '▾'}
+                共享题库 · 所有人出过的卡（含已弃）{library.length ? ` ${library.length}` : ''} {libOpen ? '▴' : '▾'}
               </button>
               {libOpen && (
                 <>
                   <p className="mt-2 text-[12px] text-muted-foreground">
-                    LLM 出题烧 token，弃掉的也留着；「重新入列」不花钱。
+                    全员共用一库：LLM 出过的题都在，含已弃；「重新入列」不烧 token。
                   </p>
                   {library.length === 0 && (
-                    <p className="mt-2 text-[12px] text-muted-foreground">题库还空着（只记已弃/已选）。</p>
+                    <p className="mt-2 text-[12px] text-muted-foreground">题库还空着。</p>
                   )}
                   <ul className="mt-3 flex flex-col gap-2">
                     {library.map((t) => (
@@ -491,10 +492,12 @@ export default function MyPosts() {
                           className={`rounded-full px-2 py-0.5 font-mono text-[10px] ${
                             t.status === 'picked'
                               ? 'border border-green/40 bg-green/10 text-green'
-                              : 'border border-line text-muted-foreground'
+                              : t.status === 'rejected'
+                                ? 'border border-pink/40 bg-pink/10 text-pink'
+                                : 'border border-blue/40 bg-blue/10 text-blue'
                           }`}
                         >
-                          {t.status === 'picked' ? '已选' : '已弃'}
+                          {t.status === 'picked' ? '已选' : t.status === 'rejected' ? '已弃' : '待选'}
                         </span>
                         <span className="min-w-0 flex-1 truncate text-[13px]">{t.title}</span>
                         {t.status === 'rejected' && (

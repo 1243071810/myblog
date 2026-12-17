@@ -51,7 +51,8 @@ export default function AgentBoard() {
       setTopics(t.list)
       setPicked(pickedRes.list.slice(0, 5))
       const all = await fetchAgentTopics()
-      setLib(all.list.filter((x) => x.status === 'rejected').slice(0, 20))
+      // 共享题库：所有人出过的题（含已弃）
+      setLib(all.list.slice(0, 30))
       setDrafts(mine.list.filter((p) => p.status === 'draft'))
       setPostTotal(posts.total)
       setViewsTotal(posts.views_total ?? 0)
@@ -356,19 +357,27 @@ export default function AgentBoard() {
 
               {lib.length > 0 && (
                 <View>
-                  <Text className="sec-title">$ library · 题库（已弃）</Text>
-                  <Text className="hint">烧 token 出过的题都留着；「入列」不花钱。</Text>
+                  <Text className="sec-title">$ library · 共享题库</Text>
+                  <Text className="hint">所有人出过的题（含已弃）。入列不烧 token。</Text>
                   {lib.map((t) => (
                     <View className="card" key={t.id}>
-                      <Text className="title">{t.title}</Text>
-                      <View className="btn-row">
-                        <View
-                          className={`btn ok ${busy === t.id ? 'busy' : ''}`}
-                          onClick={() => busy !== t.id && revive(t)}
-                        >
-                          {busy === t.id ? '…' : '重新入列'}
-                        </View>
+                      <View className="tag-row">
+                        <Text className={`tag ${t.status === 'picked' ? 'done' : t.status === 'rejected' ? 'takes' : ''}`}>
+                          {t.status === 'picked' ? '已选' : t.status === 'rejected' ? '已弃' : '待选'}
+                        </Text>
+                        {t.domain ? <Text className="tag takes">{t.domain}</Text> : null}
                       </View>
+                      <Text className="title">{t.title}</Text>
+                      {t.status === 'rejected' && (
+                        <View className="btn-row">
+                          <View
+                            className={`btn ok ${busy === t.id ? 'busy' : ''}`}
+                            onClick={() => busy !== t.id && revive(t)}
+                          >
+                            {busy === t.id ? '…' : '重新入列'}
+                          </View>
+                        </View>
+                      )}
                     </View>
                   ))}
                 </View>
