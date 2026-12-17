@@ -72,7 +72,7 @@ function PostRow({
           to={`/write/${post.id}`}
           className="rounded-md border border-line px-3 py-1.5 font-mono text-xs transition-colors hover:border-blue hover:text-blue"
         >
-          ✎ 去审 / 编辑
+          {post.status === 'draft' ? '✎ 去审 / 编辑' : '✎ 编辑'}
         </Link>
         <button
           type="button"
