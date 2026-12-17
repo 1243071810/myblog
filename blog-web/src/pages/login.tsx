@@ -112,7 +112,7 @@ export default function Login() {
                 </div>
               </div>
               <div>
-                <div className="font-mono text-2xl font-bold">1.2k</div>
+                <div className="font-mono text-2xl font-bold">{postData?.views_total ?? '…'}</div>
                 <div className="mt-0.5 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
                   views
                 </div>

@@ -43,7 +43,7 @@ router.get('/', optionalAuth, (req, res) => {
     // JOIN users 是为了带出作者名；分页靠 LIMIT 取几条 + OFFSET 跳过几条
     // （第 2 页每页 5 条 = 跳过前 5 条取 5 条，即 OFFSET (2-1)*5）
     const list = db.prepare(`
-        SELECT p.id, p.title, p.summary, p.reading_minutes, p.category, p.created_at, u.username AS author,
+        SELECT p.id, p.title, p.summary, p.reading_minutes, p.category, p.created_at, p.views, u.username AS author,
                (SELECT COUNT(*) FROM post_likes pl WHERE pl.post_id = p.id) AS likes,
                (SELECT COUNT(*) FROM post_favorites pf WHERE pf.post_id = p.id) AS favorites
         FROM posts p ${join}
@@ -56,12 +56,16 @@ router.get('/', optionalAuth, (req, res) => {
         FROM posts p ${join}
         WHERE ${where.join(' AND ')}
     `).get(...params);
+    // 全站已发布阅读量合计（落地卡/登录卡的 views 用）
+    const { views_total } = db.prepare(`
+        SELECT COALESCE(SUM(views), 0) AS views_total FROM posts WHERE status = 'published'
+    `).get();
 
     // 列表页卡片要显示标签胶囊：批量查一次，挂到每条上
     const tagMap = tagNamesFor('posts', 'post_id', list.map((p) => p.id));
     for (const p of list) p.tags = tagMap[p.id] ?? [];
 
-    res.json({ list, total, page, size });
+    res.json({ list, total, page, size, views_total });
 });
 
 // 我的文章（含草稿，需登录）  GET /api/posts/mine
@@ -152,6 +156,11 @@ router.get('/:id', optionalAuth, (req, res) => {
     post.favorited = req.user
         ? !!db.prepare('SELECT 1 FROM post_favorites WHERE user_id = ? AND post_id = ?').get(req.user.id, post.id)
         : false;
+    // 阅读量 +1：只记公开已发布、且不是作者本人在看（刷新会累加，个人博客轻量够用）
+    if (post.status === 'published' && (!req.user || req.user.id !== post.author_id)) {
+        db.prepare('UPDATE posts SET views = views + 1 WHERE id = ?').run(post.id);
+        post.views = (post.views ?? 0) + 1;
+    }
     post.tags = tagNamesFor('posts', 'post_id', [post.id])[post.id] ?? [];
     res.json(post);
 });

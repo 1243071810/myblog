@@ -12,6 +12,8 @@ export interface PostListItem {
   tags: string[]
   likes: number
   favorites: number
+  /** 轻量阅读量（详情被非作者打开就 +1） */
+  views: number
 }
 
 export interface Post extends PostListItem {
@@ -39,6 +41,8 @@ export interface PostListResponse {
   total: number
   page: number
   size: number
+  /** 全站已发布文章的阅读量合计（落地卡 views） */
+  views_total: number
 }
 
 export interface TagItem {
@@ -55,6 +59,9 @@ export interface Til {
   created_at: string
   author: string
   tags: string[]
+  /** TIL 只赞不藏 */
+  likes: number
+  liked: boolean
 }
 
 export interface TilListResponse {
