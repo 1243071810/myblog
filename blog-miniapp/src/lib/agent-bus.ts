@@ -23,6 +23,11 @@ export function setTopicsBusy(busy: boolean) {
   listeners.forEach((fn) => fn(busy))
 }
 
+/** 选/弃/出卡后通知首页等刷新角标（不表示「出卡中」） */
+export function notifyTopicsChanged() {
+  listeners.forEach((fn) => fn(topicsBusy))
+}
+
 /** 首页角标：刚出完一批时闪 6 秒 */
 export function isTopicsFlash() {
   return topicsFlash

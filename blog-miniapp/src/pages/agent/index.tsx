@@ -8,7 +8,7 @@ import { currentUser } from '../../api/auth'
 import { fetchPosts, fetchMyPosts } from '../../api/posts'
 import { fetchAgentTopics, generateAgentTopics, pickAgentTopic, rejectAgentTopic, type AgentTopic } from '../../api/agent'
 import type { MyPostItem } from '../../api/posts'
-import { isTopicsBusy, setTopicsBusy, onTopicsBusy } from '../../lib/agent-bus'
+import { isTopicsBusy, setTopicsBusy, onTopicsBusy, notifyTopicsChanged } from '../../lib/agent-bus'
 import { useTheme } from '../../lib/theme'
 import './index.css'
 
@@ -16,6 +16,7 @@ export default function AgentBoard() {
   const theme = useTheme()
   const [user] = useState(currentUser())
   const [topics, setTopics] = useState<AgentTopic[]>([])
+  const [picked, setPicked] = useState<AgentTopic[]>([])
   const [drafts, setDrafts] = useState<MyPostItem[]>([])
   const [viewsTotal, setViewsTotal] = useState<number | null>(null)
   const [postTotal, setPostTotal] = useState(0)
@@ -24,12 +25,14 @@ export default function AgentBoard() {
 
   const load = async () => {
     try {
-      const [t, mine, posts] = await Promise.all([
+      const [t, pickedRes, mine, posts] = await Promise.all([
         fetchAgentTopics('pending'),
+        fetchAgentTopics('picked'),
         fetchMyPosts(),
         fetchPosts(1, 1),
       ])
       setTopics(t.list)
+      setPicked(pickedRes.list.slice(0, 5))
       setDrafts(mine.list.filter((p) => p.status === 'draft'))
       setPostTotal(posts.total)
       setViewsTotal(posts.views_total ?? 0)
@@ -46,14 +49,12 @@ export default function AgentBoard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // 出卡进行中：跨页面回进来仍显示「出卡中」，完成后自动刷新
+  // 出卡进行中：跨页面回进来仍显示「出卡中」
   useEffect(() => {
     return onTopicsBusy((b) => {
       setBusy(b ? 'gen' : null)
-      if (!b && user) load()
     })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user])
+  }, [])
 
   const gen = async () => {
     if (isTopicsBusy()) {
@@ -65,6 +66,7 @@ export default function AgentBoard() {
     try {
       await generateAgentTopics(3)
       await load()
+      notifyTopicsChanged()
       Taro.showToast({ title: '已出 3 张候选', icon: 'success' })
     } catch (e) {
       Taro.showToast({ title: (e as Error)?.message || '出卡失败', icon: 'none' })
@@ -74,10 +76,15 @@ export default function AgentBoard() {
   }
 
   const pick = async (t: AgentTopic) => {
+    if (t.status !== 'pending') {
+      Taro.showToast({ title: '这张已处理过', icon: 'none' })
+      return
+    }
     setBusy(t.id)
     try {
       const r = await pickAgentTopic(t.id)
       await load()
+      notifyTopicsChanged()
       Taro.showToast({ title: r.reused ? '已选过' : '草稿已写好', icon: 'success' })
     } catch (e) {
       Taro.showToast({ title: (e as Error)?.message || '失败', icon: 'none' })
@@ -87,6 +94,10 @@ export default function AgentBoard() {
   }
 
   const reject = (t: AgentTopic) => {
+    if (t.status !== 'pending') {
+      Taro.showToast({ title: '这张已处理过', icon: 'none' })
+      return
+    }
     Taro.showModal({
       title: '弃掉这张卡？',
       content: t.title,
@@ -98,6 +109,7 @@ export default function AgentBoard() {
         try {
           await rejectAgentTopic(t.id)
           await load()
+          notifyTopicsChanged()
           Taro.showToast({ title: '已丢弃', icon: 'success' })
         } catch (e) {
           Taro.showToast({ title: (e as Error)?.message || '失败', icon: 'none' })
@@ -183,6 +195,23 @@ export default function AgentBoard() {
               </View>
             </View>
           ))}
+
+          {/* 最近已选：只读回顾，不再提供按钮 */}
+          {picked.length > 0 && (
+            <View>
+              <Text className="sec-title">$ picked · 最近已选</Text>
+              <Text className="hint">已选过的不会再出按钮，稿子在「待审稿」。</Text>
+              {picked.map((t) => (
+                <View className="card done" key={t.id}>
+                  <View className="tag-row">
+                    <Text className="tag done">已选</Text>
+                    {t.domain ? <Text className="tag takes">{t.domain}</Text> : null}
+                  </View>
+                  <Text className="title">{t.title}</Text>
+                </View>
+              ))}
+            </View>
+          )}
 
           {/* 待审稿只读 */}
           <Text className="sec-title">$ review · 待审稿</Text>

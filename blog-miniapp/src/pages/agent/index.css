@@ -34,6 +34,13 @@
   border-color: rgba(163, 113, 247, 0.45);
   background: rgba(163, 113, 247, 0.08);
 }
+.card.done {
+  opacity: 0.85;
+}
+.tag.done {
+  color: var(--green);
+  border-color: rgba(46, 160, 67, 0.5);
+}
 .tag-row {
   display: flex;
   flex-wrap: wrap;
