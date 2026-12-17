@@ -51,7 +51,7 @@ export default function AgentBoard() {
       setTopics(t.list)
       setPicked(pickedRes.list.slice(0, 5))
       const all = await fetchAgentTopics()
-      // 共享题库：所有人出过的题（含已弃）
+      // 题库：出过的题都留档（含已弃）
       setLib(all.list.slice(0, 30))
       setDrafts(mine.list.filter((p) => p.status === 'draft'))
       setPostTotal(posts.total)
@@ -357,8 +357,8 @@ export default function AgentBoard() {
 
               {lib.length > 0 && (
                 <View>
-                  <Text className="sec-title">$ library · 共享题库</Text>
-                  <Text className="hint">所有人出过的题（含已弃）。入列不烧 token。</Text>
+                  <Text className="sec-title">$ library · 题库（含已弃）</Text>
+                  <Text className="hint">出过的题都留档。入列不重新生成、不费额度。</Text>
                   {lib.map((t) => (
                     <View className="card" key={t.id}>
                       <View className="tag-row">

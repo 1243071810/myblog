@@ -136,7 +136,7 @@ export default function MyPosts() {
       const d = await fetchAgentTopics('pending')
       setTopics(d.list)
       const all = await fetchAgentTopics()
-      // 共享题库：所有人出过的题都进库（含待选/已选/已弃）
+      // 题库：出过的题都留档（含待选/已选/已弃）
       setLibrary(all.list)
     } catch {
       /* 列表失败不挡页面 */
@@ -465,19 +465,19 @@ export default function MyPosts() {
               </ul>
             )}
 
-            {/* 共享题库：所有人烧 token 出过的题，含已弃，可捞回 */}
+            {/* 题库：出过的题都留着，含已弃可捞回 */}
             <div className="mt-6 border-t border-dashed border-line pt-4">
               <button
                 type="button"
                 onClick={() => setLibOpen((v) => !v)}
                 className="cursor-pointer rounded-md border border-line px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:border-purple hover:text-purple"
               >
-                共享题库 · 所有人出过的卡（含已弃）{library.length ? ` ${library.length}` : ''} {libOpen ? '▴' : '▾'}
+                题库（含已弃）{library.length ? ` ${library.length}` : ''} {libOpen ? '▴' : '▾'}
               </button>
               {libOpen && (
                 <>
                   <p className="mt-2 text-[12px] text-muted-foreground">
-                    全员共用一库：LLM 出过的题都在，含已弃；「重新入列」不烧 token。
+                    出过的题都留档；「重新入列」不重新生成、不费额度。
                   </p>
                   {library.length === 0 && (
                     <p className="mt-2 text-[12px] text-muted-foreground">题库还空着。</p>
