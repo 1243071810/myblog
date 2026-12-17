@@ -167,19 +167,70 @@ function insertCards(list, n) {
 }
 
 /**
+ * 个人资料 + 写过的主题 → 选题画像（职业主航道优先，留 1~2 题放飞）。
+ */
+function authorContext(userId) {
+    let profile = null;
+    try {
+        const row = db.prepare('SELECT data FROM user_profiles WHERE user_id = ?').get(userId);
+        if (row) profile = JSON.parse(row.data);
+    } catch { profile = null; }
+
+    const who = profile?.whoami || {};
+    const tags = db.prepare(`
+        SELECT t.name, COUNT(*) AS c
+        FROM post_tags pt
+        JOIN tags t ON t.id = pt.tag_id
+        JOIN posts p ON p.id = pt.post_id
+        WHERE p.author_id = ?
+        GROUP BY t.name ORDER BY c DESC LIMIT 10
+    `).all(userId).map((r) => r.name);
+
+    return {
+        role: profile?.role || who.role || '',
+        bio: profile?.bio || profile?.intro || '',
+        stack: (who.stack || []).join(' / '),
+        years: who.years ?? '',
+        tags,
+    };
+}
+
+function authorHintFrom(userId) {
+    const a = authorContext(userId);
+    return [
+        a.role && `职业定位：${a.role}`,
+        a.stack && `技术栈：${a.stack}`,
+        a.years !== '' && `经验年限：${a.years}`,
+        a.bio && `个人简介：${a.bio}`,
+        a.tags.length > 0 && `写过的话题：${a.tags.join('、')}`,
+        '目标：帮博主自己涨本事、攒能讲的代表作（面试/工作用得上），不是追流量。',
+    ].filter(Boolean).join('\n');
+}
+
+/**
  * 优先让 LLM 按博主处境出卡（烧 MiMo token）；没配 key / 解析失败 / 题太少
  * 时回退到本地 TOPIC_POOL（零成本），保证接口永远能出卡。
+ * n=3 时约 2 题主航道 + 1 题拓展（见 prompt 比例）。
  */
-async function generateTopicsAsync(n = 3, authorHint = '') {
+async function generateTopicsAsync(n = 3, authorHint = '', userId = null) {
+    const hint = authorHint || (userId ? authorHintFrom(userId) : '');
     if (!isMock()) {
         try {
             const prompt = `你是技术博客选题助手。为独立博主出 ${n} 个选题卡。
-背景：${authorHint || '个人技术博客，读者是开发者。'}
+
+${hint || '背景：个人技术博客，读者是开发者。'}
+
+出题优先级（必须遵守）：
+1. 约 2/3 从「职业主航道」出：技术栈深化、短板补齐、能进简历/面试的代表作
+2. 约 1/3 放飞：相邻领域/新鲜做法/个人效率，允许跳出来一次
+3. 题目要具体可写，不要大而空（避免「浅谈 X」）
+4. 每张卡必须能回答：写给谁、为什么现在写、读完能带走什么
+
 每张卡 JSON 对象字段：
-title（≤30字）, angle（切入点一句话）, audience（写给谁）, keywords（2~4个词）,
-why_now（为什么现在写）, domain（适用领域，如 后端/AI/架构）,
-scenarios（通俗场景：具体到「导出报表 / 订单超时取消 / 写周报」这种一听就懂的例子，不要抽象词）,
-payoff（读完能得到什么，要具体提效或避坑）, takes（阅读成本，如 约 8 分钟）。
+title（≤30字）, angle（切入点一句话）, audience（写给谁，具体）, keywords（2~4个词）,
+why_now（为什么现在写，可结合博主处境）, domain（适用领域）,
+scenarios（通俗场景：具体例子，不要抽象词）,
+payoff（读完能得到什么：提效/避坑/能讲清楚的点）, takes（阅读成本，如 约 8 分钟）。
 只要 JSON 数组，不要别的文字。主题避开：${Array.from(new Set(db.prepare('SELECT title FROM agent_topics').all().map((r) => r.title))).join('；') || '（无）'}`;
             const text = await chat([{ role: 'user', content: prompt }]);
             const m = text.match(/\[[\s\S]*\]/);
@@ -226,4 +277,14 @@ function pickTopic(id, runId) {
     return { topic: getTopic(id), run_id, already: false };
 }
 
-module.exports = { TOPIC_POOL, generateTopics, generateTopicsAsync, listTopics, getTopic, rejectTopic, pickTopic, fromRow };
+module.exports = {
+    TOPIC_POOL,
+    generateTopics,
+    generateTopicsAsync,
+    authorHintFrom,
+    listTopics,
+    getTopic,
+    rejectTopic,
+    pickTopic,
+    fromRow,
+};
