@@ -68,3 +68,8 @@ export function toggleFavorite(id: number) {
 export function fetchMyFavorites() {
   return api<{ list: PostListItem[] }>('/posts/favorites/mine')
 }
+
+// 我的点赞（登录后，和收藏对称）
+export function fetchMyLikes() {
+  return api<{ list: PostListItem[] }>('/posts/likes/mine')
+}

@@ -1,11 +1,11 @@
-// 【页面】我的管理：自己的全部文章（含草稿）+ 自己的 TIL，支持编辑/删除。用在：路由 /my（登录后）
+// 【页面】我的管理：自己的全部文章（含草稿）+ 自己的 TIL + 收藏/点赞回顾。用在：路由 /my（登录后）
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { useMyPosts, useMyFavorites } from '@/hooks/use-posts'
-import { useMyTils } from '@/hooks/use-tils'
-import { deletePost, toggleFavorite, type MyPostItem } from '@/api/posts'
-import { deleteTil, type MyTilItem } from '@/api/tils'
+import { useMyPosts, useMyFavorites, useMyLikes } from '@/hooks/use-posts'
+import { useMyTils, useMyTilLikes } from '@/hooks/use-tils'
+import { deletePost, toggleFavorite, toggleLike, type MyPostItem } from '@/api/posts'
+import { deleteTil, toggleTilLike, type MyTilItem } from '@/api/tils'
 import ConfirmModal from '@/components/confirm-modal'
 import { errText, useToast } from '@/contexts/toast'
 
@@ -25,8 +25,10 @@ export default function MyPosts() {
   const { data, isPending, isError, error } = useMyPosts()
   const { data: tilData, isPending: tilPending } = useMyTils()
   const { data: favData, isPending: favPending } = useMyFavorites()
-  // 三栏 tab（文章/TIL/收藏）：分开展示，内容多时互不顶替
-  const [tab, setTab] = useState<'posts' | 'tils' | 'favs'>('posts')
+  const { data: likeData, isPending: likePending } = useMyLikes()
+  const { data: tilLikeData, isPending: tilLikePending } = useMyTilLikes()
+  // 四栏 tab（文章/TIL/收藏/点赞）：收藏=以后要读，点赞=读完说好
+  const [tab, setTab] = useState<'posts' | 'tils' | 'favs' | 'likes'>('posts')
   const [target, setTarget] = useState<MyPostItem | null>(null)
   const [tilTarget, setTilTarget] = useState<MyTilItem | null>(null)
   const queryClient = useQueryClient()
@@ -70,6 +72,27 @@ export default function MyPosts() {
     }
   }
 
+  // 取消点赞（我的点赞区用）
+  const unlikePost = async (postId: number) => {
+    try {
+      await toggleLike(postId)
+      show('已取消点赞', 'success')
+      queryClient.invalidateQueries({ queryKey: ['my-likes'] })
+    } catch (err) {
+      show(errText(err), 'error')
+    }
+  }
+
+  const unlikeTil = async (tilId: number) => {
+    try {
+      await toggleTilLike(tilId)
+      show('已取消点赞', 'success')
+      queryClient.invalidateQueries({ queryKey: ['my-til-likes'] })
+    } catch (err) {
+      show(errText(err), 'error')
+    }
+  }
+
   return (
     <div className="mx-auto max-w-[880px] px-6 py-12">
       <div className="flex items-end justify-between gap-4">
@@ -85,13 +108,14 @@ export default function MyPosts() {
         </Link>
       </div>
 
-      {/* 三栏 tab：文章 / TIL / 收藏 各管各的 */}
+      {/* 四栏 tab：文章 / TIL / 收藏 / 点赞 各管各的 */}
       <div className="mt-6 inline-flex overflow-hidden rounded-md border border-line">
         {(
           [
             ['posts', `文章 · ${data?.list.length ?? 0}`],
             ['tils', `TIL · ${tilData?.list.length ?? 0}`],
             ['favs', `收藏 · ${favData?.list.length ?? 0}`],
+            ['likes', `点赞 · ${(likeData?.list.length ?? 0) + (tilLikeData?.list.length ?? 0)}`],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -102,9 +126,11 @@ export default function MyPosts() {
               tab === key
                 ? key === 'favs'
                   ? 'bg-yellow/15 text-yellow'
-                  : key === 'tils'
-                    ? 'bg-purple/15 text-purple'
-                    : 'bg-blue/10 text-blue'
+                  : key === 'likes'
+                    ? 'bg-pink/15 text-pink'
+                    : key === 'tils'
+                      ? 'bg-purple/15 text-purple'
+                      : 'bg-blue/10 text-blue'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -271,6 +297,91 @@ export default function MyPosts() {
             </div>
           ))}
         </div>
+        </>
+      )}
+
+      {/* —— 我的点赞（文章 + TIL，两种回顾动机和收藏分开） —— */}
+      {tab === 'likes' && (
+        <>
+          <div className="mt-8">
+            <p className="font-mono text-sm text-muted-foreground">$ ls ./my-likes</p>
+            <h2 className="mt-2 text-2xl font-extrabold tracking-tight">我的点赞</h2>
+            <p className="mt-1.5 text-[13px] text-muted-foreground">读完说「好」的那些 —— 收藏是以后要读，这里是回味。</p>
+          </div>
+
+          {(likePending || tilLikePending) && (
+            <p className="mt-6 font-mono text-sm text-muted-foreground">加载中…</p>
+          )}
+
+          {likeData && tilLikeData && likeData.list.length === 0 && tilLikeData.list.length === 0 && (
+            <div className="mt-6 rounded-xl border border-dashed border-line bg-card p-10 text-center">
+              <p className="text-[13px] text-muted-foreground">还没有点过赞。在文章或 TIL 里点 ♥，之后就能在这找到。</p>
+            </div>
+          )}
+
+          {likeData && likeData.list.length > 0 && (
+            <>
+              <p className="mt-6 mb-2 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">posts</p>
+              <div className="flex flex-col gap-3">
+                {likeData.list.map((p) => (
+                  <div
+                    key={p.id}
+                    className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-card p-[18px_22px] transition-colors hover:border-blue"
+                  >
+                    <span className="rounded-full border border-pink/40 bg-pink/10 px-2.5 py-0.5 font-mono text-[11px] text-pink">
+                      ♥ 文章
+                    </span>
+                    <Link
+                      to={`/posts/${p.id}`}
+                      className="min-w-0 flex-1 font-bold transition-colors hover:text-blue"
+                    >
+                      {p.title}
+                    </Link>
+                    <span className="font-mono text-xs text-muted-foreground">{p.created_at.slice(0, 10)}</span>
+                    <button
+                      type="button"
+                      onClick={() => unlikePost(p.id)}
+                      className="cursor-pointer rounded-md border border-line px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:border-pink hover:text-pink"
+                    >
+                      取消点赞
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
+          {tilLikeData && tilLikeData.list.length > 0 && (
+            <>
+              <p className="mt-8 mb-2 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">til</p>
+              <div className="flex flex-col gap-3">
+                {tilLikeData.list.map((t) => (
+                  <div
+                    key={t.id}
+                    className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-card p-[18px_22px] transition-colors hover:border-blue"
+                  >
+                    <span className="rounded-full border border-orange/40 bg-orange/10 px-2.5 py-0.5 font-mono text-[11px] text-orange">
+                      ♥ TIL
+                    </span>
+                    <Link
+                      to={`/til#til-${t.id}`}
+                      className="min-w-0 flex-1 font-bold transition-colors hover:text-blue"
+                    >
+                      {t.title}
+                    </Link>
+                    <span className="font-mono text-xs text-muted-foreground">{t.created_at.slice(0, 10)}</span>
+                    <button
+                      type="button"
+                      onClick={() => unlikeTil(t.id)}
+                      className="cursor-pointer rounded-md border border-line px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:border-pink hover:text-pink"
+                    >
+                      取消点赞
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </>
       )}
 

@@ -95,6 +95,23 @@ router.get('/favorites/mine', auth, (req, res) => {
     res.json({ list });
 });
 
+// 我的点赞（需登录）  GET /api/posts/likes/mine —— 和收藏对称，按点赞时间倒序
+router.get('/likes/mine', auth, (req, res) => {
+    const list = db.prepare(`
+        SELECT p.id, p.title, p.summary, p.reading_minutes, p.category, p.created_at, u.username AS author,
+               (SELECT COUNT(*) FROM post_likes pl WHERE pl.post_id = p.id) AS likes,
+               (SELECT COUNT(*) FROM post_favorites pf WHERE pf.post_id = p.id) AS favorites
+        FROM posts p
+        JOIN post_likes l ON l.post_id = p.id AND l.user_id = ?
+        JOIN users u ON p.author_id = u.id
+        WHERE p.status = 'published'
+        ORDER BY l.created_at DESC
+    `).all(req.user.id);
+    const tagMap = tagNamesFor('posts', 'post_id', list.map((p) => p.id));
+    for (const p of list) p.tags = tagMap[p.id] ?? [];
+    res.json({ list });
+});
+
 // 点赞开关（需登录）  POST /api/posts/:id/like —— 已赞则取消，返回最新状态和计数
 router.post('/:id/like', auth, (req, res) => {
     const post = db.prepare('SELECT id FROM posts WHERE id = ?').get(req.params.id);

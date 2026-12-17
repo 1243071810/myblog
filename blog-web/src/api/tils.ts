@@ -62,3 +62,8 @@ export function deleteTil(id: number) {
 export function toggleTilLike(id: number) {
   return api<{ liked: boolean; likes: number }>(`/til/${id}/like`, { method: 'POST' })
 }
+
+// 我赞过的 TIL（登录后）
+export function fetchMyTilLikes() {
+  return api<{ list: Til[] }>('/til/likes/mine')
+}

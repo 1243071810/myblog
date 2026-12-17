@@ -68,6 +68,24 @@ router.get('/mine', auth, (req, res) => {
     res.json({ list });
 });
 
+// 我赞过的 TIL（需登录）  GET /api/til/likes/mine —— 按点赞时间倒序
+router.get('/likes/mine', auth, (req, res) => {
+    const list = db.prepare(`
+        SELECT x.id, x.title, x.content, x.source_url, x.created_at, x.author_id, u.username AS author,
+               (SELECT COUNT(*) FROM til_likes tl WHERE tl.til_id = x.id) AS likes
+        FROM tils x
+        JOIN til_likes l ON l.til_id = x.id AND l.user_id = ?
+        JOIN users u ON x.author_id = u.id
+        ORDER BY l.created_at DESC
+    `).all(req.user.id);
+    const tagMap = tagNamesFor('tils', 'til_id', list.map((x) => x.id));
+    for (const x of list) {
+        x.tags = tagMap[x.id] ?? [];
+        x.liked = true;
+    }
+    res.json({ list });
+});
+
 // 连续记录热力图：按天计数（'localtime' 把 UTC 时间戳换算成本地日期再取天）  GET /api/til/heatmap
 // 返回 { days: { '2026-12-08': 3, ... } }，连续天数/本月条数由前端算（展示逻辑不值得占接口）
 router.get('/heatmap', (req, res) => {

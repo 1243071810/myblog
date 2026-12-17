@@ -14,7 +14,7 @@
 //   isPending → 显示骨架屏；isError → 显示 error.message；data → 渲染列表。
 //   注意：这三个状态互斥地描述"同一个请求"的生命周期，不用自己写 if-else 维护。
 import { useQuery } from '@tanstack/react-query'
-import { fetchMyPosts, fetchMyFavorites, fetchPost, fetchPosts } from '@/api/posts'
+import { fetchMyPosts, fetchMyFavorites, fetchMyLikes, fetchPost, fetchPosts } from '@/api/posts'
 
 // 文章列表（分页 + 可选分类/标签/「我的」筛选）。任一参数变 → queryKey 变 → 自动发新请求 + 各自缓存
 export function usePosts(page = 1, size = 10, category?: string, tag?: string, mine = false) {
@@ -47,5 +47,13 @@ export function useMyFavorites() {
   return useQuery({
     queryKey: ['my-favorites'],
     queryFn: fetchMyFavorites,
+  })
+}
+
+// 我的点赞（登录后，和收藏对称）
+export function useMyLikes() {
+  return useQuery({
+    queryKey: ['my-likes'],
+    queryFn: fetchMyLikes,
   })
 }

@@ -277,12 +277,17 @@ export default function Profile() {
         </View>
       )}
 
-      {/* 菜单：内容（文章/短笔记已并入上面统计格，只剩收藏） */}
+      {/* 菜单：内容（文章/短笔记已并入上面统计格，只剩收藏/点赞回顾） */}
       <View className="menu-group">
         <View className="menu-item" onClick={() => Taro.navigateTo({ url: '/pages/my/index?tab=fav' })}>
           <Text className="mi">★</Text>
           <Text className="mtxt">我的收藏</Text>
-          <Text className="arrow">›</Text>
+          <Text className="arrow">以后要读 ›</Text>
+        </View>
+        <View className="menu-item" onClick={() => Taro.navigateTo({ url: '/pages/my/index?tab=like' })}>
+          <Text className="mi">♥</Text>
+          <Text className="mtxt">我的点赞</Text>
+          <Text className="arrow">读完说好 ›</Text>
         </View>
       </View>
 
