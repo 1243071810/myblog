@@ -46,12 +46,21 @@ function PostRow({
       }`}
     >
       <StatusBadge status={post.status} />
-      {post.agent_run_id && (
+      {/* 「待审」只在草稿态显示；已发布只标来源，不再催审 */}
+      {post.agent_run_id && post.status === 'draft' && (
         <span
           title={post.agent_run_id}
           className="rounded-full border border-purple/40 bg-purple/10 px-2.5 py-0.5 font-mono text-[11px] text-purple"
         >
           agent · 待审
+        </span>
+      )}
+      {post.agent_run_id && post.status !== 'draft' && (
+        <span
+          title={post.agent_run_id}
+          className="rounded-full border border-line bg-card px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground"
+        >
+          agent
         </span>
       )}
       <Link to={`/posts/${post.id}`} className="min-w-0 flex-1 font-bold transition-colors hover:text-blue">
@@ -237,33 +246,57 @@ export default function MyPosts() {
         </Link>
       </div>
 
-      {/* 今日待办条：放最上，有事才出现；点数字直达对应 tab */}
-      {todoCount > 0 && (
-        <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-orange/40 bg-orange/8 px-4 py-2.5">
-          <span className="font-mono text-xs font-semibold tracking-wide text-orange">今日待办</span>
-          {pendingCount > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                setTopicsOpen(true)
-                setTab('topics')
-              }}
-              className="cursor-pointer rounded-md border border-orange/50 bg-card px-2.5 py-1 font-mono text-xs text-orange transition-colors hover:border-orange"
-            >
-              {pendingCount} 张卡待选
-            </button>
-          )}
-          {agentDrafts.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setTab('review')}
-              className="cursor-pointer rounded-md border border-orange/50 bg-card px-2.5 py-1 font-mono text-xs text-orange transition-colors hover:border-orange"
-            >
-              {agentDrafts.length} 篇草稿待审
-            </button>
-          )}
+      {/* 顶栏：今日待办 + 选题入口（常驻，不点 tab 也能出卡/去选） */}
+      <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-orange/40 bg-orange/8 px-4 py-2.5">
+        <span className="font-mono text-xs font-semibold tracking-wide text-orange">今日待办</span>
+        {todoCount > 0 ? (
+          <>
+            {pendingCount > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setTopicsOpen(true)
+                  setTab('topics')
+                }}
+                className="cursor-pointer rounded-md border border-orange/50 bg-card px-2.5 py-1 font-mono text-xs text-orange transition-colors hover:border-orange"
+              >
+                {pendingCount} 张卡待选
+              </button>
+            )}
+            {agentDrafts.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setTab('review')}
+                className="cursor-pointer rounded-md border border-orange/50 bg-card px-2.5 py-1 font-mono text-xs text-orange transition-colors hover:border-orange"
+              >
+                {agentDrafts.length} 篇草稿待审
+              </button>
+            )}
+          </>
+        ) : (
+          <span className="text-[12px] text-muted-foreground">暂无待办</span>
+        )}
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setTopicsOpen(true)
+              setTab('topics')
+            }}
+            className="cursor-pointer rounded-md border border-purple/50 bg-card px-2.5 py-1 font-mono text-xs text-purple transition-colors hover:border-purple"
+          >
+            选题{pendingCount ? ` · ${pendingCount}` : ''}
+          </button>
+          <button
+            type="button"
+            disabled={genBusy}
+            onClick={genTopics}
+            className="cursor-pointer rounded-md border border-purple/50 bg-card px-2.5 py-1 font-mono text-xs text-purple transition-colors hover:border-purple disabled:opacity-50"
+          >
+            {genBusy ? '出卡中…' : '出 3 张候选'}
+          </button>
         </div>
-      )}
+      </div>
 
       {/* 文章 / 待审稿 / 选题… tab；文章优先 */}
       <div className="mt-5 inline-flex max-w-full flex-wrap overflow-hidden rounded-md border border-line">

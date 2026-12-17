@@ -1,0 +1,37 @@
+// 【接口】Agent 轻后台（小程序只做决定 + 只读，改稿发布回 Web）
+import { api } from './client'
+
+export interface AgentTopic {
+  id: number
+  title: string
+  angle: string
+  audience: string
+  keywords: string[]
+  domain: string
+  scenarios: string
+  payoff: string
+  takes: string
+  status: 'pending' | 'picked' | 'rejected'
+}
+
+export function fetchAgentTopics(status = 'pending') {
+  return api<{ list: AgentTopic[] }>(`/agent/topics?status=${status}`)
+}
+
+export function generateAgentTopics(n = 3) {
+  return api<{ list: AgentTopic[]; source?: string }>('/agent/topics', {
+    method: 'POST',
+    data: { n },
+  })
+}
+
+export function pickAgentTopic(id: number) {
+  return api<{ message: string; post_id?: number; reused?: boolean }>(`/agent/topics/${id}/pick`, {
+    method: 'POST',
+    data: {},
+  })
+}
+
+export function rejectAgentTopic(id: number) {
+  return api<{ message: string }>(`/agent/topics/${id}/reject`, { method: 'POST' })
+}

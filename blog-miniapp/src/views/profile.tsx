@@ -289,6 +289,20 @@ export default function Profile() {
           <Text className="mtxt">我的点赞</Text>
           <Text className="arrow">读完说好 ›</Text>
         </View>
+        <View
+          className="menu-item"
+          onClick={() => {
+            if (!user) {
+              Taro.showToast({ title: '请先登录', icon: 'none' })
+              return
+            }
+            Taro.navigateTo({ url: '/pages/agent/index' })
+          }}
+        >
+          <Text className="mi">✦</Text>
+          <Text className="mtxt">Agent 待办</Text>
+          <Text className="arrow">选卡 / 审稿 ›</Text>
+        </View>
       </View>
 
       {/* 菜单二：功能（主题切换在导航栏日夜滑块上，不在此重复） */}

@@ -9,6 +9,7 @@ export default defineAppConfig({
     'pages/about/index',
     'pages/search/index',
     'pages/settings/index',
+    'pages/agent/index',
   ],
   window: {
     navigationBarTitleText: "~/xxx's notes",
