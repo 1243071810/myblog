@@ -1,5 +1,5 @@
 // 【页面】小程序首页：顶部块（搜索+筛选）钉死不动，列表在 ScrollView 里自己滚。
-// all = 长文与短笔记按时间混排；posts = 只看长文（流里穿插 TIL 迷你卡）；til = 只看短笔记。卡片点开详情/全文弹层。
+// all = 长文与短笔记按时间混排；posts = 只看长文；til = 只看短笔记。卡片点开详情/全文弹层。
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import Taro from '@tarojs/taro'
 import { View, Text, ScrollView } from '@tarojs/components'
@@ -341,7 +341,7 @@ export default function Home() {
           ),
         )}
 
-      {/* posts：长文列表（第一条带 pinned 角标；第一条后面穿插 TIL 迷你卡） */}
+      {/* posts：长文列表（第一条带 pinned 角标；纯长文列表） */}
       {type === 'posts' &&
         posts.map((p, i) => (
           <View key={p.id}>
@@ -362,21 +362,6 @@ export default function Home() {
                 </View>
               )}
             </View>
-            {i === 0 && tils[0] && (
-              <View className="mp-til" onClick={() => openTilViewer(tils[0])}>
-                <Text className="bolt">⚡</Text>
-                <View className="t-main">
-                  <View className="t-meta">
-                    <Text className="t-tag">#{tils[0].tags[0] ?? 'TIL'}</Text>
-                    <Text className="t-author">@ {tils[0].author}</Text>
-                    <Text className="t-date">{tils[0].created_at.slice(5, 10)}</Text>
-                  </View>
-                  <Text className="t-title">{tils[0].title}</Text>
-                  <Text className="t-sum">{tils[0].content.replace(/```[\s\S]*?```/g, ' ').slice(0, 40)}…</Text>
-                </View>
-                <Text className="go">TIL</Text>
-              </View>
-            )}
           </View>
         ))}
 
