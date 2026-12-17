@@ -84,7 +84,7 @@ export default function MyPosts() {
   const { data: likeData, isPending: likePending } = useMyLikes()
   const { data: tilLikeData, isPending: tilLikePending } = useMyTilLikes()
   // 五栏 tab（文章/选题/TIL/收藏/点赞）：文章默认，选题单独不抢版面
-  const [tab, setTab] = useState<'posts' | 'todos' | 'topics' | 'tils' | 'favs' | 'likes'>('posts')
+  const [tab, setTab] = useState<'posts' | 'review' | 'todos' | 'topics' | 'tils' | 'favs' | 'likes'>('posts')
   const [target, setTarget] = useState<MyPostItem | null>(null)
   const [tilTarget, setTilTarget] = useState<MyTilItem | null>(null)
   const [topics, setTopics] = useState<AgentTopic[] | null>(null)
@@ -137,9 +137,9 @@ export default function MyPosts() {
       show(r.message || '草稿已写好', 'success')
       await queryClient.invalidateQueries({ queryKey: ['my-posts'] })
       await refreshTopics()
-      // 闭环：跳到文章栏并高亮刚生成的草稿
+      // 闭环：跳到「待审稿」栏并高亮刚生成的草稿
       if (r.post_id) {
-        setTab('posts')
+        setTab('review')
         setJustPickedId(r.post_id)
         setTimeout(() => setJustPickedId(null), 4000)
       }
@@ -242,6 +242,7 @@ export default function MyPosts() {
         {(
           [
             ['posts', `文章 · ${data?.list.length ?? 0}`],
+            ['review', `待审稿${agentDrafts.length ? ` · ${agentDrafts.length}` : ''}`],
             ['todos', `今日待办${todoCount ? ` · ${todoCount}` : ''}`],
             ['topics', `选题${pendingCount ? ` · ${pendingCount}` : ''}`],
             ['tils', `TIL · ${tilData?.list.length ?? 0}`],
@@ -261,7 +262,7 @@ export default function MyPosts() {
                     ? 'bg-pink/15 text-pink'
                     : key === 'tils'
                       ? 'bg-purple/15 text-purple'
-                      : key === 'topics' || key === 'todos'
+                      : key === 'topics' || key === 'todos' || key === 'review'
                         ? 'bg-orange/15 text-orange'
                         : 'bg-blue/10 text-blue'
                 : 'text-muted-foreground hover:text-foreground'
@@ -310,7 +311,7 @@ export default function MyPosts() {
               </div>
               <button
                 type="button"
-                onClick={() => setTab('posts')}
+                onClick={() => setTab('review')}
                 className="shrink-0 cursor-pointer rounded-md border border-purple/50 bg-card px-3 py-1.5 font-mono text-xs text-purple hover:border-purple"
               >
                 去审稿 →
@@ -459,24 +460,6 @@ export default function MyPosts() {
             </div>
           )}
 
-          {agentDrafts.length > 0 && (
-            <>
-              <p className="mt-8 mb-2 font-mono text-[11px] uppercase tracking-[0.18em] text-purple">
-                agent 草稿 · 待你审
-              </p>
-              <div className="flex flex-col gap-3">
-                {agentDrafts.map((post) => (
-                  <PostRow
-                    key={post.id}
-                    post={post}
-                    highlight={justPickedId === post.id}
-                    onDelete={() => setTarget(post)}
-                  />
-                ))}
-              </div>
-            </>
-          )}
-
           {humanDrafts.length > 0 && (
             <>
               <p className="mt-8 mb-2 font-mono text-[11px] uppercase tracking-[0.18em] text-orange">
@@ -501,6 +484,38 @@ export default function MyPosts() {
                 ))}
               </div>
             </>
+          )}
+        </>
+      )}
+
+      {/* —— 待审稿：Agent 产稿单独一栏，和「文章」分开 —— */}
+      {tab === 'review' && (
+        <>
+          <div className="mt-8">
+            <p className="font-mono text-sm text-muted-foreground">$ agent drafts · 待你审</p>
+            <h2 className="mt-2 text-2xl font-extrabold tracking-tight">Agent 草稿</h2>
+            <p className="mt-1.5 max-w-[520px] text-[13px] text-muted-foreground">
+              机器写的初稿都在这里。点「去审 / 编辑」改事实和口吻，改完你再决定发不发。
+            </p>
+          </div>
+          {agentDrafts.length === 0 && (
+            <div className="mt-6 rounded-xl border border-dashed border-line bg-card p-10 text-center">
+              <p className="text-[13px] text-muted-foreground">
+                暂无待审稿。去「选题」选一张卡，Agent 会写到这里。
+              </p>
+            </div>
+          )}
+          {agentDrafts.length > 0 && (
+            <div className="mt-6 flex flex-col gap-3">
+              {agentDrafts.map((post) => (
+                <PostRow
+                  key={post.id}
+                  post={post}
+                  highlight={justPickedId === post.id}
+                  onDelete={() => setTarget(post)}
+                />
+              ))}
+            </div>
           )}
         </>
       )}
