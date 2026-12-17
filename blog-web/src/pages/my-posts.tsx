@@ -383,6 +383,17 @@ export default function MyPosts() {
             </button>
             <button
               type="button"
+              onClick={() => setLibOpen((v) => !v)}
+              className={`cursor-pointer rounded-md border px-3 py-1.5 font-mono text-xs transition-colors ${
+                libOpen
+                  ? 'border-purple bg-purple/10 text-purple'
+                  : 'border-line text-muted-foreground hover:border-purple hover:text-purple'
+              }`}
+            >
+              题库（含已弃）{library.length ? ` ${library.length}` : ''}
+            </button>
+            <button
+              type="button"
               disabled={genBusy}
               onClick={genTopics}
               className="cursor-pointer rounded-md border border-purple/50 bg-card px-3 py-1.5 font-mono text-xs text-purple transition-colors hover:border-purple disabled:opacity-50"
@@ -464,59 +475,50 @@ export default function MyPosts() {
                 ))}
               </ul>
             )}
-
-            {/* 题库：出过的题都留着，含已弃可捞回 */}
-            <div className="mt-6 border-t border-dashed border-line pt-4">
-              <button
-                type="button"
-                onClick={() => setLibOpen((v) => !v)}
-                className="cursor-pointer rounded-md border border-line px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:border-purple hover:text-purple"
-              >
-                题库（含已弃）{library.length ? ` ${library.length}` : ''} {libOpen ? '▴' : '▾'}
-              </button>
-              {libOpen && (
-                <>
-                  <p className="mt-2 text-[12px] text-muted-foreground">
-                    出过的题都留档；「重新入列」不重新生成、不费额度。
-                  </p>
-                  {library.length === 0 && (
-                    <p className="mt-2 text-[12px] text-muted-foreground">题库还空着。</p>
-                  )}
-                  <ul className="mt-3 flex flex-col gap-2">
-                    {library.map((t) => (
-                      <li
-                        key={t.id}
-                        className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-line bg-card px-3 py-2"
-                      >
-                        <span
-                          className={`rounded-full px-2 py-0.5 font-mono text-[10px] ${
-                            t.status === 'picked'
-                              ? 'border border-green/40 bg-green/10 text-green'
-                              : t.status === 'rejected'
-                                ? 'border border-pink/40 bg-pink/10 text-pink'
-                                : 'border border-blue/40 bg-blue/10 text-blue'
-                          }`}
-                        >
-                          {t.status === 'picked' ? '已选' : t.status === 'rejected' ? '已弃' : '待选'}
-                        </span>
-                        <span className="min-w-0 flex-1 truncate text-[13px]">{t.title}</span>
-                        {t.status === 'rejected' && (
-                          <button
-                            type="button"
-                            disabled={topicBusy === t.id}
-                            onClick={() => doRevive(t)}
-                            className="shrink-0 cursor-pointer rounded-md border border-line px-2.5 py-1 font-mono text-[11px] text-muted-foreground hover:border-green hover:text-green disabled:opacity-50"
-                          >
-                            {topicBusy === t.id ? '…' : '重新入列'}
-                          </button>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </div>
           </>
+        )}
+
+        {/* 题库面板：右上角按钮开关，出过的题都留着，含已弃可捞回 */}
+        {libOpen && (
+          <div className="mt-6 border-t border-dashed border-line pt-4">
+            <p className="text-[12px] text-muted-foreground">
+              出过的题都留档；「重新入列」不重新生成、不费额度。
+            </p>
+            {library.length === 0 && (
+              <p className="mt-2 text-[12px] text-muted-foreground">题库还空着。</p>
+            )}
+            <ul className="mt-3 flex flex-col gap-2">
+              {library.map((t) => (
+                <li
+                  key={t.id}
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-line bg-card px-3 py-2"
+                >
+                  <span
+                    className={`rounded-full px-2 py-0.5 font-mono text-[10px] ${
+                      t.status === 'picked'
+                        ? 'border border-green/40 bg-green/10 text-green'
+                        : t.status === 'rejected'
+                          ? 'border border-pink/40 bg-pink/10 text-pink'
+                          : 'border border-blue/40 bg-blue/10 text-blue'
+                    }`}
+                  >
+                    {t.status === 'picked' ? '已选' : t.status === 'rejected' ? '已弃' : '待选'}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-[13px]">{t.title}</span>
+                  {t.status === 'rejected' && (
+                    <button
+                      type="button"
+                      disabled={topicBusy === t.id}
+                      onClick={() => doRevive(t)}
+                      className="shrink-0 cursor-pointer rounded-md border border-line px-2.5 py-1 font-mono text-[11px] text-muted-foreground hover:border-green hover:text-green disabled:opacity-50"
+                    >
+                      {topicBusy === t.id ? '…' : '重新入列'}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </section>
       )}
