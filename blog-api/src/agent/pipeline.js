@@ -7,6 +7,7 @@ const { randomUUID } = require('node:crypto');
 const { db } = require('../db');
 const { webSearch, providerName } = require('./search');
 const { markNodeDone, loadThread, clearThread } = require('./checkpoint');
+const { chat, isMock } = require('../llm');
 
 const NODE_ORDER = ['select_topic', 'research', 'build_outline', 'write_draft', 'save_draft'];
 
@@ -96,40 +97,107 @@ async function research(state) {
 }
 
 async function outline(state) {
-    const outline = [
+    const t0 = Date.now();
+    let outline = [
         '一句话说清问题',
         '为什么常见做法会翻车',
         '一套可抄的拆法',
         '什么时候不该用',
     ];
+    if (!isMock()) {
+        try {
+            const text = await chat([{
+                role: 'user',
+                content: `为技术短文列大纲。标题：${state.topic.title}
+切入点：${state.topic.angle}
+只要 3~4 个二级标题，短句，不要序号前缀，不要解释。
+JSON 数组返回，例如 ["问题","常见坑","怎么改","别这么用"]`,
+            }]);
+            const m = text.match(/\[[\s\S]*\]/);
+            const arr = m ? JSON.parse(m[0]) : [];
+            if (Array.isArray(arr) && arr.length >= 2) {
+                outline = arr.map(String).map((s) => s.replace(/^\d+[.、]\s*/, '')).slice(0, 5);
+            }
+        } catch { /* 用默认大纲 */ }
+    }
     recordMetric(state.run_id, 'outline_sections', outline.length);
     return { outline };
 }
 
+// 言简意赅：短句、可执行、去水词。资料不够就明说，不瞎编。
+const WRITE_RULES = `写作要求（必须遵守）：
+- 中文技术短文，400~700 字正文（不含标题和参考）
+- 言简意赅：一句能说清的不用两句；删掉「众所周知/随着发展/非常重要」等水词
+- 每节 2~4 句，优先结论和做法，少铺垫
+- 用具体例子（一条命令/一段伪代码/一个场景），不要空泛形容
+- 不确定的写「待核实」，禁止编造事实和链接
+- Markdown：一个开头引用句 + 2~4 个 ## 小节 + 「## 参考」列表`;
+
 async function writeDraft(state) {
     const t0 = Date.now();
     const { run_id, topic, notes, outline } = state;
-    // 引用块：notes 带 url/title，正文里能溯源（引用覆盖率指标以后按这里算）
     const citations = notes.slice(0, 6).map((n, i) => `- [${i + 1}] [${n.title || n.source}](${n.source})：${n.claim}`);
-    const body = [
-        `> ${topic.angle}`,
-        '',
-        `写给：${topic.audience}。为什么现在写：${topic.why_now}`,
-        '',
-        ...outline.map((sec, i) => {
-            const note = notes[i] || notes[i % Math.max(notes.length, 1)];
-            const claim = note?.claim || '（本节点待补调研笔记）';
-            const src = note ? `（来源：${note.source}）` : '';
-            return `## ${i + 1}. ${sec}\n\n${claim}${src}\n`;
-        }),
-        '',
-        '## 参考',
-        ...(citations.length ? citations : ['- （无外部来源，本轮调研为空）']),
-        '',
-        '---',
-        `keywords: ${topic.keywords.join(' / ')}`,
-        `run: ${run_id}`,
-    ].join('\n');
+    let body = '';
+    let usedLlm = false;
+
+    if (!isMock()) {
+        try {
+            const noteBlock = notes.slice(0, 8)
+                .map((n, i) => `[${i + 1}] ${n.title || n.source}\n${n.claim}\n来源 ${n.source}`)
+                .join('\n\n');
+            const text = await chat([{
+                role: 'user',
+                content: `请写一篇技术短文草稿。
+
+标题：${topic.title}
+切入点：${topic.angle}
+读者：${topic.audience}
+
+大纲：
+${outline.map((s, i) => `${i + 1}. ${s}`).join('\n')}
+
+调研笔记：
+${noteBlock || '（无笔记，按通用经验写，并在文末说明）'}
+
+${WRITE_RULES}
+
+直接输出 Markdown 正文，不要包在 JSON 里。`,
+            }]);
+            // 只取正文：防止模型又包一层说明
+            body = text.trim().replace(/^```(?:markdown|md)?\n?/i, '').replace(/\n?```$/, '').trim();
+            if (body.length >= 120) {
+                usedLlm = true;
+                // 文末补「参考」与 run 标记（模型可能已写参考，就不再重复）
+                if (!/^##\s*参考/m.test(body)) {
+                    body += `\n\n## 参考\n${citations.join('\n') || '- （无外部来源）'}`;
+                }
+                body += `\n\n---\nrun: ${run_id}`;
+            }
+        } catch { /* 回退模板 */ }
+    }
+
+    if (!usedLlm) {
+        body = [
+            `> ${topic.angle}`,
+            '',
+            `写给：${topic.audience}。为什么现在写：${topic.why_now}`,
+            '',
+            ...outline.map((sec, i) => {
+                const note = notes[i] || notes[i % Math.max(notes.length, 1)];
+                const claim = note?.claim || '（本节点待补调研笔记）';
+                const src = note ? `（来源：${note.source}）` : '';
+                return `## ${i + 1}. ${sec}\n\n${claim}${src}\n`;
+            }),
+            '',
+            '## 参考',
+            ...(citations.length ? citations : ['- （无外部来源，本轮调研为空）']),
+            '',
+            '---',
+            `keywords: ${topic.keywords.join(' / ')}`,
+            `run: ${run_id}`,
+        ].join('\n');
+    }
+
     const draft = {
         title: topic.title,
         content: body,
@@ -137,8 +205,9 @@ async function writeDraft(state) {
         category: 'engineering',
         tags: topic.keywords.slice(0, 3),
     };
-    recordMetric(state.run_id, 'write_ms', Date.now() - t0, `chars=${body.length} notes=${notes.length}`);
+    recordMetric(state.run_id, 'write_ms', Date.now() - t0, `chars=${body.length} notes=${notes.length} llm=${usedLlm ? 1 : 0}`);
     recordMetric(state.run_id, 'draft_chars', body.length);
+    recordMetric(state.run_id, 'write_llm', usedLlm ? 1 : 0);
     return { draft };
 }
 
