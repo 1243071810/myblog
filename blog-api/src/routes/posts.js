@@ -72,7 +72,7 @@ router.get('/', optionalAuth, (req, res) => {
 // 注意：必须放在 /:id 之前，否则 "mine" 会被当成 id
 router.get('/mine', auth, (req, res) => {
     const list = db.prepare(`
-        SELECT id, title, summary, status, reading_minutes, created_at, updated_at
+        SELECT id, title, summary, status, reading_minutes, created_at, updated_at, agent_run_id
         FROM posts WHERE author_id = ? ORDER BY id DESC
     `).all(req.user.id);
     res.json({ list });

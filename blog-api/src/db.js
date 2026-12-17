@@ -93,6 +93,23 @@ db.exec(`
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (user_id, til_id)
   );
+  CREATE TABLE IF NOT EXISTS agent_runs (
+    run_id      TEXT PRIMARY KEY,
+    status      TEXT NOT NULL DEFAULT 'running',
+    topic       TEXT,
+    post_id     INTEGER,
+    error       TEXT,
+    created_at  TEXT DEFAULT CURRENT_TIMESTAMP,
+    finished_at TEXT
+  );
+  CREATE TABLE IF NOT EXISTS agent_metrics (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id     TEXT NOT NULL,
+    metric     TEXT NOT NULL,
+    value      REAL,
+    detail     TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+  );
 `);
 
 // posts 补列（系列归属 + 系列内顺序 + 分类）。已有库跑这段只补列，不重建表、不丢数据。
@@ -114,6 +131,10 @@ if (!postCols.includes('ai_questions')) {
 if (!postCols.includes('views')) {
     // 轻量阅读量：详情被非作者打开就 +1（全站总阅读 = SUM(views)）
     db.exec('ALTER TABLE posts ADD COLUMN views INTEGER NOT NULL DEFAULT 0');
+}
+if (!postCols.includes('agent_run_id')) {
+    // Agent 产出的草稿带 run_id：幂等键（同一 run 不重复写稿），/my 可标「机器草稿」
+    db.exec('ALTER TABLE posts ADD COLUMN agent_run_id TEXT');
 }
 
 // users 补列：微信登录的 openid（每用户每小程序唯一，微信身份 ↔ 本站账号的映射）

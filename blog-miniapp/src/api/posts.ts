@@ -33,6 +33,8 @@ export interface MyPostItem {
   reading_minutes: number | null
   created_at: string
   updated_at: string
+  /** Agent 产稿带的 run_id（阶段⑥幂等键） */
+  agent_run_id: string | null
 }
 
 export function fetchMyPosts() {

@@ -166,6 +166,14 @@ export default function MyPosts() {
             className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-card p-[18px_22px] transition-colors hover:border-blue"
           >
             <StatusBadge status={post.status} />
+            {post.agent_run_id && (
+              <span
+                title={post.agent_run_id}
+                className="rounded-full border border-purple/40 bg-purple/10 px-2.5 py-0.5 font-mono text-[11px] text-purple"
+              >
+                agent {post.agent_run_id.slice(0, 8)}
+              </span>
+            )}
             <Link to={`/posts/${post.id}`} className="min-w-0 flex-1 font-bold transition-colors hover:text-blue">
               {post.title}
             </Link>

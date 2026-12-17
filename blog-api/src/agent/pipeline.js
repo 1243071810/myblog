@@ -1,0 +1,192 @@
+// 【阶段⑥】内容生产线最小闭环：LangGraph.js 五节点（选题→调研→大纲→写作→入库）。
+// 本步全部 mock（不联网、不烧 token），先把「可跑 + run_id 幂等 + 指标落表」立住；
+// 下一步再把 research 换成真实搜索。
+// 幂等：interrupt/resume 会让节点函数重跑，写草稿前按 run_id 查 posts.agent_run_id，有则跳过。
+const { StateGraph, Annotation, START, END } = require('@langchain/langgraph');
+const { randomUUID } = require('node:crypto');
+const { db } = require('../db');
+
+// 每个字段都是「节点写增量、reducer 取后写覆盖」——节点别整个 state 重写别人的字段
+const RunState = Annotation.Root({
+    run_id: Annotation({ reducer: (a, b) => b ?? a, default: () => '' }),
+    author_id: Annotation({ reducer: (a, b) => b ?? a, default: () => 0 }),
+    topic: Annotation({ reducer: (a, b) => b ?? a, default: () => null }),
+    notes: Annotation({ reducer: (a, b) => b ?? a, default: () => [] }),
+    outline: Annotation({ reducer: (a, b) => b ?? a, default: () => [] }),
+    draft: Annotation({ reducer: (a, b) => b ?? a, default: () => null }),
+    post_id: Annotation({ reducer: (a, b) => b ?? a, default: () => null }),
+    skipped: Annotation({ reducer: (a, b) => b ?? a, default: () => false }),
+});
+
+function recordMetric(runId, metric, value, detail) {
+    db.prepare('INSERT INTO agent_metrics (run_id, metric, value, detail) VALUES (?, ?, ?, ?)')
+        .run(runId, metric, value, detail ? String(detail) : null);
+}
+
+// —— mock 选题：从固定池里按已有文章数错开，保证「能跑」而不是「跑得好」 ——
+const TOPIC_POOL = [
+    {
+        title: '把长任务拆成可恢复的节点：状态机式异步流程',
+        angle: '从「一条大 promise」改成「图 + 状态 + 幂等键」',
+        audience: '写过后端异步任务、被「跑到一半失败」坑过的人',
+        keywords: ['状态机', '幂等', '异步'],
+        why_now: '个人博客正在做 Agent 流水线，正好拿真实场景练手',
+    },
+    {
+        title: '草稿为什么必须人工发布：自动写的文，人要负什么责',
+        angle: '不是「AI 写得不好」，是「责任链在谁」',
+        audience: '想用 AI 量产内容、又怕翻车的独立作者',
+        keywords: ['审核', '责任', '草稿'],
+        why_now: '内容生产线一开，第一个要定的就是边界',
+    },
+    {
+        title: '指标埋点为什么第一天就要落表：后补没有基线',
+        angle: '没有基线的改进都是感觉',
+        audience: '做过性能优化/写作复盘却拿不出对比数据的人',
+        keywords: ['埋点', '基线', '复盘'],
+        why_now: '阶段⑥开工顺序里被标了「必做」',
+    },
+];
+
+async function selectTopic(state) {
+    const n = db.prepare("SELECT COUNT(*) AS c FROM posts WHERE agent_run_id IS NOT NULL").get().c;
+    const topic = TOPIC_POOL[n % TOPIC_POOL.length];
+    recordMetric(state.run_id, 'select_topic', 1, topic.title);
+    return { topic };
+}
+
+async function research(state) {
+    // mock 调研：假装读了 3 个来源，正文后面可当「引用」
+    const t0 = Date.now();
+    const notes = [
+        { source: 'mock://note/1', claim: '幂等键让「重跑」不再产生重复副作用' },
+        { source: 'mock://note/2', claim: '人工审核是发布责任链的一环，不是效率瓶颈' },
+        { source: 'mock://note/3', claim: '指标从第 1 天记，第 30 天才有对比' },
+    ];
+    recordMetric(state.run_id, 'research_ms', Date.now() - t0, `mock notes=${notes.length}`);
+    recordMetric(state.run_id, 'citation_count', notes.length);
+    return { notes };
+}
+
+async function outline(state) {
+    const outline = [
+        '一句话说清问题',
+        '为什么常见做法会翻车',
+        '一套可抄的拆法',
+        '什么时候不该用',
+    ];
+    recordMetric(state.run_id, 'outline_sections', outline.length);
+    return { outline };
+}
+
+async function writeDraft(state) {
+    const t0 = Date.now();
+    const { topic, notes, outline } = state;
+    const body = [
+        `> ${topic.angle}`,
+        '',
+        `写给：${topic.audience}。为什么现在写：${topic.why_now}`,
+        '',
+        ...outline.map((sec, i) => {
+            const note = notes[i % notes.length];
+            return `## ${i + 1}. ${sec}\n\n${note.claim}（来源：${note.source}）\n`;
+        }),
+        '',
+        '---',
+        `keywords: ${topic.keywords.join(' / ')}`,
+    ].join('\n');
+    const draft = {
+        title: topic.title,
+        content: body,
+        summary: topic.angle,
+        category: 'engineering',
+        tags: topic.keywords.slice(0, 3),
+    };
+    recordMetric(state.run_id, 'write_ms', Date.now() - t0, `chars=${body.length}`);
+    recordMetric(state.run_id, 'draft_chars', body.length);
+    return { draft };
+}
+
+async function saveDraft(state) {
+    const { run_id, author_id, draft, topic } = state;
+    // 幂等：同一 run 已经写过稿就跳过（resume/重跑不产生第二篇）
+    const exists = db.prepare('SELECT id, title FROM posts WHERE agent_run_id = ?').get(run_id);
+    if (exists) {
+        recordMetric(run_id, 'save_draft', 0, `skipped exists post_id=${exists.id}`);
+        return { post_id: exists.id, skipped: true };
+    }
+
+    const minutes = Math.max(1, Math.ceil(draft.content.length / 400));
+    const result = db.prepare(`
+        INSERT INTO posts (title, content, summary, reading_minutes, status, category, author_id, agent_run_id)
+        VALUES (?, ?, ?, ?, 'draft', ?, ?, ?)
+    `).run(draft.title, draft.content, draft.summary, minutes, draft.category, author_id, run_id);
+    const id = Number(result.lastInsertRowid);
+
+    // 标签走现有工具（≤3），不进搜索索引——草稿不该被公开搜到
+    const { setPostTags, normalizeTags } = require('../tag-utils');
+    setPostTags(id, normalizeTags(draft.tags, 3));
+
+    recordMetric(run_id, 'save_draft', 1, `post_id=${id}`);
+    recordMetric(run_id, 'token_cost', 0, 'mock=0（接真模型后改记 token）');
+    return { post_id: id };
+}
+
+function buildGraph() {
+    // 节点名不能和 state 字段同名（LangGraph 校验）：outline 字段 ↔ build_outline 节点
+    return new StateGraph(RunState)
+        .addNode('select_topic', selectTopic)
+        .addNode('research', research)
+        .addNode('build_outline', outline)
+        .addNode('write_draft', writeDraft)
+        .addNode('save_draft', saveDraft)
+        .addEdge(START, 'select_topic')
+        .addEdge('select_topic', 'research')
+        .addEdge('research', 'build_outline')
+        .addEdge('build_outline', 'write_draft')
+        .addEdge('write_draft', 'save_draft')
+        .addEdge('save_draft', END)
+        .compile();
+}
+
+const graph = buildGraph();
+
+// 手动触发一条 run：同步跑完（mock 节点都是毫秒级），返回最终状态
+async function runOnce({ authorId, runId }) {
+    const run_id = runId || randomUUID();
+    // 幂等入口：run_id 已存在且已完成 → 不重跑（调用方可当「重复提交」处理）
+    const existing = db.prepare('SELECT * FROM agent_runs WHERE run_id = ?').get(run_id);
+    if (existing && existing.status === 'done') {
+        return { run_id, status: 'done', post_id: existing.post_id, reused: true };
+    }
+    if (!existing) {
+        db.prepare('INSERT INTO agent_runs (run_id, status, topic) VALUES (?, ?, ?)').run(run_id, 'running', null);
+    } else {
+        db.prepare("UPDATE agent_runs SET status = 'running', error = NULL WHERE run_id = ?").run(run_id);
+    }
+
+    const t0 = Date.now();
+    try {
+        const final = await graph.invoke({ run_id, author_id: authorId });
+        db.prepare(`
+            UPDATE agent_runs
+            SET status = 'done', topic = ?, post_id = ?, finished_at = CURRENT_TIMESTAMP
+            WHERE run_id = ?
+        `).run(final.topic?.title ?? null, final.post_id, run_id);
+        recordMetric(run_id, 'total_ms', Date.now() - t0, final.skipped ? 'idempotent-skip' : 'written');
+        return {
+            run_id,
+            status: 'done',
+            post_id: final.post_id,
+            skipped: !!final.skipped,
+            topic: final.topic,
+        };
+    } catch (e) {
+        db.prepare("UPDATE agent_runs SET status = 'failed', error = ?, finished_at = CURRENT_TIMESTAMP WHERE run_id = ?")
+            .run(String(e?.message || e), run_id);
+        recordMetric(run_id, 'failed', 1, String(e?.message || e));
+        throw e;
+    }
+}
+
+module.exports = { runOnce, graph };
