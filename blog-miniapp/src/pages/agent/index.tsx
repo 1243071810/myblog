@@ -6,7 +6,7 @@ import { View, Text } from '@tarojs/components'
 import NavBar from '../../components/nav-bar'
 import { currentUser } from '../../api/auth'
 import { fetchPosts, fetchMyPosts, publishPost } from '../../api/posts'
-import { fetchAgentTopics, generateAgentTopics, pickAgentTopic, rejectAgentTopic, type AgentTopic } from '../../api/agent'
+import { fetchAgentTopics, generateAgentTopics, pickAgentTopic, rejectAgentTopic, reviveAgentTopic, type AgentTopic } from '../../api/agent'
 import type { MyPostItem } from '../../api/posts'
 import { isTopicsBusy, setTopicsBusy, onTopicsBusy, notifyTopicsChanged } from '../../lib/agent-bus'
 import { api } from '../../api/client'
@@ -20,6 +20,7 @@ export default function AgentBoard() {
   const [user] = useState(currentUser())
   const [topics, setTopics] = useState<AgentTopic[]>([])
   const [picked, setPicked] = useState<AgentTopic[]>([])
+  const [lib, setLib] = useState<AgentTopic[]>([])
   const [drafts, setDrafts] = useState<MyPostItem[]>([])
   const [viewsTotal, setViewsTotal] = useState<number | null>(null)
   const [postTotal, setPostTotal] = useState(0)
@@ -49,6 +50,8 @@ export default function AgentBoard() {
       ])
       setTopics(t.list)
       setPicked(pickedRes.list.slice(0, 5))
+      const all = await fetchAgentTopics()
+      setLib(all.list.filter((x) => x.status === 'rejected').slice(0, 20))
       setDrafts(mine.list.filter((p) => p.status === 'draft'))
       setPostTotal(posts.total)
       setViewsTotal(posts.views_total ?? 0)
@@ -183,6 +186,18 @@ export default function AgentBoard() {
       notifyTopicsChanged()
       Taro.showToast({ title: '已发布', icon: 'success' })
     }
+  }
+
+  const revive = (t: AgentTopic) => {
+    setBusy(t.id)
+    reviveAgentTopic(t.id)
+      .then(async () => {
+        await load()
+        notifyTopicsChanged()
+        Taro.showToast({ title: '已重新入列', icon: 'success' })
+      })
+      .catch((e) => Taro.showToast({ title: (e as Error)?.message || '失败', icon: 'none' }))
+      .finally(() => setBusy(null))
   }
 
   const publishAll = async () => {
@@ -334,6 +349,26 @@ export default function AgentBoard() {
                           {t.keywords?.length ? ` · ${t.keywords.map((k) => `#${k}`).join(' ')}` : ''}
                         </Text>
                       )}
+                    </View>
+                  ))}
+                </View>
+              )}
+
+              {lib.length > 0 && (
+                <View>
+                  <Text className="sec-title">$ library · 题库（已弃）</Text>
+                  <Text className="hint">烧 token 出过的题都留着；「入列」不花钱。</Text>
+                  {lib.map((t) => (
+                    <View className="card" key={t.id}>
+                      <Text className="title">{t.title}</Text>
+                      <View className="btn-row">
+                        <View
+                          className={`btn ok ${busy === t.id ? 'busy' : ''}`}
+                          onClick={() => busy !== t.id && revive(t)}
+                        >
+                          {busy === t.id ? '…' : '重新入列'}
+                        </View>
+                      </View>
                     </View>
                   ))}
                 </View>

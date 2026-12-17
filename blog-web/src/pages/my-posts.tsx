@@ -11,6 +11,7 @@ import {
   generateAgentTopics,
   pickAgentTopic,
   rejectAgentTopic,
+  reviveAgentTopic,
   type AgentTopic,
 } from '@/api/agent'
 import ConfirmModal from '@/components/confirm-modal'
@@ -97,6 +98,8 @@ export default function MyPosts() {
   const [target, setTarget] = useState<MyPostItem | null>(null)
   const [tilTarget, setTilTarget] = useState<MyTilItem | null>(null)
   const [topics, setTopics] = useState<AgentTopic[] | null>(null)
+  const [library, setLibrary] = useState<AgentTopic[]>([])
+  const [libOpen, setLibOpen] = useState(false)
   const [topicBusy, setTopicBusy] = useState<number | null>(null)
   const [genBusy, setGenBusy] = useState(false)
   const [topicsOpen, setTopicsOpen] = useState(true)
@@ -110,17 +113,30 @@ export default function MyPosts() {
   const pendingCount = topics?.length ?? 0
   const todoCount = pendingCount + agentDrafts.length
 
-  // 选题卡：进页面拉 pending；出卡/选/弃后本地刷新
   useEffect(() => {
-    fetchAgentTopics('pending')
-      .then((d) => setTopics(d.list))
-      .catch(() => setTopics([]))
+    refreshTopics()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  const doRevive = async (t: AgentTopic) => {
+    setTopicBusy(t.id)
+    try {
+      const r = await reviveAgentTopic(t.id)
+      show(r.message || '已重新入列', 'success')
+      await refreshTopics()
+    } catch (err) {
+      show(errText(err), 'error')
+    } finally {
+      setTopicBusy(null)
+    }
+  }
 
   const refreshTopics = async () => {
     try {
       const d = await fetchAgentTopics('pending')
       setTopics(d.list)
+      const all = await fetchAgentTopics()
+      setLibrary(all.list.filter((t) => t.status !== 'pending'))
     } catch {
       /* 列表失败不挡页面 */
     }
@@ -447,6 +463,56 @@ export default function MyPosts() {
                 ))}
               </ul>
             )}
+
+            {/* 题库：烧 token 出过的题都在，弃了也能捞回 */}
+            <div className="mt-6 border-t border-dashed border-line pt-4">
+              <button
+                type="button"
+                onClick={() => setLibOpen((v) => !v)}
+                className="cursor-pointer rounded-md border border-line px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:border-purple hover:text-purple"
+              >
+                题库 · 曾出过的卡 {library.length ? `(${library.length})` : ''} {libOpen ? '▴' : '▾'}
+              </button>
+              {libOpen && (
+                <>
+                  <p className="mt-2 text-[12px] text-muted-foreground">
+                    LLM 出题烧 token，弃掉的也留着；「重新入列」不花钱。
+                  </p>
+                  {library.length === 0 && (
+                    <p className="mt-2 text-[12px] text-muted-foreground">题库还空着（只记已弃/已选）。</p>
+                  )}
+                  <ul className="mt-3 flex flex-col gap-2">
+                    {library.map((t) => (
+                      <li
+                        key={t.id}
+                        className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-line bg-card px-3 py-2"
+                      >
+                        <span
+                          className={`rounded-full px-2 py-0.5 font-mono text-[10px] ${
+                            t.status === 'picked'
+                              ? 'border border-green/40 bg-green/10 text-green'
+                              : 'border border-line text-muted-foreground'
+                          }`}
+                        >
+                          {t.status === 'picked' ? '已选' : '已弃'}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate text-[13px]">{t.title}</span>
+                        {t.status === 'rejected' && (
+                          <button
+                            type="button"
+                            disabled={topicBusy === t.id}
+                            onClick={() => doRevive(t)}
+                            className="shrink-0 cursor-pointer rounded-md border border-line px-2.5 py-1 font-mono text-[11px] text-muted-foreground hover:border-green hover:text-green disabled:opacity-50"
+                          >
+                            {topicBusy === t.id ? '…' : '重新入列'}
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
           </>
         )}
       </section>

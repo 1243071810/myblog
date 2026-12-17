@@ -11,7 +11,7 @@ const express = require('express');
 const { db } = require('../db');
 const { auth } = require('../middleware/auth');
 const { runOnce } = require('../agent/pipeline');
-const { generateTopics, generateTopicsAsync, listTopics, getTopic, rejectTopic, pickTopic } = require('../agent/topics');
+const { generateTopics, generateTopicsAsync, listTopics, getTopic, rejectTopic, reviveTopic, pickTopic } = require('../agent/topics');
 
 const router = express.Router();
 
@@ -117,6 +117,14 @@ router.post('/topics/:id/reject', auth, (req, res) => {
     const t = rejectTopic(Number(req.params.id));
     if (!t) return res.status(404).json({ message: '选题卡不存在' });
     res.json({ message: t.changed ? '已丢弃，下次不再出' : `已处理过（${t.status}）`, topic: t });
+});
+
+// 题库回收（需登录）：弃掉的重新入列 pending，不烧 LLM
+router.post('/topics/:id/revive', auth, (req, res) => {
+    const t = reviveTopic(Number(req.params.id));
+    if (!t) return res.status(404).json({ message: '选题卡不存在' });
+    if (t.blocked) return res.status(400).json({ message: t.blocked, topic: t });
+    res.json({ message: t.changed ? '已重新入列' : '本就在待选', topic: t });
 });
 
 module.exports = router;

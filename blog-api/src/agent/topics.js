@@ -257,12 +257,22 @@ function getTopic(id) {
     return r ? fromRow(r) : null;
 }
 
-/** 弃卡：记住不要了，下次 generate 不再出同题 */
+/** 弃卡：记住不要了，下次 generate 不再出同题；可 revive 捞回 */
 function rejectTopic(id) {
     const t = getTopic(id);
     if (!t) return null;
     if (t.status !== 'pending') return { ...t, changed: false };
     db.prepare("UPDATE agent_topics SET status = 'rejected', decided_at = CURRENT_TIMESTAMP WHERE id = ?").run(id);
+    return { ...getTopic(id), changed: true };
+}
+
+/** 题库回收：弃掉的/已选完的，重新入列 pending（省一次 LLM） */
+function reviveTopic(id) {
+    const t = getTopic(id);
+    if (!t) return null;
+    if (t.status === 'pending') return { ...t, changed: false };
+    if (t.status === 'picked') return { ...t, changed: false, blocked: '已选中写稿，不能重复入列' };
+    db.prepare("UPDATE agent_topics SET status = 'pending', decided_at = NULL WHERE id = ?").run(id);
     return { ...getTopic(id), changed: true };
 }
 
@@ -286,6 +296,7 @@ module.exports = {
     listTopics,
     getTopic,
     rejectTopic,
+    reviveTopic,
     pickTopic,
     fromRow,
 };

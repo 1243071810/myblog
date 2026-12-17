@@ -45,3 +45,8 @@ export function pickAgentTopic(id: number) {
 export function rejectAgentTopic(id: number) {
   return api<{ message: string; topic: AgentTopic }>(`/agent/topics/${id}/reject`, { method: 'POST' })
 }
+
+/** 题库回收：弃掉的重新入列（不烧 LLM） */
+export function reviveAgentTopic(id: number) {
+  return api<{ message: string; topic: AgentTopic }>(`/agent/topics/${id}/revive`, { method: 'POST' })
+}
