@@ -225,6 +225,27 @@ router.get('/:id', optionalAuth, (req, res) => {
         post.views = (post.views ?? 0) + 1;
     }
     post.tags = tagNamesFor('posts', 'post_id', [post.id])[post.id] ?? [];
+    // Agent 稿：带上选题卡字段（用在哪/读完能/写给），详情开头当导语
+    if (post.agent_run_id) {
+        const t = db.prepare(`
+            SELECT title, angle, audience, keywords, domain, scenarios, payoff, takes
+            FROM agent_topics WHERE run_id = ?
+        `).get(post.agent_run_id);
+        if (t) {
+            let keywords = [];
+            try { keywords = JSON.parse(t.keywords || '[]'); } catch { keywords = []; }
+            post.agent_topic = {
+                title: t.title,
+                angle: t.angle,
+                audience: t.audience,
+                keywords,
+                domain: t.domain,
+                scenarios: t.scenarios,
+                payoff: t.payoff,
+                takes: t.takes,
+            };
+        }
+    }
     res.json(post);
 });
 

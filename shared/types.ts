@@ -26,6 +26,17 @@ export interface Post extends PostListItem {
   /** 我赞过/藏过（未登录恒 false） */
   liked: boolean
   favorited: boolean
+  /** Agent 稿附带的选题卡导语（详情开头展示） */
+  agent_topic?: {
+    title: string
+    angle?: string | null
+    audience?: string | null
+    keywords: string[]
+    domain?: string | null
+    scenarios?: string | null
+    payoff?: string | null
+    takes?: string | null
+  } | null
 }
 
 /** 点赞/收藏的开关结果 */
