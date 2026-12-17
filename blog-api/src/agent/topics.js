@@ -1,0 +1,128 @@
+// 【阶段⑥】选题卡：先出便宜候选，人 pick 之后才跑贵的调研写作（对应 interrupt 人工审批）。
+// 卡片最小字段：title / angle / audience / keywords / why_now / status / score
+// 拒过的 title 不再入池（简单口味记忆）；pick 写回 run_id，和 posts.agent_run_id 串起来。
+const { randomUUID } = require('node:crypto');
+const { db } = require('../db');
+const { markNodeDone } = require('./checkpoint');
+
+// 和 pipeline 共用的 mock 选题池（下一步再换成数据驱动 + LLM 成卡）
+const TOPIC_POOL = [
+    {
+        title: '把长任务拆成可恢复的节点：状态机式异步流程',
+        angle: '从「一条大 promise」改成「图 + 状态 + 幂等键」',
+        audience: '写过后端异步任务、被「跑到一半失败」坑过的人',
+        keywords: ['状态机', '幂等', '异步'],
+        why_now: '个人博客正在做 Agent 流水线，正好拿真实场景练手',
+    },
+    {
+        title: '草稿为什么必须人工发布：自动写的文，人要负什么责',
+        angle: '不是「AI 写得不好」，是「责任链在谁」',
+        audience: '想用 AI 量产内容、又怕翻车的独立作者',
+        keywords: ['审核', '责任', '草稿'],
+        why_now: '内容生产线一开，第一个要定的就是边界',
+    },
+    {
+        title: '指标埋点为什么第一天就要落表：后补没有基线',
+        angle: '没有基线的改进都是感觉',
+        audience: '做过性能优化/写作复盘却拿不出对比数据的人',
+        keywords: ['埋点', '基线', '复盘'],
+        why_now: '阶段⑥开工顺序里被标了「必做」',
+    },
+    {
+        title: 'SQLite 写锁和「多库拆开」：个人项目够用的取舍',
+        angle: '不是上 Redis 才叫工程化',
+        audience: '单机跑博客、被 database is locked 折磨过的人',
+        keywords: ['SQLite', '写锁', '架构'],
+        why_now: 'Agent checkpointer 必须和业务库分开，踩过才写得出',
+    },
+];
+
+// 极简打分：和已点题重叠扣分，关键词新鲜度占位（下一步接覆盖度/表现数据）
+function scoreCard(topic) {
+    const titles = db.prepare("SELECT title FROM agent_topics WHERE status IN ('pending','picked')").all().map((r) => r.title);
+    const dup = titles.includes(topic.title) ? -10 : 0;
+    return 50 + dup + topic.keywords.length * 2;
+}
+
+function toRow(t, score) {
+    return {
+        title: t.title,
+        angle: t.angle,
+        audience: t.audience,
+        keywords: JSON.stringify(t.keywords || []),
+        why_now: t.why_now,
+        score,
+    };
+}
+
+function fromRow(r) {
+    let keywords = [];
+    try { keywords = JSON.parse(r.keywords || '[]'); } catch { keywords = []; }
+    return {
+        id: r.id,
+        title: r.title,
+        angle: r.angle,
+        audience: r.audience,
+        keywords,
+        why_now: r.why_now,
+        status: r.status,
+        score: r.score,
+        run_id: r.run_id,
+        created_at: r.created_at,
+        decided_at: r.decided_at,
+    };
+}
+
+/** 出 n 张候选卡（跳过 pending/picked/rejected 里已有的 title） */
+function generateTopics(n = 3) {
+    const existing = new Set(
+        db.prepare('SELECT title FROM agent_topics').all().map((r) => r.title),
+    );
+    const picked = [];
+    for (const t of TOPIC_POOL) {
+        if (picked.length >= n) break;
+        if (existing.has(t.title)) continue;
+        const score = scoreCard(t);
+        const info = db.prepare(`
+            INSERT INTO agent_topics (title, angle, audience, keywords, why_now, score)
+            VALUES (?, ?, ?, ?, ?, ?)
+        `).run(t.title, t.angle, t.audience, JSON.stringify(t.keywords), t.why_now, score);
+        picked.push({ id: Number(info.lastInsertRowid), ...t, score, status: 'pending' });
+    }
+    return picked;
+}
+
+function listTopics(status) {
+    const rows = status
+        ? db.prepare('SELECT * FROM agent_topics WHERE status = ? ORDER BY score DESC, id DESC').all(status)
+        : db.prepare('SELECT * FROM agent_topics ORDER BY score DESC, id DESC').all();
+    return rows.map(fromRow);
+}
+
+function getTopic(id) {
+    const r = db.prepare('SELECT * FROM agent_topics WHERE id = ?').get(id);
+    return r ? fromRow(r) : null;
+}
+
+/** 弃卡：记住不要了，下次 generate 不再出同题 */
+function rejectTopic(id) {
+    const t = getTopic(id);
+    if (!t) return null;
+    if (t.status !== 'pending') return { ...t, changed: false };
+    db.prepare("UPDATE agent_topics SET status = 'rejected', decided_at = CURRENT_TIMESTAMP WHERE id = ?").run(id);
+    return { ...getTopic(id), changed: true };
+}
+
+/** 选卡：pending → picked，并绑定 run_id（真正写稿由 pipeline 负责） */
+function pickTopic(id, runId) {
+    const t = getTopic(id);
+    if (!t) return null;
+    if (t.status === 'picked') return { topic: t, already: true, run_id: t.run_id };
+    if (t.status !== 'pending') return { topic: t, blocked: t.status };
+    const run_id = runId || randomUUID();
+    db.prepare("UPDATE agent_topics SET status = 'picked', run_id = ?, decided_at = CURRENT_TIMESTAMP WHERE id = ?")
+        .run(run_id, id);
+    return { topic: getTopic(id), run_id, already: false };
+}
+
+module.exports = { TOPIC_POOL, generateTopics, listTopics, getTopic, rejectTopic, pickTopic, fromRow };

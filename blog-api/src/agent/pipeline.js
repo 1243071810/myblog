@@ -203,7 +203,7 @@ const graph = buildGraph();
 // 手动触发一条 run：同步跑完（mock 节点都是毫秒级），返回最终状态
 // 返回形状始终一致：{ run_id, status, post_id, skipped, reused, topic, resumed_from }
 // 幂等：done 不重跑；running（进程被杀）从 checkpoint 起跳过已完成节点
-async function runOnce({ authorId, runId }) {
+async function runOnce({ authorId, runId, topic: presetTopic }) {
     const run_id = runId || randomUUID();
     const existing = db.prepare('SELECT * FROM agent_runs WHERE run_id = ?').get(run_id);
     if (existing && existing.status === 'done') {
@@ -223,21 +223,25 @@ async function runOnce({ authorId, runId }) {
     const isResume = done.length > 0;
 
     if (!existing) {
-        db.prepare('INSERT INTO agent_runs (run_id, status, topic) VALUES (?, ?, ?)').run(run_id, 'running', saved.topic?.title ?? null);
+        db.prepare('INSERT INTO agent_runs (run_id, status, topic) VALUES (?, ?, ?)').run(run_id, 'running', presetTopic?.title ?? saved.topic?.title ?? null);
     } else {
         db.prepare("UPDATE agent_runs SET status = 'running', error = NULL WHERE run_id = ?").run(run_id);
     }
 
-    const init = {
+    // 人工选卡场景：presetTopic 直接进 state，select_topic 记为已完成（不再自己挑题）
+    let init = {
         run_id,
         author_id: authorId,
-        topic: saved.topic ?? null,
+        topic: presetTopic ?? saved.topic ?? null,
         notes: saved.notes ?? [],
         outline: saved.outline ?? [],
         draft: saved.draft ?? null,
         post_id: saved.post_id ?? null,
         skipped: saved.skipped ?? false,
     };
+    if (presetTopic && !done.includes('select_topic')) {
+        markNodeDone(run_id, 'select_topic', init);
+    }
 
     const t0 = Date.now();
     try {

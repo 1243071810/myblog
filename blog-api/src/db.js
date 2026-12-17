@@ -102,6 +102,19 @@ db.exec(`
     created_at  TEXT DEFAULT CURRENT_TIMESTAMP,
     finished_at TEXT
   );
+  CREATE TABLE IF NOT EXISTS agent_topics (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    title       TEXT NOT NULL,
+    angle       TEXT,
+    audience    TEXT,
+    keywords    TEXT,
+    why_now     TEXT,
+    status      TEXT NOT NULL DEFAULT 'pending',
+    run_id      TEXT,
+    score       REAL DEFAULT 0,
+    created_at  TEXT DEFAULT CURRENT_TIMESTAMP,
+    decided_at  TEXT
+  );
   CREATE TABLE IF NOT EXISTS agent_metrics (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     run_id     TEXT NOT NULL,

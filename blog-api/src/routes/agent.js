@@ -2,15 +2,31 @@
 //   POST /api/agent/runs        手动触发一条 run（mock 流水线，写 draft）
 //   GET  /api/agent/runs        run 列表
 //   GET  /api/agent/runs/:id    run 详情 + 指标
+//   POST /api/agent/topics      出选题卡（便宜，不写稿）
+//   GET  /api/agent/topics      选题卡列表
+//   POST /api/agent/topics/:id/pick    人选卡 → 才跑调研写作
+//   POST /api/agent/topics/:id/reject  弃卡（记住，下次别再出）
 // 草稿不直接发布——只进 status=draft，走 /my 人工审。
 const express = require('express');
 const { db } = require('../db');
 const { auth } = require('../middleware/auth');
 const { runOnce } = require('../agent/pipeline');
+const { generateTopics, listTopics, getTopic, rejectTopic, pickTopic } = require('../agent/topics');
 
 const router = express.Router();
 
-// 手动触发（需登录）：body 可带 run_id 重复调用以验证幂等
+function topicToState(t) {
+    return {
+        title: t.title,
+        angle: t.angle,
+        audience: t.audience,
+        keywords: t.keywords,
+        why_now: t.why_now,
+        queries: [t.title, ...(t.keywords || [])],
+    };
+}
+
+// 手动触发（需登录）：body 可带 run_id 重复调用以验证幂等；带 topic_id 则用已选卡
 router.post('/runs', auth, async (req, res) => {
     const runId = req.body?.run_id ? String(req.body.run_id) : undefined;
     try {
@@ -39,6 +55,49 @@ router.get('/runs/:id', auth, (req, res) => {
     const metrics = db.prepare('SELECT metric, value, detail, created_at FROM agent_metrics WHERE run_id = ? ORDER BY id')
         .all(run.run_id);
     res.json({ ...run, metrics });
+});
+
+// —— 选题卡（人工审批）——
+
+// 出候选卡（需登录）：便宜，只写 agent_topics，不触发调研
+router.post('/topics', auth, (req, res) => {
+    const n = Math.min(5, Math.max(1, parseInt(req.body?.n) || 3));
+    const created = generateTopics(n);
+    res.status(201).json({ list: created, total: created.length });
+});
+
+router.get('/topics', auth, (req, res) => {
+    const status = req.query.status ? String(req.query.status) : undefined;
+    res.json({ list: listTopics(status) });
+});
+
+// 选卡 → 跑调研写作（需登录）。pending 才能选；已选直接返回，不重复跑
+router.post('/topics/:id/pick', auth, async (req, res) => {
+    const picked = pickTopic(Number(req.params.id), req.body?.run_id ? String(req.body.run_id) : undefined);
+    if (!picked) return res.status(404).json({ message: '选题卡不存在' });
+    if (picked.blocked) {
+        return res.status(400).json({ message: `这张卡是 ${picked.blocked}，不能选`, topic: picked.topic });
+    }
+    if (picked.already) {
+        return res.json({ message: '已选过，不重复跑', run_id: picked.run_id, topic: picked.topic, reused: true });
+    }
+    try {
+        const result = await runOnce({
+            authorId: req.user.id,
+            runId: picked.run_id,
+            topic: topicToState(picked.topic),
+        });
+        res.status(201).json({ message: '已选，稿子写好了（草稿）', ...result });
+    } catch (e) {
+        res.status(500).json({ message: '选了但跑失败', run_id: picked.run_id, error: String(e?.message || e) });
+    }
+});
+
+// 弃卡（需登录）
+router.post('/topics/:id/reject', auth, (req, res) => {
+    const t = rejectTopic(Number(req.params.id));
+    if (!t) return res.status(404).json({ message: '选题卡不存在' });
+    res.json({ message: t.changed ? '已丢弃，下次不再出' : `已处理过（${t.status}）`, topic: t });
 });
 
 module.exports = router;
