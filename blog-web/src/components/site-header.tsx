@@ -85,19 +85,24 @@ export default function SiteHeader() {
     navigate(`/search?q=${encodeURIComponent(t)}`)
   }
 
-  // 回车进搜索结果页（有高亮项则先走那一项）
+  // 选中一项 = Enter 的效果：联想进详情/TIL 锚点，最近搜索则直接搜
+  const pickItem = (it: (typeof items)[number]) => {
+    if (it.kind === 'hit' && it.hit) {
+      setOpen(false)
+      setActive(-1)
+      pushRecent(q || it.label)
+      setRecent(loadRecent())
+      navigate(it.hit.kind === 'post' ? `/posts/${it.hit.id}` : `/til#til-${it.hit.id}`)
+      return
+    }
+    setKeyword(it.label)
+    goSearch(it.label)
+  }
+
+  // 回车：有高亮项则先走那一项，否则搜关键词
   const submitSearch = () => {
     if (active >= 0 && items[active]) {
-      const it = items[active]
-      if (it.kind === 'hit' && it.hit) {
-        setOpen(false)
-        setActive(-1)
-        pushRecent(q || it.label)
-        setRecent(loadRecent())
-        navigate(it.hit.kind === 'post' ? `/posts/${it.hit.id}` : `/til#til-${it.hit.id}`)
-        return
-      }
-      goSearch(it.label)
+      pickItem(items[active])
       return
     }
     goSearch(keyword)
@@ -168,8 +173,12 @@ export default function SiteHeader() {
               </Link>
             ))}
 
-            <div ref={boxRef} className="relative w-[230px]">
-              <div className="flex cursor-text items-center gap-2 rounded-md border border-line bg-card px-3 py-1.5">
+            <div
+              ref={boxRef}
+              className="relative w-[230px]"
+              onClick={() => searchRef.current?.focus()}
+            >
+              <div className="flex cursor-text items-center gap-2 rounded-md border border-line bg-card px-3 py-1.5 transition-colors focus-within:border-blue">
                 <input
                   ref={searchRef}
                   value={keyword}
@@ -201,7 +210,8 @@ export default function SiteHeader() {
                     type="button"
                     aria-label="清除关键词"
                     className="cursor-pointer font-mono text-[11px] text-muted-foreground hover:text-foreground"
-                    onClick={() => {
+                    onClick={(e) => {
+                      e.stopPropagation()
                       setKeyword('')
                       setActive(-1)
                       setOpen(true)
@@ -211,9 +221,18 @@ export default function SiteHeader() {
                     ✕
                   </button>
                 )}
-                <kbd className="shrink-0 rounded border border-line px-1.5 font-mono text-[11px] text-muted-foreground">
-                  Ctrl K
-                </kbd>
+                <button
+                  type="button"
+                  aria-label="搜索"
+                  title="搜索（等同 Enter）"
+                  className="shrink-0 cursor-pointer rounded border border-line px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground transition-colors hover:border-blue hover:text-blue"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    submitSearch()
+                  }}
+                >
+                  ⌕
+                </button>
               </div>
 
               {open && items.length > 0 && (
@@ -238,18 +257,7 @@ export default function SiteHeader() {
                       <li key={it.key}>
                         <button
                           type="button"
-                          onClick={() => {
-                            if (it.kind === 'hit' && it.hit) {
-                              setOpen(false)
-                              setActive(-1)
-                              pushRecent(q || it.label)
-                              setRecent(loadRecent())
-                              navigate(it.hit.kind === 'post' ? `/posts/${it.hit.id}` : `/til#til-${it.hit.id}`)
-                            } else {
-                              setKeyword(it.label)
-                              goSearch(it.label)
-                            }
-                          }}
+                          onClick={() => pickItem(it)}
                           className={`flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-[13px] transition-colors ${
                             i === active ? 'bg-blue/10 text-blue' : 'text-foreground hover:bg-card2'
                           }`}
