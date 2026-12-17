@@ -487,34 +487,93 @@ export default function MyPosts() {
             {library.length === 0 && (
               <p className="mt-2 text-[12px] text-muted-foreground">题库还空着。</p>
             )}
-            <ul className="mt-3 flex flex-col gap-2">
+            <ul className="mt-3 flex flex-col gap-3">
               {library.map((t) => (
                 <li
                   key={t.id}
-                  className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-line bg-card px-3 py-2"
+                  className={`rounded-lg border p-[14px_16px] ${
+                    t.status === 'picked'
+                      ? 'border-green/35 bg-green/5'
+                      : t.status === 'rejected'
+                        ? 'border-line bg-card opacity-90'
+                        : 'border-purple/35 bg-purple/5'
+                  }`}
                 >
-                  <span
-                    className={`rounded-full px-2 py-0.5 font-mono text-[10px] ${
-                      t.status === 'picked'
-                        ? 'border border-green/40 bg-green/10 text-green'
-                        : t.status === 'rejected'
-                          ? 'border border-pink/40 bg-pink/10 text-pink'
-                          : 'border border-blue/40 bg-blue/10 text-blue'
-                    }`}
-                  >
-                    {t.status === 'picked' ? '已选' : t.status === 'rejected' ? '已弃' : '待选'}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-[13px]">{t.title}</span>
-                  {t.status === 'rejected' && (
-                    <button
-                      type="button"
-                      disabled={topicBusy === t.id}
-                      onClick={() => doRevive(t)}
-                      className="shrink-0 cursor-pointer rounded-md border border-line px-2.5 py-1 font-mono text-[11px] text-muted-foreground hover:border-green hover:text-green disabled:opacity-50"
-                    >
-                      {topicBusy === t.id ? '…' : '重新入列'}
-                    </button>
-                  )}
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`rounded-full px-2 py-0.5 font-mono text-[10px] ${
+                            t.status === 'picked'
+                              ? 'border border-green/40 bg-green/10 text-green'
+                              : t.status === 'rejected'
+                                ? 'border border-pink/40 bg-pink/10 text-pink'
+                                : 'border border-blue/40 bg-blue/10 text-blue'
+                          }`}
+                        >
+                          {t.status === 'picked' ? '已选' : t.status === 'rejected' ? '已弃' : '待选'}
+                        </span>
+                        {t.domain && (
+                          <span className="rounded-full border border-blue/40 bg-blue/10 px-2 py-0.5 font-mono text-[10px] text-blue">
+                            {t.domain}
+                          </span>
+                        )}
+                        {t.takes && (
+                          <span className="font-mono text-[10px] text-muted-foreground">{t.takes}</span>
+                        )}
+                      </div>
+                      <h3 className="mt-1.5 text-[15px] font-bold leading-snug">{t.title}</h3>
+                      <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{t.angle}</p>
+                      {t.scenarios && (
+                        <p className="mt-1.5 text-[13px] leading-relaxed">
+                          <span className="font-mono text-[11px] text-orange">用在哪：</span>
+                          {t.scenarios}
+                        </p>
+                      )}
+                      {t.payoff && (
+                        <p className="mt-1 text-[13px] leading-relaxed">
+                          <span className="font-mono text-[11px] text-green">读完能：</span>
+                          {t.payoff}
+                        </p>
+                      )}
+                      <p className="mt-1.5 font-mono text-[11px] text-muted-foreground">
+                        写给：{t.audience || '开发者'}
+                        {t.keywords?.length ? ` · #${t.keywords.join(' #')}` : ''}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 gap-2">
+                      {t.status === 'rejected' && (
+                        <button
+                          type="button"
+                          disabled={topicBusy === t.id}
+                          onClick={() => doRevive(t)}
+                          className="cursor-pointer rounded-md border border-green bg-green px-3 py-1.5 font-mono text-xs text-white transition-[filter] hover:brightness-110 disabled:opacity-50"
+                        >
+                          {topicBusy === t.id ? '…' : '重新入列'}
+                        </button>
+                      )}
+                      {t.status === 'pending' && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={topicBusy === t.id}
+                            onClick={() => doPick(t)}
+                            className="cursor-pointer rounded-md border border-green bg-green px-3 py-1.5 font-mono text-xs text-white transition-[filter] hover:brightness-110 disabled:opacity-50"
+                          >
+                            选，写稿
+                          </button>
+                          <button
+                            type="button"
+                            disabled={topicBusy === t.id}
+                            onClick={() => doReject(t)}
+                            className="cursor-pointer rounded-md border border-line px-3 py-1.5 font-mono text-xs text-muted-foreground hover:border-pink hover:text-pink disabled:opacity-50"
+                          >
+                            弃
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
                 </li>
               ))}
             </ul>

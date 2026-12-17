@@ -360,14 +360,24 @@ export default function AgentBoard() {
                   <Text className="sec-title">$ library · 题库（含已弃）</Text>
                   <Text className="hint">出过的题都留档。入列不重新生成、不费额度。</Text>
                   {lib.map((t) => (
-                    <View className="card" key={t.id}>
+                    <View className="card purple done" key={t.id}>
                       <View className="tag-row">
                         <Text className={`tag ${t.status === 'picked' ? 'done' : t.status === 'rejected' ? 'takes' : ''}`}>
                           {t.status === 'picked' ? '已选' : t.status === 'rejected' ? '已弃' : '待选'}
                         </Text>
-                        {t.domain ? <Text className="tag takes">{t.domain}</Text> : null}
+                        {t.domain ? <Text className="tag">{t.domain}</Text> : null}
+                        {t.takes ? <Text className="tag takes">{t.takes}</Text> : null}
                       </View>
                       <Text className="title">{t.title}</Text>
+                      <Text className="desc">{t.angle}</Text>
+                      {t.scenarios ? <Text className="use">用在哪：{t.scenarios}</Text> : null}
+                      {t.payoff ? <Text className="use">读完能：{t.payoff}</Text> : null}
+                      {(t.audience || t.keywords?.length) && (
+                        <Text className="meta">
+                          写给：{t.audience || '开发者'}
+                          {t.keywords?.length ? ` · ${t.keywords.map((k) => `#${k}`).join(' ')}` : ''}
+                        </Text>
+                      )}
                       {t.status === 'rejected' && (
                         <View className="btn-row">
                           <View
@@ -375,6 +385,22 @@ export default function AgentBoard() {
                             onClick={() => busy !== t.id && revive(t)}
                           >
                             {busy === t.id ? '…' : '重新入列'}
+                          </View>
+                        </View>
+                      )}
+                      {t.status === 'pending' && (
+                        <View className="btn-row">
+                          <View
+                            className={`btn ok ${busy === t.id ? 'busy' : ''}`}
+                            onClick={() => busy !== t.id && pick(t)}
+                          >
+                            {busy === t.id ? '…' : '选，写稿'}
+                          </View>
+                          <View
+                            className={`btn danger ${busy === t.id ? 'busy' : ''}`}
+                            onClick={() => busy !== t.id && reject(t)}
+                          >
+                            弃
                           </View>
                         </View>
                       )}
