@@ -119,7 +119,7 @@ export default function Settings() {
               onChange={(tags) =>
                 setForm((f) => ({ ...f, wStack: tags.join(', ') }))
               }
-              max={8}
+              max={10}
               suggestions={(tagData?.list ?? []).map((t) => t.name)}
             />
           </div>

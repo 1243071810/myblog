@@ -64,8 +64,8 @@ export default function Settings() {
   const toggleStackTag = (name: string) => {
     const cur = wStack.split(/[,，、]/).map((s) => s.trim()).filter(Boolean)
     const next = cur.includes(name) ? cur.filter((x) => x !== name) : [...cur, name]
-    if (!cur.includes(name) && next.length >= 8) {
-      Taro.showToast({ title: '最多 8 个', icon: 'none' })
+    if (!cur.includes(name) && next.length >= 10) {
+      Taro.showToast({ title: '最多 10 个', icon: 'none' })
       return
     }
     setWStack(next.join(', '))
