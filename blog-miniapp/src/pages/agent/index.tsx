@@ -1,6 +1,6 @@
 // 【页面】Agent 轻后台（栈页）：今日待办 + 选题卡 选/弃 + 待审稿只读 + 简要统计。
 // 手机上只做「三分钟决定」；改稿、发布回 Web。不做长文编辑。
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Taro from '@tarojs/taro'
 import { View, Text } from '@tarojs/components'
 import NavBar from '../../components/nav-bar'
@@ -22,6 +22,23 @@ export default function AgentBoard() {
   const [postTotal, setPostTotal] = useState(0)
   const [busy, setBusy] = useState<number | 'gen' | null>(isTopicsBusy() ? 'gen' : null)
   const [loaded, setLoaded] = useState(false)
+  const reviewRef = useRef<any>(null)
+  const topicsRef = useRef<any>(null)
+  const statsRef = useRef<any>(null)
+
+  // 首页三格直达：?sec=review|topics|stats
+  Taro.useDidShow(() => {
+    const sec = Taro.getCurrentInstance()?.router?.params?.sec
+    setTimeout(() => {
+      const map: Record<string, any> = {
+        review: reviewRef,
+        topics: topicsRef,
+        stats: statsRef,
+      }
+      const target = sec ? map[sec] : null
+      target?.current?.scrollIntoView?.({ duration: 200 })
+    }, 80)
+  })
 
   const load = async () => {
     try {
@@ -131,24 +148,27 @@ export default function AgentBoard() {
       ) : (
         <View>
           {/* 待办摘要 */}
-          <Text className="sec-title">$ today · 今日待办</Text>
-          <View className="stats">
-            <View className="stat">
-              <Text className="num">{topics.length}</Text>
-              <Text className="lbl">待选卡</Text>
-            </View>
-            <View className="stat">
-              <Text className="num">{drafts.length}</Text>
-              <Text className="lbl">待审稿</Text>
-            </View>
-            <View className="stat">
-              <Text className="num">{viewsTotal ?? '…'}</Text>
-              <Text className="lbl">views</Text>
+          <View ref={statsRef}>
+            <Text className="sec-title">$ today · 今日待办</Text>
+            <View className="stats">
+              <View className="stat">
+                <Text className="num">{topics.length}</Text>
+                <Text className="lbl">待选卡</Text>
+              </View>
+              <View className="stat">
+                <Text className="num">{drafts.length}</Text>
+                <Text className="lbl">待审稿</Text>
+              </View>
+              <View className="stat">
+                <Text className="num">{viewsTotal ?? '…'}</Text>
+                <Text className="lbl">views</Text>
+              </View>
             </View>
           </View>
 
           {/* 选题卡 */}
-          <Text className="sec-title">$ topics · 选题</Text>
+          <View ref={topicsRef}>
+            <Text className="sec-title">$ topics · 选题</Text>
           <Text className="hint">选中才写稿；弃掉以后不再出。改稿发布请到网页端。</Text>
           <Text
             className="hint linkish"
@@ -196,25 +216,37 @@ export default function AgentBoard() {
             </View>
           ))}
 
-          {/* 最近已选：只读回顾，不再提供按钮 */}
+          {/* 最近已选：完整卡片样式（和选时一致），只读不再出按钮 */}
           {picked.length > 0 && (
             <View>
               <Text className="sec-title">$ picked · 最近已选</Text>
-              <Text className="hint">已选过的不会再出按钮，稿子在「待审稿」。</Text>
+              <Text className="hint">和当初选卡时同款展示；成稿在「待审稿」。</Text>
               {picked.map((t) => (
-                <View className="card done" key={t.id}>
+                <View className="card purple done" key={t.id}>
                   <View className="tag-row">
                     <Text className="tag done">已选</Text>
-                    {t.domain ? <Text className="tag takes">{t.domain}</Text> : null}
+                    {t.domain ? <Text className="tag">{t.domain}</Text> : null}
+                    {t.takes ? <Text className="tag takes">{t.takes}</Text> : null}
                   </View>
                   <Text className="title">{t.title}</Text>
+                  <Text className="desc">{t.angle}</Text>
+                  {t.scenarios ? <Text className="use">用在哪：{t.scenarios}</Text> : null}
+                  {t.payoff ? <Text className="use">读完能：{t.payoff}</Text> : null}
+                  {(t.audience || t.keywords?.length) && (
+                    <Text className="meta">
+                      写给：{t.audience || '开发者'}
+                      {t.keywords?.length ? ` · ${t.keywords.map((k) => `#${k}`).join(' ')}` : ''}
+                    </Text>
+                  )}
                 </View>
               ))}
             </View>
           )}
+          </View>
 
           {/* 待审稿只读 */}
-          <Text className="sec-title">$ review · 待审稿</Text>
+          <View ref={reviewRef}>
+            <Text className="sec-title">$ review · 待审稿</Text>
           <Text className="hint">机器初稿。点标题看全文；改和发到网页端「待审稿」处理。</Text>
           {loaded && drafts.length === 0 && <Text className="empty">暂无待审稿</Text>}
           {drafts.map((p) => (
@@ -228,6 +260,7 @@ export default function AgentBoard() {
               <Text className="meta">只读 · 改稿请到 Web</Text>
             </View>
           ))}
+          </View>
 
           <Text className="hint" style={{ marginTop: 28 }}>
             全站文章 {postTotal} 篇 · 机器不代你发布

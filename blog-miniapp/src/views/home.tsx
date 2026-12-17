@@ -265,24 +265,42 @@ export default function Home() {
           </Text>
         </View>
 
-        {/* 创作台大菜单：登录后展示，点进 Agent 后台（选卡/审稿/统计） */}
+        {/* 创作台大菜单：登录后展示；三格可点直达 Agent 对应区块 */}
         {user && (
-          <View className={`creator-hub ${hubFlash ? 'flash' : ''}`} onClick={() => Taro.navigateTo({ url: '/pages/agent/index' })}>
-            <View className="hub-row">
+          <View className={`creator-hub ${hubFlash ? 'flash' : ''}`}>
+            <View className="hub-row" onClick={() => Taro.navigateTo({ url: '/pages/agent/index?sec=topics' })}>
               <Text className="hub-title">✦ 创作台</Text>
               <Text className="hub-go">{hubFlash ? '有新卡 ›' : isTopicsBusy() ? '出卡中… ›' : '进入 ›'}</Text>
             </View>
             <View className="hub-row">
-              <View className="hub-cell">
+              <View
+                className="hub-cell"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  Taro.navigateTo({ url: '/pages/agent/index?sec=review' })
+                }}
+              >
                 <Text className={`hub-num ${hubDrafts > 0 ? 'hot' : ''}`}>{hubDrafts}</Text>
                 <Text className="hub-lbl">待审稿</Text>
               </View>
-              <View className="hub-cell">
+              <View
+                className="hub-cell"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  Taro.navigateTo({ url: '/pages/agent/index?sec=topics' })
+                }}
+              >
                 <Text className={`hub-num ${hubTopics > 0 || hubFlash ? 'hot' : ''}`}>{hubTopics}</Text>
                 <Text className="hub-lbl">待选卡</Text>
               </View>
-              <View className="hub-cell">
-                <Text className="hub-num">📊</Text>
+              <View
+                className="hub-cell"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  Taro.navigateTo({ url: '/pages/agent/index?sec=stats' })
+                }}
+              >
+                <Text className="hub-num ico">▤</Text>
                 <Text className="hub-lbl">统计</Text>
               </View>
             </View>

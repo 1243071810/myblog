@@ -94,6 +94,11 @@
   font-weight: 700;
   color: var(--text);
 }
+.hub-num.ico {
+  font-size: 32px;
+  line-height: 1.25;
+  color: var(--purple);
+}
 .hub-num.hot {
   color: var(--orange);
 }
