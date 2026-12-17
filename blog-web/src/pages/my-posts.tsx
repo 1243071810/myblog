@@ -28,6 +28,55 @@ function StatusBadge({ status }: { status: string }) {
   )
 }
 
+function PostRow({
+  post,
+  highlight,
+  onDelete,
+}: {
+  post: MyPostItem
+  highlight?: boolean
+  onDelete: () => void
+}) {
+  return (
+    <div
+      className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border p-[18px_22px] transition-colors ${
+        highlight
+          ? 'border-orange bg-orange/10 shadow-[0_0_0_3px_var(--orange)]'
+          : 'border-line bg-card hover:border-blue'
+      }`}
+    >
+      <StatusBadge status={post.status} />
+      {post.agent_run_id && (
+        <span
+          title={post.agent_run_id}
+          className="rounded-full border border-purple/40 bg-purple/10 px-2.5 py-0.5 font-mono text-[11px] text-purple"
+        >
+          agent · 待审
+        </span>
+      )}
+      <Link to={`/posts/${post.id}`} className="min-w-0 flex-1 font-bold transition-colors hover:text-blue">
+        {post.title}
+      </Link>
+      <span className="font-mono text-xs text-muted-foreground">{post.updated_at.slice(0, 10)}</span>
+      <div className="flex gap-2">
+        <Link
+          to={`/write/${post.id}`}
+          className="rounded-md border border-line px-3 py-1.5 font-mono text-xs transition-colors hover:border-blue hover:text-blue"
+        >
+          ✎ 去审 / 编辑
+        </Link>
+        <button
+          type="button"
+          onClick={onDelete}
+          className="cursor-pointer rounded-md border border-line px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:border-pink hover:text-pink"
+        >
+          删除
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export default function MyPosts() {
   const { data, isPending, isError, error } = useMyPosts()
   const { data: tilData, isPending: tilPending } = useMyTils()
@@ -41,8 +90,15 @@ export default function MyPosts() {
   const [topics, setTopics] = useState<AgentTopic[] | null>(null)
   const [topicBusy, setTopicBusy] = useState<number | null>(null)
   const [genBusy, setGenBusy] = useState(false)
+  const [topicsOpen, setTopicsOpen] = useState(true)
+  const [justPickedId, setJustPickedId] = useState<number | null>(null)
   const queryClient = useQueryClient()
   const { show } = useToast()
+
+  const agentDrafts = (data?.list ?? []).filter((p) => p.status === 'draft' && p.agent_run_id)
+  const humanDrafts = (data?.list ?? []).filter((p) => p.status === 'draft' && !p.agent_run_id)
+  const published = (data?.list ?? []).filter((p) => p.status !== 'draft')
+  const pendingCount = topics?.length ?? 0
 
   // 选题卡：进页面拉 pending；出卡/选/弃后本地刷新
   useEffect(() => {
@@ -77,9 +133,15 @@ export default function MyPosts() {
     setTopicBusy(t.id)
     try {
       const r = await pickAgentTopic(t.id)
-      show(r.message || '已选，草稿写好了', 'success')
-      queryClient.invalidateQueries({ queryKey: ['my-posts'] })
+      show(r.message || '草稿已写好', 'success')
+      await queryClient.invalidateQueries({ queryKey: ['my-posts'] })
       await refreshTopics()
+      // 闭环：跳到文章栏并高亮刚生成的草稿
+      if (r.post_id) {
+        setTab('posts')
+        setJustPickedId(r.post_id)
+        setTimeout(() => setJustPickedId(null), 4000)
+      }
     } catch (err) {
       show(errText(err), 'error')
     } finally {
@@ -174,93 +236,140 @@ export default function MyPosts() {
         </Link>
       </div>
 
+      {/* —— 今日待办：有事才出现，点一下直达 —— */}
+      {(pendingCount > 0 || agentDrafts.length > 0) && (
+        <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-orange/40 bg-orange/8 px-4 py-3">
+          <span className="font-mono text-xs font-semibold tracking-wide text-orange">今日待办</span>
+          {pendingCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setTopicsOpen(true)
+                setTab('posts')
+                document.getElementById('agent-topics')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }}
+              className="cursor-pointer rounded-md border border-orange/50 bg-card px-2.5 py-1 font-mono text-xs text-orange transition-colors hover:border-orange"
+            >
+              {pendingCount} 张卡待选 →
+            </button>
+          )}
+          {agentDrafts.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setTab('posts')
+                const id = agentDrafts[0].id
+                setJustPickedId(id)
+                setTimeout(() => setJustPickedId(null), 4000)
+              }}
+              className="cursor-pointer rounded-md border border-orange/50 bg-card px-2.5 py-1 font-mono text-xs text-orange transition-colors hover:border-orange"
+            >
+              {agentDrafts.length} 篇草稿待审 →
+            </button>
+          )}
+          <span className="ml-auto text-[12px] text-muted-foreground">选完 / 审完即可关掉本页</span>
+        </div>
+      )}
+
       {/* —— Agent 选题卡：先选/弃，选中才写稿 —— */}
-      <section className="mt-8 rounded-xl border border-purple/35 bg-purple/5 p-5">
+      <section id="agent-topics" className="mt-6 rounded-xl border border-purple/35 bg-purple/5 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="font-mono text-sm text-purple">$ agent topics · 待选</p>
+            <p className="font-mono text-sm text-purple">
+              $ agent topics · 待选{pendingCount ? ` · ${pendingCount}` : ''}
+            </p>
             <p className="mt-1 text-[13px] text-muted-foreground">
               选中的才会调研并写成草稿；弃掉的以后不再出。三分钟点完即可。
             </p>
           </div>
-          <button
-            type="button"
-            disabled={genBusy}
-            onClick={genTopics}
-            className="shrink-0 cursor-pointer rounded-md border border-purple/50 bg-card px-3 py-1.5 font-mono text-xs text-purple transition-colors hover:border-purple disabled:opacity-50"
-          >
-            {genBusy ? '出卡中…' : '出 3 张候选'}
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setTopicsOpen((v) => !v)}
+              className="cursor-pointer rounded-md border border-line px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:border-purple hover:text-purple"
+            >
+              {topicsOpen ? '收起' : `展开${pendingCount ? ` (${pendingCount})` : ''}`}
+            </button>
+            <button
+              type="button"
+              disabled={genBusy}
+              onClick={genTopics}
+              className="cursor-pointer rounded-md border border-purple/50 bg-card px-3 py-1.5 font-mono text-xs text-purple transition-colors hover:border-purple disabled:opacity-50"
+            >
+              {genBusy ? '出卡中…' : '出 3 张候选'}
+            </button>
+          </div>
         </div>
 
-        {topics === null && (
-          <p className="mt-4 font-mono text-xs text-muted-foreground">加载选题卡…</p>
-        )}
-        {topics !== null && topics.length === 0 && (
-          <p className="mt-4 rounded-lg border border-dashed border-line bg-card px-4 py-6 text-center text-[13px] text-muted-foreground">
-            暂无待选卡。点右上角「出 3 张候选」来一批。
-          </p>
-        )}
-        {topics !== null && topics.length > 0 && (
-          <ul className="mt-4 flex flex-col gap-3">
-            {topics.map((t) => (
-              <li
-                key={t.id}
-                className="rounded-lg border border-line bg-card p-[14px_16px]"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {t.domain && (
-                        <span className="rounded-full border border-blue/40 bg-blue/10 px-2 py-0.5 font-mono text-[10px] text-blue">
-                          {t.domain}
-                        </span>
-                      )}
-                      {t.takes && (
-                        <span className="font-mono text-[10px] text-muted-foreground">{t.takes}</span>
-                      )}
+        {topicsOpen && (
+          <>
+            {topics === null && (
+              <p className="mt-4 font-mono text-xs text-muted-foreground">加载选题卡…</p>
+            )}
+            {topics !== null && topics.length === 0 && (
+              <p className="mt-4 rounded-lg border border-dashed border-line bg-card px-4 py-6 text-center text-[13px] text-muted-foreground">
+                暂无待选卡。点右上角「出 3 张候选」来一批。
+              </p>
+            )}
+            {topics !== null && topics.length > 0 && (
+              <ul className="mt-4 flex flex-col gap-3">
+                {topics.map((t) => (
+                  <li key={t.id} className="rounded-lg border border-line bg-card p-[14px_16px]">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {t.domain && (
+                            <span className="rounded-full border border-blue/40 bg-blue/10 px-2 py-0.5 font-mono text-[10px] text-blue">
+                              {t.domain}
+                            </span>
+                          )}
+                          {t.takes && (
+                            <span className="font-mono text-[10px] text-muted-foreground">{t.takes}</span>
+                          )}
+                        </div>
+                        <h3 className="mt-1.5 text-[15px] font-bold leading-snug">{t.title}</h3>
+                        <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{t.angle}</p>
+                        {t.scenarios && (
+                          <p className="mt-1.5 text-[13px] leading-relaxed">
+                            <span className="font-mono text-[11px] text-orange">用在哪：</span>
+                            {t.scenarios}
+                          </p>
+                        )}
+                        {t.payoff && (
+                          <p className="mt-1 text-[13px] leading-relaxed">
+                            <span className="font-mono text-[11px] text-green">读完能：</span>
+                            {t.payoff}
+                          </p>
+                        )}
+                        <p className="mt-1.5 font-mono text-[11px] text-muted-foreground">
+                          写给：{t.audience}
+                          {t.keywords?.length ? ` · #${t.keywords.join(' #')}` : ''}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 gap-2">
+                        <button
+                          type="button"
+                          disabled={topicBusy === t.id}
+                          onClick={() => doPick(t)}
+                          className="cursor-pointer rounded-md border border-green bg-green px-3 py-1.5 font-mono text-xs text-white transition-[filter] hover:brightness-110 disabled:opacity-50"
+                        >
+                          {topicBusy === t.id ? '…' : '选，写稿'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={topicBusy === t.id}
+                          onClick={() => doReject(t)}
+                          className="cursor-pointer rounded-md border border-line px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:border-pink hover:text-pink disabled:opacity-50"
+                        >
+                          弃
+                        </button>
+                      </div>
                     </div>
-                    <h3 className="mt-1.5 text-[15px] font-bold leading-snug">{t.title}</h3>
-                    <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{t.angle}</p>
-                    {t.scenarios && (
-                      <p className="mt-1.5 text-[13px] leading-relaxed">
-                        <span className="font-mono text-[11px] text-orange">用在哪：</span>
-                        {t.scenarios}
-                      </p>
-                    )}
-                    {t.payoff && (
-                      <p className="mt-1 text-[13px] leading-relaxed">
-                        <span className="font-mono text-[11px] text-green">读完能：</span>
-                        {t.payoff}
-                      </p>
-                    )}
-                    <p className="mt-1.5 font-mono text-[11px] text-muted-foreground">
-                      写给：{t.audience}
-                      {t.keywords?.length ? ` · #${t.keywords.join(' #')}` : ''}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 gap-2">
-                    <button
-                      type="button"
-                      disabled={topicBusy === t.id}
-                      onClick={() => doPick(t)}
-                      className="cursor-pointer rounded-md border border-green bg-green px-3 py-1.5 font-mono text-xs text-white transition-[filter] hover:brightness-110 disabled:opacity-50"
-                    >
-                      {topicBusy === t.id ? '…' : '选，写稿'}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={topicBusy === t.id}
-                      onClick={() => doReject(t)}
-                      className="cursor-pointer rounded-md border border-line px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:border-pink hover:text-pink disabled:opacity-50"
-                    >
-                      弃
-                    </button>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
         )}
       </section>
 
@@ -295,7 +404,7 @@ export default function MyPosts() {
         ))}
       </div>
 
-      {/* —— 我的文章 —— */}
+      {/* —— 我的文章：Agent 草稿 / 自己的草稿 / 已发布 —— */}
       {tab === 'posts' && (
         <>
           {isPending && <p className="mt-8 font-mono text-sm text-muted-foreground">加载中…</p>}
@@ -307,53 +416,56 @@ export default function MyPosts() {
                 00
               </div>
               <h3 className="text-[17px] font-bold">还没有写过文章</h3>
-              <p className="mt-2 text-[13px] text-muted-foreground">点右上角「写新文章」开始你的第一篇。</p>
+              <p className="mt-2 text-[13px] text-muted-foreground">
+                点右上角「写新文章」，或在上面选一张选题卡让 Agent 先起稿。
+              </p>
             </div>
           )}
+
+          {agentDrafts.length > 0 && (
+            <>
+              <p className="mt-8 mb-2 font-mono text-[11px] uppercase tracking-[0.18em] text-purple">
+                agent 草稿 · 待你审
+              </p>
+              <div className="flex flex-col gap-3">
+                {agentDrafts.map((post) => (
+                  <PostRow
+                    key={post.id}
+                    post={post}
+                    highlight={justPickedId === post.id}
+                    onDelete={() => setTarget(post)}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+
+          {humanDrafts.length > 0 && (
+            <>
+              <p className="mt-8 mb-2 font-mono text-[11px] uppercase tracking-[0.18em] text-orange">
+                我的草稿
+              </p>
+              <div className="flex flex-col gap-3">
+                {humanDrafts.map((post) => (
+                  <PostRow key={post.id} post={post} onDelete={() => setTarget(post)} />
+                ))}
+              </div>
+            </>
+          )}
+
+          {published.length > 0 && (
+            <>
+              <p className="mt-8 mb-2 font-mono text-[11px] uppercase tracking-[0.18em] text-green">
+                已发布
+              </p>
+              <div className="flex flex-col gap-3">
+                {published.map((post) => (
+                  <PostRow key={post.id} post={post} onDelete={() => setTarget(post)} />
+                ))}
+              </div>
+            </>
+          )}
         </>
-      )}
-
-      {tab === 'posts' && (
-
-      <div className="mt-8 flex flex-col gap-3">
-        {data?.list.map((post) => (
-          <div
-            key={post.id}
-            className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-card p-[18px_22px] transition-colors hover:border-blue"
-          >
-            <StatusBadge status={post.status} />
-            {post.agent_run_id && (
-              <span
-                title={post.agent_run_id}
-                className="rounded-full border border-purple/40 bg-purple/10 px-2.5 py-0.5 font-mono text-[11px] text-purple"
-              >
-                agent {post.agent_run_id.slice(0, 8)}
-              </span>
-            )}
-            <Link to={`/posts/${post.id}`} className="min-w-0 flex-1 font-bold transition-colors hover:text-blue">
-              {post.title}
-            </Link>
-            <span className="font-mono text-xs text-muted-foreground">
-              {post.updated_at.slice(0, 10)}
-            </span>
-            <div className="flex gap-2">
-              <Link
-                to={`/write/${post.id}`}
-                className="rounded-md border border-line px-3 py-1.5 font-mono text-xs transition-colors hover:border-blue hover:text-blue"
-              >
-                ✎ 编辑
-              </Link>
-              <button
-                type="button"
-                onClick={() => setTarget(post)}
-                className="cursor-pointer rounded-md border border-line px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:border-pink hover:text-pink"
-              >
-                删除
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
       )}
 
       {/* —— 我的 TIL —— */}
