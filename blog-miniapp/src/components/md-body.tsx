@@ -1,14 +1,58 @@
 // 【组件】Markdown 正文块（detail / til-viewer 共用）：标题/段落/列表/代码块/提示块渲染，
-// 代码块带 copy 按钮（点按复制到剪贴板——对照 web 版 markdown-view 的 copy）。
+// 代码块带 copy 按钮；链接可点（小程序 RichText 的 a 点不动，改自定义 Text → 弹窗复制）。
 import Taro from '@tarojs/taro'
-import { useMemo } from 'react'
-import { View, Text, RichText } from '@tarojs/components'
-import { parseMarkdown, inlineNodes, headingIds, type MdBlock } from '../lib/markdown'
+import { useMemo, type ReactNode } from 'react'
+import { View, Text } from '@tarojs/components'
+import { parseMarkdown, headingIds, type MdBlock } from '../lib/markdown'
 import './md-body.css'
 
 function copyCode(code: string) {
   Taro.setClipboardData({ data: code })
   Taro.showToast({ title: '代码已复制', icon: 'none' })
+}
+
+/** 链接：复制到剪贴板（小程序不能随便打开站外域名，web-view 要配业务域名） */
+function openLink(url: string) {
+  Taro.showModal({
+    title: '参考链接',
+    content: url,
+    confirmText: '复制',
+    cancelText: '关闭',
+    success: (r) => {
+      if (r.confirm) {
+        Taro.setClipboardData({ data: url })
+        Taro.showToast({ title: '链接已复制', icon: 'none' })
+      }
+    },
+  })
+}
+
+/** 行内：普通字 + **粗体** + [文字](链接)，链接可点 */
+function renderInline(text: string): ReactNode[] {
+  const out: ReactNode[] = []
+  const re = /(\[([^\]]+)\]\(([^)]+)\))|(\*\*([^*]+)\*\*)|([^[]+)/g
+  let m: RegExpExecArray | null
+  let k = 0
+  while ((m = re.exec(text))) {
+    if (m[1]) {
+      const label = m[2]
+      const url = m[3]
+      out.push(
+        <Text key={k++} className="md-link" onClick={() => openLink(url)}>
+          {label}
+        </Text>,
+      )
+    } else if (m[4]) {
+      out.push(
+        <Text key={k++} className="md-strong">
+          {m[5]}
+        </Text>,
+      )
+    } else if (m[6]) {
+      out.push(<Text key={k++}>{m[6]}</Text>)
+    }
+  }
+  return out
 }
 
 // 提示块三色（和 web 版 markdown-view 的 CALLOUTS 同款）
@@ -45,14 +89,14 @@ function renderBlocks(blocks: MdBlock[], idMap: Map<MdBlock, string>) {
     if (b.type === 'h2') {
       return (
         <View key={i} id={idMap.get(b)} className="h2">
-          <RichText nodes={inlineNodes(b.text ?? '')} />
+          <Text>{renderInline(b.text ?? '')}</Text>
         </View>
       )
     }
     if (b.type === 'h3') {
       return (
         <View key={i} id={idMap.get(b)} className="h3">
-          <RichText nodes={inlineNodes(b.text ?? '')} />
+          <Text>{renderInline(b.text ?? '')}</Text>
         </View>
       )
     }
@@ -60,13 +104,13 @@ function renderBlocks(blocks: MdBlock[], idMap: Map<MdBlock, string>) {
       return (
         <View key={i} className="li">
           <Text className="li-dot">▸ </Text>
-          <RichText nodes={inlineNodes(b.text ?? '')} />
+          <Text>{renderInline(b.text ?? '')}</Text>
         </View>
       )
     }
     return (
       <View key={i} className="p">
-        <RichText nodes={inlineNodes(b.text ?? '')} />
+        <Text>{renderInline(b.text ?? '')}</Text>
       </View>
     )
   })

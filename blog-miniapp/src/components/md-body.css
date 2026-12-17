@@ -105,3 +105,15 @@
 .callout .p {
   margin: 8px 0;
 }
+
+/* 正文链接：可点 → 弹窗复制 */
+.md-link {
+  color: var(--blue);
+  text-decoration: underline;
+  font-family: monospace;
+  word-break: break-all;
+}
+.md-strong {
+  font-weight: 700;
+  color: var(--text);
+}
