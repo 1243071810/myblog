@@ -199,10 +199,10 @@ function authorHintFrom(userId) {
     const a = authorContext(userId);
     return [
         a.role && `职业定位：${a.role}`,
-        a.stack && `技术栈：${a.stack}`,
+        a.stack && `技术栈/偏好标签（主航道，出题优先这些）：${a.stack}`,
         a.years !== '' && `经验年限：${a.years}`,
         a.bio && `个人简介：${a.bio}`,
-        a.tags.length > 0 && `写过的话题：${a.tags.join('、')}`,
+        a.tags.length > 0 && `写过的话题（可延展、少重复）：${a.tags.join('、')}`,
         '目标：帮博主自己涨本事、攒能讲的代表作（面试/工作用得上），不是追流量。',
     ].filter(Boolean).join('\n');
 }

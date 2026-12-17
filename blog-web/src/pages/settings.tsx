@@ -5,12 +5,15 @@ import { useQueryClient } from '@tanstack/react-query'
 import { fetchProfile, updateProfile } from '@/api/catalog'
 import { useToast } from '@/contexts/toast'
 import { useAuth } from '@/contexts/auth'
+import { useTags } from '@/hooks/use-catalog'
 import LlmSettings from '@/components/llm-settings'
+import TagInput from '@/components/tag-input'
 
 export default function Settings() {
   const { show } = useToast()
   const { user } = useAuth()
   const qc = useQueryClient()
+  const { data: tagData } = useTags()
   const [llmOpen, setLlmOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [form, setForm] = useState({
@@ -109,7 +112,20 @@ export default function Settings() {
             <input className={field} value={form.wRole} onChange={set('wRole')} placeholder="role，如 Front-end × AI" />
             <input className={field} value={form.wYears} onChange={set('wYears')} placeholder="years，如 4" />
           </div>
-          <input className={`${field} mt-3`} value={form.wStack} onChange={set('wStack')} placeholder="stack，逗号分隔：React, TypeScript, LLM" />
+          {/* 技术栈 = 站内标签可点选：同时喂 whoami 终端卡片和选题画像 */}
+          <div className={`${field} mt-3 flex flex-wrap gap-2 !py-2.5`}>
+            <TagInput
+              tags={form.wStack.split(/[,,、]/).map((s) => s.trim()).filter(Boolean)}
+              onChange={(tags) =>
+                setForm((f) => ({ ...f, wStack: tags.join(', ') }))
+              }
+              max={8}
+              suggestions={(tagData?.list ?? []).map((t) => t.name)}
+            />
+          </div>
+          <p className="mt-1.5 text-[11.5px] text-muted-foreground">
+            点选或输入技术栈标签（与文章标签同一套）。保存后终端卡片会展示，**Agent 出题卡按这个偏主航道**。
+          </p>
           <div className="grid grid-cols-1 gap-3 mt-3 min-[560px]:grid-cols-2">
             <input className={field} value={form.wLine1} onChange={set('wLine1')} placeholder="第一句 yield，如 Build the Stack." />
             <input className={field} value={form.wLine2} onChange={set('wLine2')} placeholder="第二句 yield，如 Ship with AI." />

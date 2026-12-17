@@ -7,6 +7,7 @@ import NavBar from '../../components/nav-bar'
 import LlmSettings from '../../components/llm-settings'
 import { currentUser, rename } from '../../api/auth'
 import { fetchProfile, updateProfile } from '../../api/profile'
+import { fetchTags } from '../../api/tags'
 import { useTheme } from '../../lib/theme'
 import './index.css'
 
@@ -27,6 +28,7 @@ export default function Settings() {
   const [bio, setBio] = useState('')
   const [wRole, setWRole] = useState('')
   const [wStack, setWStack] = useState('')
+  const [tagPool, setTagPool] = useState<string[]>([])
   const [wYears, setWYears] = useState('')
   const [wLine1, setWLine1] = useState('')
   const [wLine2, setWLine2] = useState('')
@@ -53,7 +55,21 @@ export default function Settings() {
       })
       .catch((e) => Taro.showToast({ title: (e as Error)?.message || '加载失败', icon: 'none' }))
       .finally(() => setLoaded(true))
+    fetchTags()
+      .then((d) => setTagPool(d.list.map((t) => t.name)))
+      .catch(() => {})
   }, [])
+
+  // 技术栈标签点选：写进 whoami.stack（终端卡片 + 选题画像同源）
+  const toggleStackTag = (name: string) => {
+    const cur = wStack.split(/[,，、]/).map((s) => s.trim()).filter(Boolean)
+    const next = cur.includes(name) ? cur.filter((x) => x !== name) : [...cur, name]
+    if (!cur.includes(name) && next.length >= 8) {
+      Taro.showToast({ title: '最多 8 个', icon: 'none' })
+      return
+    }
+    setWStack(next.join(', '))
+  }
 
   // 改名：成功后新 token 已存本地，广播给 me 页刷新显示
   const doRename = async () => {
@@ -170,6 +186,25 @@ export default function Settings() {
           <Text className="label">whoami · 终端卡片</Text>
           <Input className="input" value={wRole} placeholderClass="ph" placeholder="role，如 Front-end × AI" onInput={(e) => setWRole(e.detail.value)} />
           <Input className="input" value={wStack} placeholderClass="ph" placeholder="stack，逗号分隔：React, TypeScript, LLM" onInput={(e) => setWStack(e.detail.value)} />
+          {tagPool.length > 0 && (
+            <View className="stack-tags">
+              {tagPool.map((name) => {
+                const on = wStack.split(/[,，、]/).some((s) => s.trim() === name)
+                return (
+                  <Text
+                    key={name}
+                    className={`tchip ${on ? 'on' : ''}`}
+                    onClick={() => toggleStackTag(name)}
+                  >
+                    #{name}
+                  </Text>
+                )
+              })}
+            </View>
+          )}
+          <Text className="sec-hint" style={{ marginBottom: 12 }}>
+            点选标签即写入终端卡片技术栈，Agent 出题按这些偏主航道
+          </Text>
           <Input className="input" value={wYears} type="number" placeholderClass="ph" placeholder="years，如 4" onInput={(e) => setWYears(e.detail.value)} />
           <Input className="input" value={wLine1} placeholderClass="ph" placeholder="第一句 yield" onInput={(e) => setWLine1(e.detail.value)} />
           <Input className="input" value={wLine2} placeholderClass="ph" placeholder="第二句 yield" onInput={(e) => setWLine2(e.detail.value)} />

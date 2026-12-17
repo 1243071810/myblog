@@ -65,6 +65,26 @@
   font-size: 25px;
   margin-bottom: 4px;
 }
+/* 技术栈标签：与文章标签同池，点选写入 whoami.stack */
+.stack-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 10px 0 6px;
+}
+.stack-tags .tchip {
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 6px 18px;
+  font-family: monospace;
+  font-size: 20px;
+  color: var(--muted);
+}
+.stack-tags .tchip.on {
+  color: var(--purple);
+  border-color: var(--purple);
+  background: rgba(163, 113, 247, 0.12);
+}
 .textarea {
   background: var(--card);
   border: 1px solid var(--line);
