@@ -7,6 +7,7 @@ import { fetchPosts, fetchMyPosts } from '../api/posts'
 import { fetchTils } from '../api/tils'
 import { fetchTags } from '../api/tags'
 import { fetchAgentTopics } from '../api/agent'
+import { isTopicsBusy, isTopicsFlash, onTopicsBusy } from '../lib/agent-bus'
 import { currentUser } from '../api/auth'
 import type { PostListItem, Til } from '../api/types'
 import TilViewer from '../components/til-viewer'
@@ -131,19 +132,34 @@ export default function Home() {
     return () => Taro.eventCenter.off('user-updated', onUser)
   }, [])
 
-  // 创作台角标：登录才拉，待选卡 + 待审稿数量
-  useEffect(() => {
-    if (!user) {
-      setHubTopics(0)
-      setHubDrafts(0)
-      return
-    }
+  // 创作台角标：登录才拉；出卡完成/状态变化时刷新，刚出完闪一会儿
+  const [hubFlash, setHubFlash] = useState(false)
+  const loadHub = () => {
+    if (!user) return
     fetchAgentTopics('pending')
       .then((d) => setHubTopics(d.list.length))
       .catch(() => {})
     fetchMyPosts()
       .then((d) => setHubDrafts(d.list.filter((p) => p.status === 'draft').length))
       .catch(() => {})
+    setHubFlash(isTopicsFlash())
+  }
+  useEffect(() => {
+    if (!user) {
+      setHubTopics(0)
+      setHubDrafts(0)
+      return
+    }
+    loadHub()
+    const off = onTopicsBusy(() => {
+      loadHub()
+      if (isTopicsFlash()) {
+        setHubFlash(true)
+        setTimeout(() => setHubFlash(false), 6000)
+      }
+    })
+    return off
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user])
 
   // 触底翻页（ScrollView 的 onScrollToLower，all = 两路没到底的都翻）
@@ -251,10 +267,10 @@ export default function Home() {
 
         {/* 创作台大菜单：登录后展示，点进 Agent 后台（选卡/审稿/统计） */}
         {user && (
-          <View className="creator-hub" onClick={() => Taro.navigateTo({ url: '/pages/agent/index' })}>
+          <View className={`creator-hub ${hubFlash ? 'flash' : ''}`} onClick={() => Taro.navigateTo({ url: '/pages/agent/index' })}>
             <View className="hub-row">
               <Text className="hub-title">✦ 创作台</Text>
-              <Text className="hub-go">进入 ›</Text>
+              <Text className="hub-go">{hubFlash ? '有新卡 ›' : isTopicsBusy() ? '出卡中… ›' : '进入 ›'}</Text>
             </View>
             <View className="hub-row">
               <View className="hub-cell">
@@ -262,7 +278,7 @@ export default function Home() {
                 <Text className="hub-lbl">待审稿</Text>
               </View>
               <View className="hub-cell">
-                <Text className={`hub-num ${hubTopics > 0 ? 'hot' : ''}`}>{hubTopics}</Text>
+                <Text className={`hub-num ${hubTopics > 0 || hubFlash ? 'hot' : ''}`}>{hubTopics}</Text>
                 <Text className="hub-lbl">待选卡</Text>
               </View>
               <View className="hub-cell">
@@ -270,11 +286,12 @@ export default function Home() {
                 <Text className="hub-lbl">统计</Text>
               </View>
             </View>
-            {(hubDrafts > 0 || hubTopics > 0) && (
+            {(hubDrafts > 0 || hubTopics > 0 || hubFlash) && (
               <Text className="hub-tip">
-                {hubDrafts > 0 ? `${hubDrafts} 篇稿等你审` : ''}
-                {hubDrafts > 0 && hubTopics > 0 ? ' · ' : ''}
-                {hubTopics > 0 ? `${hubTopics} 张卡可选` : ''}
+                {hubFlash ? '✦ 新选题卡已就绪，点进来看看' : ''}
+                {!hubFlash && hubDrafts > 0 ? `${hubDrafts} 篇稿等你审` : ''}
+                {!hubFlash && hubDrafts > 0 && hubTopics > 0 ? ' · ' : ''}
+                {!hubFlash && hubTopics > 0 ? `${hubTopics} 张卡可选` : ''}
               </Text>
             )}
           </View>
@@ -460,7 +477,7 @@ export default function Home() {
       {/* TIL 全文弹层：独立于 home-page，开关不触发列表重建 */}
     </View>
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  ), [posts, tils, topH, scrollIntoView, type, category, mine, tag, total, tilTotal, page, tilPage, loading, err, tagsOpen, allTags, user, merged, restoreTick, hubTopics, hubDrafts])
+  ), [posts, tils, topH, scrollIntoView, type, category, mine, tag, total, tilTotal, page, tilPage, loading, err, tagsOpen, allTags, user, merged, restoreTick, hubTopics, hubDrafts, hubFlash])
 
   return (
     <>

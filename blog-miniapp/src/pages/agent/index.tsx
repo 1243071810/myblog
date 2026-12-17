@@ -8,6 +8,7 @@ import { currentUser } from '../../api/auth'
 import { fetchPosts, fetchMyPosts } from '../../api/posts'
 import { fetchAgentTopics, generateAgentTopics, pickAgentTopic, rejectAgentTopic, type AgentTopic } from '../../api/agent'
 import type { MyPostItem } from '../../api/posts'
+import { isTopicsBusy, setTopicsBusy, onTopicsBusy } from '../../lib/agent-bus'
 import { useTheme } from '../../lib/theme'
 import './index.css'
 
@@ -18,7 +19,7 @@ export default function AgentBoard() {
   const [drafts, setDrafts] = useState<MyPostItem[]>([])
   const [viewsTotal, setViewsTotal] = useState<number | null>(null)
   const [postTotal, setPostTotal] = useState(0)
-  const [busy, setBusy] = useState<number | 'gen' | null>(null)
+  const [busy, setBusy] = useState<number | 'gen' | null>(isTopicsBusy() ? 'gen' : null)
   const [loaded, setLoaded] = useState(false)
 
   const load = async () => {
@@ -45,8 +46,22 @@ export default function AgentBoard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // 出卡进行中：跨页面回进来仍显示「出卡中」，完成后自动刷新
+  useEffect(() => {
+    return onTopicsBusy((b) => {
+      setBusy(b ? 'gen' : null)
+      if (!b && user) load()
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user])
+
   const gen = async () => {
+    if (isTopicsBusy()) {
+      Taro.showToast({ title: '还在出卡，请稍候', icon: 'none' })
+      return
+    }
     setBusy('gen')
+    setTopicsBusy(true)
     try {
       await generateAgentTopics(3)
       await load()
@@ -54,7 +69,7 @@ export default function AgentBoard() {
     } catch (e) {
       Taro.showToast({ title: (e as Error)?.message || '出卡失败', icon: 'none' })
     } finally {
-      setBusy(null)
+      setTopicsBusy(false)
     }
   }
 
