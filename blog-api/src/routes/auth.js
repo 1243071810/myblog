@@ -34,7 +34,7 @@ router.post('/register', (req, res) => {
 
     // bcrypt 是单向加密：明文进、哈希出，无法反推。10 是"算几轮"，越慢越难暴力破解
     const hash = bcrypt.hashSync(password, 10);
-    const result = db.prepare('INSERT INTO users (username, password) VALUES (?, ?)').run(username, hash);
+    const result = db.prepare('INSERT INTO users (username, password, has_password) VALUES (?, ?, 1)').run(username, hash);
     res.status(201).json({ id: Number(result.lastInsertRowid), username });
 });
 
@@ -84,7 +84,7 @@ router.post('/wechat', async (req, res) => {
         const username = genUsername();
         // 微信用户没有密码，写入随机哈希占位（永远走 openid 登录，密码登录对它无效）
         const hash = bcrypt.hashSync(data.openid + Date.now(), 10);
-        const result = db.prepare('INSERT INTO users (username, password, wechat_openid) VALUES (?, ?, ?)')
+        const result = db.prepare('INSERT INTO users (username, password, wechat_openid, has_password) VALUES (?, ?, ?, 0)')
             .run(username, hash, data.openid);
         user = { id: Number(result.lastInsertRowid), username };
         created = true;
@@ -104,16 +104,33 @@ router.put('/me', auth, (req, res) => {
     res.json({ token: signToken({ id: req.user.id, username }), username });
 });
 
-// 设置/重置密码：PUT /api/auth/password  { password }  （登录后）
+// 读当前账号：GET /api/auth/me  （登录后，给前端判断「首次设密」还是「改密要验旧」）
+router.get('/me', auth, (req, res) => {
+    const user = db.prepare('SELECT id, username, has_password FROM users WHERE id = ?').get(req.user.id);
+    if (!user) return res.status(404).json({ message: '用户不存在' });
+    res.json({ id: user.id, username: user.username, has_password: !!user.has_password });
+});
+
+// 设置/重置密码：PUT /api/auth/password  { password, oldPassword? }  （登录后）
 // 微信登录的号本来没有密码（随机哈希占位），设完密码就能在网页端用「用户名 + 密码」登录；
-// 已有密码的号调它等于改密码（小程序里两用一个入口）。
+// 已有真实密码的号改密必须带旧密码（token 被拿走也改不掉）。
 router.put('/password', auth, (req, res) => {
     const password = String(req.body?.password ?? '');
+    const oldPassword = String(req.body?.oldPassword ?? '');
     if (password.length < 6 || password.length > 50) {
         return res.status(400).json({ message: '密码需 6~50 个字符' });
     }
-    db.prepare('UPDATE users SET password = ? WHERE id = ?').run(bcrypt.hashSync(password, 10), req.user.id);
-    res.json({ message: '密码已设置' });
+    const user = db.prepare('SELECT password, has_password FROM users WHERE id = ?').get(req.user.id);
+    if (!user) return res.status(404).json({ message: '用户不存在' });
+    if (user.has_password) {
+        if (!oldPassword) return res.status(400).json({ message: '请输入旧密码' });
+        if (!bcrypt.compareSync(oldPassword, user.password)) {
+            return res.status(401).json({ message: '旧密码不正确' });
+        }
+    }
+    db.prepare('UPDATE users SET password = ?, has_password = 1 WHERE id = ?')
+        .run(bcrypt.hashSync(password, 10), req.user.id);
+    res.json({ message: user.has_password ? '密码已修改' : '密码已设置', has_password: true });
 });
 
 module.exports = router;

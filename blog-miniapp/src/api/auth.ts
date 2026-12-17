@@ -39,9 +39,18 @@ export async function rename(username: string) {
   return d
 }
 
-// 设置/重置密码：微信登录的号设完密码，网页端就能用「用户名 + 密码」登录
-export async function setPassword(password: string) {
-  return api<{ message: string }>('/auth/password', { method: 'PUT', data: { password } })
+// 读当前账号（has_password 用来区分「首次设密」和「改密要验旧」）
+export async function fetchMe() {
+  return api<{ id: number; username: string; has_password: boolean }>('/auth/me')
+}
+
+// 设置/重置密码：微信登录的号设完密码，网页端就能用「用户名 + 密码」登录。
+// 已有密码的号改密需带旧密码（后端按 has_password 校验）。
+export async function setPassword(password: string, oldPassword?: string) {
+  return api<{ message: string; has_password: boolean }>('/auth/password', {
+    method: 'PUT',
+    data: oldPassword ? { password, oldPassword } : { password },
+  })
 }
 
 export function logout() {

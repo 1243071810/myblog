@@ -8,10 +8,11 @@ const db = new DatabaseSync(path.resolve(__dirname, '../blog.db'));
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS users (
-    id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    username   TEXT NOT NULL UNIQUE,
-    password   TEXT NOT NULL,
-    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    username     TEXT NOT NULL UNIQUE,
+    password     TEXT NOT NULL,
+    has_password INTEGER NOT NULL DEFAULT 1,
+    created_at   TEXT DEFAULT CURRENT_TIMESTAMP
   );
   CREATE TABLE IF NOT EXISTS posts (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -86,6 +87,12 @@ db.exec(`
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (user_id, post_id)
   );
+  CREATE TABLE IF NOT EXISTS til_likes (
+    user_id    INTEGER NOT NULL REFERENCES users(id),
+    til_id     INTEGER NOT NULL REFERENCES tils(id) ON DELETE CASCADE,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, til_id)
+  );
 `);
 
 // posts 补列（系列归属 + 系列内顺序 + 分类）。已有库跑这段只补列，不重建表、不丢数据。
@@ -104,11 +111,21 @@ if (!postCols.includes('ai_questions')) {
     // AI 出题结果按篇缓存（JSON 数组文本）：出过一次的文章以后秒回零 token；文章一改即作废（PUT 时清空）
     db.exec('ALTER TABLE posts ADD COLUMN ai_questions TEXT');
 }
+if (!postCols.includes('views')) {
+    // 轻量阅读量：详情被非作者打开就 +1（全站总阅读 = SUM(views)）
+    db.exec('ALTER TABLE posts ADD COLUMN views INTEGER NOT NULL DEFAULT 0');
+}
 
 // users 补列：微信登录的 openid（每用户每小程序唯一，微信身份 ↔ 本站账号的映射）
+// has_password：0 = 只有微信登录/随机占位哈希（改密可不验旧）；1 = 已有真实密码（改密必须验旧）
 const userCols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
 if (!userCols.includes('wechat_openid')) {
     db.exec('ALTER TABLE users ADD COLUMN wechat_openid TEXT');
+}
+if (!userCols.includes('has_password')) {
+    db.exec('ALTER TABLE users ADD COLUMN has_password INTEGER NOT NULL DEFAULT 1');
+    // 老数据：带 openid 的建号时写的是随机占位哈希，先当没设密（他们中途改过密的无法区分，首次改密会跳过验旧一轮）
+    db.exec('UPDATE users SET has_password = 0 WHERE wechat_openid IS NOT NULL');
 }
 
 // 全文检索：FTS5 虚拟表。trigram 分词对中文友好（按 3 字滑窗切，子串能搜到）；
