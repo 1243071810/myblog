@@ -11,15 +11,17 @@ function copyCode(code: string) {
   Taro.showToast({ title: '代码已复制', icon: 'none' })
 }
 
-/** 链接：复制到剪贴板（小程序不能随便打开站外域名，web-view 要配业务域名） */
+/** 外链：优先内置 web-view 打开（需微信业务域名）；取消=复制。小程序调不了系统 Safari。 */
 function openLink(url: string) {
   Taro.showModal({
     title: '参考链接',
     content: url,
-    confirmText: '复制',
-    cancelText: '关闭',
+    confirmText: '打开',
+    cancelText: '复制',
     success: (r) => {
       if (r.confirm) {
+        Taro.navigateTo({ url: `/pages/webview/index?url=${encodeURIComponent(url)}` })
+      } else {
         Taro.setClipboardData({ data: url })
         Taro.showToast({ title: '链接已复制', icon: 'none' })
       }
