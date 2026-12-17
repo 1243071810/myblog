@@ -154,16 +154,16 @@
   opacity: 0.55;
 }
 
-/* 底部固定操作栏：状态 + 发布按钮常驻 */
+/* 底部固定操作栏：在 TabBar 上方（TabBar 高 116px + safe-area，z-index:90 会盖住 bottom:0） */
 .bottom-bar {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: calc(116px + env(safe-area-inset-bottom));
   background: var(--bg);
   border-top: 1px solid var(--line);
-  padding: 16px 28px calc(16px + env(safe-area-inset-bottom));
-  z-index: 50;
+  padding: 16px 28px;
+  z-index: 95;
   display: flex;
   align-items: center;
   gap: 20px;
