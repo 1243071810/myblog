@@ -37,7 +37,64 @@ router.post('/runs', auth, async (req, res) => {
     }
 });
 
-// run 列表（需登录）
+// 复盘报表（需登录）：Agent 产稿质量/成本聚合——服务博主自己，不是流量榜
+router.get('/metrics/report', auth, (req, res) => {
+    const one = (sql, ...a) => db.prepare(sql).get(...a);
+    const agg = (metric) =>
+        one('SELECT COUNT(*) n, AVG(value) avg, SUM(value) sum FROM agent_metrics WHERE metric = ?', metric) ||
+        { n: 0, avg: 0, sum: 0 };
+
+    const topics = one(`
+        SELECT
+          COUNT(*) AS total,
+          SUM(CASE WHEN status='picked' THEN 1 ELSE 0 END) AS picked,
+          SUM(CASE WHEN status='rejected' THEN 1 ELSE 0 END) AS rejected,
+          SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) AS pending
+        FROM agent_topics
+    `);
+    const posts = one(`
+        SELECT
+          COUNT(*) AS agent_total,
+          SUM(CASE WHEN status='draft' THEN 1 ELSE 0 END) AS drafts,
+          SUM(CASE WHEN status='published' THEN 1 ELSE 0 END) AS published
+        FROM posts WHERE agent_run_id IS NOT NULL
+    `);
+    const resume = agg('resume_from');
+    const writes = agg('write_llm');
+    const cites = agg('citation_count');
+    const chars = agg('draft_chars');
+    const totalMs = agg('total_ms');
+    const cacheHits = agg('search_cache_hits');
+    const searchErr = agg('search_error');
+    const saveOk = agg('save_draft');
+
+    res.json({
+        topics: {
+            total: topics.total || 0,
+            picked: topics.picked || 0,
+            rejected: topics.rejected || 0,
+            pending: topics.pending || 0,
+            pick_rate: topics.total ? Math.round((topics.picked / topics.total) * 100) : 0,
+        },
+        posts: {
+            total: posts.agent_total || 0,
+            drafts: posts.drafts || 0,
+            published: posts.published || 0,
+        },
+        quality: {
+            avg_citations: Math.round(cites.avg || 0),
+            avg_draft_chars: Math.round(chars.avg || 0),
+            llm_write_rate: writes.n ? Math.round((writes.sum / writes.n) * 100) : 0,
+        },
+        pipeline: {
+            avg_total_ms: Math.round(totalMs.avg || 0),
+            resume_count: resume.sum || 0,
+            save_draft_ok: saveOk.sum || 0,
+            search_cache_hits: cacheHits.sum || 0,
+            search_errors: searchErr.sum || 0,
+        },
+    })
+});
 router.get('/runs', auth, (req, res) => {
     const list = db.prepare(`
         SELECT run_id, status, topic, post_id, error, created_at, finished_at

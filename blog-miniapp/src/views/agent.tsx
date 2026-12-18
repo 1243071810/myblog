@@ -5,7 +5,7 @@ import Taro from '@tarojs/taro'
 import { View, Text } from '@tarojs/components'
 import { currentUser } from '../api/auth'
 import { fetchPosts, fetchMyPosts, publishPost } from '../api/posts'
-import { fetchAgentTopics, generateAgentTopics, pickAgentTopic, rejectAgentTopic, reviveAgentTopic, type AgentTopic } from '../api/agent'
+import { fetchAgentTopics, fetchAgentReport, generateAgentTopics, pickAgentTopic, rejectAgentTopic, reviveAgentTopic, type AgentTopic, type AgentReport } from '../api/agent'
 import type { MyPostItem } from '../api/posts'
 import { isTopicsBusy, setTopicsBusy, onTopicsBusy, notifyTopicsChanged } from '../lib/agent-bus'
 import { api } from '../api/client'
@@ -28,6 +28,7 @@ export default function AgentBoard() {
   const [loaded, setLoaded] = useState(false)
   const [sec, setSec] = useState<Sec>('recap')
   const [pubBusy, setPubBusy] = useState<number | 'all' | null>(null)
+  const [report, setReport] = useState<AgentReport | null>(null)
   // 待审稿可能来自选题卡：按 run_id 挂上领域/用在哪/读完能
   const topicByRun = useMemo(() => {
     const m = new Map<string, AgentTopic>()
@@ -51,6 +52,7 @@ export default function AgentBoard() {
       setDrafts(mine.list.filter((p) => p.status === 'draft'))
       setPostTotal(posts.total)
       setViewsTotal(posts.views_total ?? 0)
+      fetchAgentReport().then(setReport).catch(() => {})
     } catch (e) {
       Taro.showToast({ title: (e as Error)?.message || '加载失败', icon: 'none' })
     } finally {
@@ -265,7 +267,7 @@ export default function AgentBoard() {
           {sec === 'recap' && (
             <View>
               <Text className="sec-title">$ recap · 复盘</Text>
-              <Text className="hint">心里有数：产出、阅读、还欠什么。不是考核。</Text>
+              <Text className="hint">给自己的产出与质量看板：面试可讲、短板可见。不是考核。</Text>
               <View className="stats">
                 <View className="stat">
                   <Text className="num">{postTotal}</Text>
@@ -280,8 +282,49 @@ export default function AgentBoard() {
                   <Text className="lbl">待审</Text>
                 </View>
               </View>
+
+              {report && (
+                <View>
+                  <Text className="sec-title">$ pipeline · 流水线</Text>
+                  <View className="stats">
+                    <View className="stat">
+                      <Text className="num">{report.posts.published}</Text>
+                      <Text className="lbl">已发布</Text>
+                    </View>
+                    <View className="stat">
+                      <Text className="num">{report.topics.pick_rate}%</Text>
+                      <Text className="lbl">选题采纳</Text>
+                    </View>
+                    <View className="stat">
+                      <Text className="num">{report.quality.avg_citations}</Text>
+                      <Text className="lbl">均引用</Text>
+                    </View>
+                  </View>
+                  <View className="stats" style={{ marginTop: 12 }}>
+                    <View className="stat">
+                      <Text className="num">{report.quality.llm_write_rate}%</Text>
+                      <Text className="lbl">AI 成文</Text>
+                    </View>
+                    <View className="stat">
+                      <Text className="num">
+                        {Math.round(report.quality.avg_draft_chars / 100) / 10}k
+                      </Text>
+                      <Text className="lbl">均字数</Text>
+                    </View>
+                    <View className="stat">
+                      <Text className="num">{report.pipeline.resume_count}</Text>
+                      <Text className="lbl">断点续跑</Text>
+                    </View>
+                  </View>
+                  <Text className="hint" style={{ marginTop: 16 }}>
+                    选题 {report.topics.picked} 选 / {report.topics.rejected} 弃 · 缓存命中{' '}
+                    {report.pipeline.search_cache_hits} · 搜索失败 {report.pipeline.search_errors}
+                  </Text>
+                </View>
+              )}
+
               <Text className="hint" style={{ marginTop: 20 }}>
-                机器不代你发布。改稿到 Web「待审稿」；下一步优先把待审清零。
+                机器不代你发布。把待审清零，把「能讲 5 分钟」的文挑出来。
               </Text>
             </View>
           )}

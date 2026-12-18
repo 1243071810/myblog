@@ -42,3 +42,21 @@ export function rejectAgentTopic(id: number) {
 export function reviveAgentTopic(id: number) {
   return api<{ message: string }>(`/agent/topics/${id}/revive`, { method: 'POST' })
 }
+
+/** 复盘报表：选题/产稿/质量/流水线聚合（服务自己） */
+export interface AgentReport {
+  topics: { total: number; picked: number; rejected: number; pending: number; pick_rate: number }
+  posts: { total: number; drafts: number; published: number }
+  quality: { avg_citations: number; avg_draft_chars: number; llm_write_rate: number }
+  pipeline: {
+    avg_total_ms: number
+    resume_count: number
+    save_draft_ok: number
+    search_cache_hits: number
+    search_errors: number
+  }
+}
+
+export function fetchAgentReport() {
+  return api<AgentReport>('/agent/metrics/report')
+}
