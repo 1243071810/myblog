@@ -70,6 +70,18 @@ export default function Main() {
     return () => Taro.eventCenter.off('switch-tab', onSwitch)
   }, [])
 
+  // 深链 ?tab=agent&sec=xxx 落地（比 eventCenter 稳）
+  Taro.useDidShow(() => {
+    const p = Taro.getCurrentInstance()?.router?.params ?? {}
+    const tabKey = p.tab
+    if (tabKey === 'agent' || tabKey === 'publish' || tabKey === 'profile' || tabKey === 'home') {
+      setTab(tabKey)
+      if (tabKey === 'agent' && p.sec) {
+        Taro.eventCenter.trigger('agent-sec', p.filter ? { sec: p.sec, filter: p.filter } : p.sec)
+      }
+    }
+  })
+
   // 导航栏标题跟着视图走
   useEffect(() => {
     Taro.setNavigationBarTitle({ title: TITLES[tab] })

@@ -148,7 +148,7 @@ export default function GrowthPractice() {
             <View
               className="btn ok"
               onClick={() => {
-                Taro.eventCenter.trigger('switch-tab', { key: 'agent', sec: 'recap' })
+                Taro.reLaunch({ url: '/pages/main/index?tab=agent&sec=recap' })
                 Taro.navigateBack()
               }}
             >

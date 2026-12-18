@@ -1,4 +1,4 @@
-/* 【样式】Agent 轻后台：待办 / 选卡 / 待审稿（只读） */
+/* 【样式】Agent 轻后台。照 home：padding 给内层，不给 scroll-view（盒模型会压窄） */
 .page {
   position: absolute;
   top: 0;
@@ -7,11 +7,17 @@
   bottom: 0;
   overflow: hidden;
   background: var(--bg);
+  width: 100%;
 }
 .agent-scroll {
-  height: 100%;
-  width: 100%;
-  padding: 20px 28px 60px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+.agent-inner {
+  padding: 16px 28px 120px;
   box-sizing: border-box;
 }
 .sec-title {

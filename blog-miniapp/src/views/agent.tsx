@@ -47,6 +47,7 @@ export default function AgentBoard() {
   const [loaded, setLoaded] = useState(false)
   const [sec, setSec] = useState<Sec>('recap')
   const [briefOpen, setBriefOpen] = useState(false)
+  const [scrollAnchor, setScrollAnchor] = useState<string | undefined>(undefined)
   const [topicFilter, setTopicFilter] = useState('')
   const [pubBusy, setPubBusy] = useState<number | 'all' | null>(null)
   const [report, setReport] = useState<AgentReport | null>(null)
@@ -118,6 +119,7 @@ export default function AgentBoard() {
         if (raw === 'review' || raw === 'topics' || raw === 'lib' || raw === 'recap') {
           setSec(raw as Sec)
           setBriefOpen(false) // 其它入口默认收起简报
+          setScrollAnchor(undefined); setTimeout(() => setScrollAnchor('agent-top'), 30)
         }
         // 只有点「今日简报」才展开
         if (raw === 'brief') setBriefOpen(true)
@@ -282,7 +284,9 @@ export default function AgentBoard() {
 
   return (
     <View className={`page ${theme}`}>
-      <ScrollView scrollY className="agent-scroll" key={sec}>
+      <ScrollView scrollY className="agent-scroll" scrollIntoView={scrollAnchor}>
+      <View className="agent-inner">
+      <View id="agent-top" />
       {!user ? (
         <View>
           <Text className="empty">未登录 · 先到「我的」登录</Text>
@@ -417,6 +421,7 @@ export default function AgentBoard() {
               <Text key={k} className={`tab ${sec === k ? 'on' : ''} ${k}`} onClick={() => {
                   setSec(k as Sec)
                   if (k !== 'recap') setBriefOpen(false)
+                  setScrollAnchor(undefined); setTimeout(() => setScrollAnchor('agent-top'), 30)
                 }}>
                 {label}
               </Text>
@@ -808,6 +813,7 @@ export default function AgentBoard() {
           )}
         </View>
       )}
+      </View>
       </ScrollView>
     </View>
   )

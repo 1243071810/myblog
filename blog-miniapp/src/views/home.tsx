@@ -281,19 +281,24 @@ export default function Home() {
 
         {/* 工作台大菜单：个人定制（选题/待审/复盘），一键进工作台 */}
         {user && (
-          <View className={`creator-hub ${hubFlash ? 'flash' : ''}`}>
+          <View
+            className={`creator-hub ${hubFlash ? 'flash' : ''}`}
+            onClick={() => Taro.eventCenter.trigger('switch-tab', 'agent')}
+          >
             <View className="hub-row">
               <Text
                 className="hub-title"
-                onClick={() => Taro.eventCenter.trigger('switch-tab', 'agent')}
+                onClick={(e) => {
+                  e.stopPropagation?.()
+                  Taro.reLaunch({ url: '/pages/main/index?tab=agent' })
+                }}
               >
                 ✦ 工作台
               </Text>
               <View
                 className="hub-brief"
                 onClick={() => {
-                  Taro.eventCenter.trigger('switch-tab', 'agent')
-                  Taro.eventCenter.trigger('agent-sec', 'brief')
+                  Taro.eventCenter.trigger('switch-tab', 'agent'); Taro.eventCenter.trigger('agent-sec', 'brief')
                 }}
               >
                 <View className="hub-brief-right">

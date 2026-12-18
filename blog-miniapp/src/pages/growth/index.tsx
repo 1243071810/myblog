@@ -101,7 +101,7 @@ export default function GrowthSkill() {
                   Taro.navigateTo({ url: `/pages/growth/practice?assetId=${art.id}` })
                 } else {
                   Taro.eventCenter.trigger('agent-sec', { sec: 'topics', filter: data?.skill_id || '' })
-                  Taro.eventCenter.trigger('switch-tab', 'agent')
+                  Taro.reLaunch({ url: '/pages/main/index?tab=agent' })
                   Taro.navigateBack()
                 }
               }}
@@ -112,7 +112,7 @@ export default function GrowthSkill() {
               className="btn"
               onClick={() => {
                 Taro.eventCenter.trigger('agent-sec', { sec: 'topics', filter: data?.skill_id || '' })
-                Taro.eventCenter.trigger('switch-tab', 'agent')
+                Taro.reLaunch({ url: '/pages/main/index?tab=agent' })
                 Taro.navigateBack()
               }}
             >
@@ -147,7 +147,7 @@ export default function GrowthSkill() {
               className="item"
               onClick={() => {
                 Taro.eventCenter.trigger('agent-sec', { sec: 'topics', filter: data?.skill_id || '' })
-                Taro.eventCenter.trigger('switch-tab', 'agent')
+                Taro.reLaunch({ url: '/pages/main/index?tab=agent' })
                 Taro.navigateBack()
               }}
             >
