@@ -292,7 +292,7 @@ export default function AgentBoard() {
                 <Text className="brief-sum">
                   今日简报 ·{' '}
                   {brief.focus?.[0]?.title
-                    ? `今日焦点：${brief.focus[0].title}`
+                    ? `今天先补这块：${brief.focus[0].title}`
                     : brief.items.length
                       ? brief.items.map((it) => `${it.count} ${it.label.replace(/ →$/, '')}`).join(' · ')
                       : '今天不用赶'}

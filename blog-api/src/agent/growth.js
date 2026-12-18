@@ -161,7 +161,7 @@ function syncTagLinksOnce() {
     try { syncTagLinks(); synced = true; } catch { /* 首次失败下次再说 */ }
 }
 
-const TIER_LABEL = ['无素材', '有素材，未成文', '有成文，未演练', '可讲'];
+const TIER_LABEL = ['无素材', '有素材，讲不出框架', '有成文，讲得出框架', '能开讲'];
 const TIER_BAR = ['●○○○', '●●○○', '●●●○', '●●●●'];
 
 function gTier(t) {
