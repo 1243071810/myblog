@@ -140,11 +140,14 @@ function skillTier(skillId) {
         const days = (Date.now() - new Date(a.practiced_at).getTime()) / 86400000;
         return days <= 180;
     });
+    // 课节也算素材（在学/已学课 = 有料）
+    const lp = lessonProgress(skillId);
     const hasAny =
         published.length > 0 ||
         assets.notes.length > 0 ||
         assets.projects.length > 0 ||
         (assets.series && assets.series.length > 0) ||
+        (lp && lp.total > 0) ||
         assets.others.length > 0;
     if (practiced.length > 0) return 3;
     if (published.length > 0) return 2;
@@ -334,13 +337,46 @@ function finishPractice(assetId) {
     return db.prepare('SELECT id, title, practiced_at FROM posts WHERE id = ?').get(id);
 }
 
+// 课程/技能模糊对齐：goal_skills 里的中文名也要能吃到 Node/Java 课
+const SKILL_HINTS = {
+    后端: ['node', 'backend', 'express', 'java', 'nest', 'server', '网络', '缓存'],
+    后端开发: ['node', 'backend', 'express', 'java', 'nest', 'server'],
+    后端基础: ['node', 'javascript', '异步', '网络'],
+    接口: ['express', 'node', 'java', 'http', '网络'],
+    前端: ['react', 'vue', 'javascript', 'typescript', '工程化'],
+    ai: ['agent', 'llm', 'langgraph', 'rag', 'prompt'],
+    工程化: ['engineering', 'webpack', 'ast', '构建', '自动化'],
+};
+
 function lessonProgress(skillId) {
-    // 该技能关联系列的课节完成度
-    const rows = db.prepare(`
+    const key = normalizeTag(skillId)
+    const hints = [key, skillId]
+    for (const [k, arr] of Object.entries(SKILL_HINTS)) {
+        if (normalizeTag(k) === key || normalizeTag(skillId).includes(normalizeTag(k))) {
+            hints.push(...arr)
+        }
+    }
+    // ① skill_links 显式挂的系列
+    let rows = db.prepare(`
         SELECT sl.asset_id AS series_id
         FROM skill_links sl
         WHERE sl.skill_id = ? AND sl.asset_kind = 'series'
     `).all(skillId);
+    // ② 模糊：系列 skills 字段或名称里带别名（后端 → Node/Java 课）
+    const allSeries = db.prepare('SELECT id, name FROM series').all();
+    const linked = new Set(rows.map((r) => String(r.series_id)));
+    for (const s of allSeries) {
+        if (linked.has(String(s.id))) continue
+        const name = String(s.name || '')
+        const skillRows = skillsForSeries(s.id).map((x) => normalizeTag(x.skill_id))
+        const hitBySkill = skillRows.some((sid) => hints.some((h) => sid.includes(normalizeTag(h))))
+        const hitByName = hints.some((h) => h && name.toLowerCase().includes(String(h).toLowerCase()))
+        if (hitBySkill || hitByName) {
+            rows = rows.concat([{ series_id: s.id }])
+            linked.add(String(s.id))
+        }
+    }
+
     let done = 0
     let total = 0
     const weak = []
