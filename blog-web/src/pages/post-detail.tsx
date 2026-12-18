@@ -266,6 +266,12 @@ export default function PostDetail() {
                 {data.updated_at.slice(0, 10) !== data.created_at.slice(0, 10) && (
                   <span>✎ 更新于 {data.updated_at.slice(5, 10)}</span>
                 )}
+                <Link
+                  to={`/practice/${data.id}`}
+                  className="rounded-md border border-line px-3 py-1 text-[11px] transition-colors hover:border-purple hover:text-purple"
+                >
+                  ✎ 演练
+                </Link>
               </div>
 
               {(data.tags ?? []).length > 0 && (

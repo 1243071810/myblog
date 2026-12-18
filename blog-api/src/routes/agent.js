@@ -300,24 +300,34 @@ router.get('/practice/summary', auth, (req, res) => {
 });
 
 // 查询演练状态：题目 + 已答/跳过（详情回顾用）
+// practice_runs 同题号可能多行（question 行存题面，answered/skipped 行存作答）；归并成一题一答
+function mergePracticeRows(rows) {
+    const byIdx = new Map();
+    for (const r of rows) {
+        const cur = byIdx.get(r.question_idx) || { question_idx: r.question_idx, question: '', answer: '', status: 'question' };
+        if (r.status === 'question') cur.question = r.answer || cur.question;
+        else { cur.answer = r.answer ?? ''; cur.status = r.status; }
+        byIdx.set(r.question_idx, cur);
+    }
+    return [...byIdx.values()].filter((q) => q.question).sort((a, b) => a.question_idx - b.question_idx);
+}
+
 router.get('/growth/practice/:assetId', auth, (req, res) => {
     const assetId = String(req.params.assetId);
     const post = db.prepare('SELECT id, title, practiced_at FROM posts WHERE id = ?').get(assetId);
     if (!post) return res.status(404).json({ message: '文章不存在' });
-    const rows = listPractice(assetId);
-    const questions = rows.filter((r) => r.status === 'question').sort((a, b) => a.question_idx - b.question_idx);
-    const answers = rows.filter((r) => r.status === 'answered' || r.status === 'skipped');
-    const byIdx = new Map(answers.map((r) => [r.question_idx, r]));
+    // 同一 question_idx 可能因重复生成/多次演练插多行，按题号归并再出 5 问（后写覆盖先写）
+    const merged = mergePracticeRows(listPractice(assetId));
     res.json({
         asset_id: assetId,
         title: post.title,
         practiced_at: post.practiced_at,
-        questions: questions.map((q) => q.answer),
-        answers: questions.map((q) => ({
+        questions: merged.map((q) => q.question),
+        answers: merged.map((q) => ({
             question_idx: q.question_idx,
-            question: q.answer,
-            answer: byIdx.get(q.question_idx)?.answer || '',
-            status: byIdx.get(q.question_idx)?.status || 'question',
+            question: q.question,
+            answer: q.answer,
+            status: q.status,
         })),
     });
 });
@@ -328,12 +338,13 @@ router.post('/growth/practice/:assetId', auth, async (req, res) => {
     const post = db.prepare('SELECT id, title, content FROM posts WHERE id = ?').get(assetId);
     if (!post) return res.status(404).json({ message: '文章不存在' });
     const existing = listPractice(assetId);
-    const qRows = existing.filter((r) => r.status === 'question');
-    if (qRows.length >= 5) {
+    // 重复生成会留下多条同题号 question 行；归并后按去重题数判断是否已有缓存
+    const mergedQ = mergePracticeRows(existing);
+    if (mergedQ.length >= 5) {
         return res.json({
             asset_id: assetId,
             title: post.title,
-            questions: qRows.map((r) => r.answer),
+            questions: mergedQ.slice(0, 5).map((q) => q.question),
             cached: true,
         });
     }

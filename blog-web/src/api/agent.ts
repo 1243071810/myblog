@@ -113,3 +113,48 @@ export function setGoalSkillWeight(skillId: string, weight: number) {
     body: JSON.stringify({ weight }),
   })
 }
+
+// —— 演练（practice）：5 道追问，答完写 practiced_at，成长档位可升到 3 ——
+
+export interface PracticeAnswer {
+  question_idx: number
+  question: string
+  answer: string
+  status: 'question' | 'answered' | 'skipped'
+}
+
+export interface PracticeState {
+  asset_id: string
+  title: string
+  practiced_at?: string | null
+  questions: string[]
+  answers?: PracticeAnswer[]
+  cached?: boolean
+}
+
+/** 已有题目就返回现状（questions + 每题作答状态）；没生成过时 questions 为空，再调 startPractice */
+export function fetchPractice(assetId: number | string) {
+  return api<PracticeState>(`/agent/growth/practice/${assetId}`)
+}
+
+/** 生成 5 道追问（LLM，失败退模板）；已有 ≥5 题则直接返回缓存 */
+export function startPractice(assetId: number | string) {
+  return api<PracticeState>(`/agent/growth/practice/${assetId}`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  })
+}
+
+export function answerPractice(assetId: number | string, question_idx: number, answer?: string, skip?: boolean) {
+  return api<{ message: string }>(`/agent/growth/practice/${assetId}/answer`, {
+    method: 'POST',
+    body: JSON.stringify({ question_idx, answer, skip }),
+  })
+}
+
+export function finishPractice(assetId: number | string) {
+  return api<{ message: string; post: { id: number; practiced_at: string } }>(
+    `/agent/growth/practice/${assetId}/finish`,
+    { method: 'POST', body: JSON.stringify({}) },
+  )
+}

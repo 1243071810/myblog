@@ -91,6 +91,12 @@ function PostRow({
         >
           {post.status === 'draft' ? '✎ 去审 / 编辑' : '✎ 编辑'}
         </Link>
+        <Link
+          to={`/practice/${post.id}`}
+          className="rounded-md border border-line px-3 py-1.5 font-mono text-xs transition-colors hover:border-purple hover:text-purple"
+        >
+          演练
+        </Link>
         <button
           type="button"
           onClick={onDelete}
@@ -122,7 +128,6 @@ export default function MyPosts() {
   const [report, setReport] = useState<AgentReport | null>(null)
   const [brief, setBrief] = useState<AgentBrief | null>(null)
   const [busyCards, setBusyCards] = useState<Set<number>>(() => new Set())
-  const cardBusy = (id: number) => busyCards.has(id)
   const [genBusy, setGenBusy] = useState(false)
   const [topicsOpen, setTopicsOpen] = useState(true)
   const [justPickedId, setJustPickedId] = useState<number | null>(null)
@@ -140,6 +145,11 @@ export default function MyPosts() {
     if (s) {
       setTopicSkill(s)
       setTab('topics')
+    }
+    // 首页工作台入口可深链到某栏：/my?tab=review 等
+    const t = sp.get('tab')
+    if (t === 'posts' || t === 'review' || t === 'topics' || t === 'tils' || t === 'favs' || t === 'likes') {
+      setTab(t)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sp])
@@ -159,7 +169,7 @@ export default function MyPosts() {
     } catch (err) {
       show(errText(err), 'error')
     } finally {
-      setTopicBusy(null)
+      unlockCard(t.id)
     }
   }
 

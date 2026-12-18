@@ -64,17 +64,24 @@ export default function GrowthSkill() {
           </div>
         ))}
         {data.assets.articles.map((a) => (
-          <Link
+          <div
             key={`a${a.id}`}
-            to={`/posts/${a.id}`}
-            className="rounded-xl border border-line bg-card px-4 py-3 transition-colors hover:border-blue"
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-card px-4 py-3 transition-colors hover:border-blue"
           >
-            <div className="font-semibold">📄 {a.title}</div>
-            <div className="mt-1 font-mono text-[11px] text-muted-foreground">
+            <Link to={`/posts/${a.id}`} className="min-w-0 flex-1 font-semibold transition-colors hover:text-blue">
+              📄 {a.title}
+            </Link>
+            <span className="font-mono text-[11px] text-muted-foreground">
               {a.status === 'published' ? '已发布' : '草稿'}
               {a.practiced_at ? ' · 已演练' : ''}
-            </div>
-          </Link>
+            </span>
+            <Link
+              to={`/practice/${a.id}`}
+              className="shrink-0 rounded-md border border-line px-3 py-1.5 font-mono text-xs transition-colors hover:border-purple hover:text-purple"
+            >
+              演练
+            </Link>
+          </div>
         ))}
         {!data.assets.notes.length && !data.assets.articles.length && !data.assets.projects.length && (
           <div className="rounded-xl border border-dashed border-line px-4 py-8 text-center text-[13px] text-muted-foreground">

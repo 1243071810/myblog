@@ -8,6 +8,7 @@ import { fetchTils } from '@/api/tils'
 import { useTags } from '@/hooks/use-catalog'
 import { useAuth } from '@/contexts/auth'
 import Hero from '@/components/hero'
+import CreatorHub from '@/components/creator-hub'
 import PostCard from '@/components/post-card'
 import TilMini from '@/components/til-mini'
 import Pagination from '@/components/pagination'
@@ -67,6 +68,9 @@ export default function Home() {
   return (
     <div className="mx-auto max-w-[1240px] px-6">
       <Hero />
+
+      {/* 工作台大菜单：登录后待办数字 + 简报入口，一键进 /my 对应栏 */}
+      <CreatorHub />
 
       <div className="grid grid-cols-1 gap-10 pb-20 min-[920px]:grid-cols-[1fr_310px]" id="posts">
         <section>
