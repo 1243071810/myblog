@@ -3,6 +3,7 @@
 // 拒过的 title 不再入池（简单口味记忆）；pick 写回 run_id，和 posts.agent_run_id 串起来。
 const { randomUUID } = require('node:crypto');
 const { db } = require('../db');
+const { lessonProgress, getGoalSkills } = require('./growth');
 const { markNodeDone } = require('./checkpoint');
 const { chat, isMock } = require('../llm');
 
