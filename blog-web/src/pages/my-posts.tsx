@@ -358,6 +358,22 @@ export default function MyPosts() {
             ))}
             <span className="text-muted-foreground">{brief.tip}</span>
           </div>
+          {brief.growth && brief.growth.length > 0 && (
+            <div className="mt-2 flex flex-col gap-1">
+              {brief.growth.map((g) => (
+                <button
+                  key={g.type}
+                  type="button"
+                  onClick={() => {
+                    if (g.go === 'review' || g.go === 'topics') setTab(g.go)
+                  }}
+                  className="cursor-pointer text-left text-[12px] text-muted-foreground hover:text-blue"
+                >
+                  ✦ {g.text}
+                </button>
+              ))}
+            </div>
+          )}
         </section>
       )}
 

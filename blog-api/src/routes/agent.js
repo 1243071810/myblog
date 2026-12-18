@@ -137,9 +137,60 @@ router.get('/brief', auth, (req, res) => {
         items.push({ type: 'ok', count: published, label: '篇已发布，今天不用赶', go: 'recap' });
     }
 
+    // —— 个人成长定制：技术栈缺口、代表作、下一步（服务面试/涨本事，不是流量）——
+    let profile = {};
+    try {
+        const row = db.prepare('SELECT data FROM user_profiles WHERE user_id = ?').get(userId);
+        if (row) profile = JSON.parse(row.data);
+    } catch { profile = {}; }
+    const stack = (profile?.whoami?.stack || []).map((s) => String(s).trim()).filter(Boolean).slice(0, 8);
+    const role = profile?.role || profile?.whoami?.role || '';
+
+    // 技术栈里还没写过专文的词（标签命中才算覆盖）
+    const haveTags = new Set(
+        db.prepare(`
+            SELECT t.name AS n FROM post_tags pt
+            JOIN tags t ON t.id = pt.tag_id
+            JOIN posts p ON p.id = pt.post_id
+            WHERE p.author_id = ? AND p.status = 'published'
+        `).all(userId).map((r) => r.n.toLowerCase()),
+    );
+    const gaps = stack.filter((s) => !haveTags.has(s.toLowerCase())).slice(0, 3);
+
+    // 代表作候选：已发布、尽量新，作为「面试能讲」
+    const flagship = db.prepare(`
+        SELECT id, title FROM posts
+        WHERE author_id = ? AND status = 'published'
+        ORDER BY updated_at DESC LIMIT 1
+    `).get(userId);
+
+    const growth = [];
+    if (gaps.length > 0) {
+        growth.push({
+            type: 'gap',
+            text: `技术栈还没专文：${gaps.join('、')}——选一张相关卡，写成「能讲 5 分钟」的`,
+            go: 'topics',
+        });
+    }
+    if (flagship) {
+        growth.push({
+            type: 'flagship',
+            text: `可讲代表作：《${flagship.title}》——面试前过一遍结构和数据`,
+            go: 'recap',
+        });
+    }
+    if (role) {
+        growth.push({
+            type: 'role',
+            text: `目标：${role}——本周只推进一件最贴目标的事即可`,
+            go: 'recap',
+        });
+    }
+
     res.json({
         date: new Date().toISOString().slice(0, 10),
         items,
+        growth,
         tip: lastPick
             ? `最近入选：${lastPick.title}`
             : '今天可以只看一眼就关掉——用过就算数',

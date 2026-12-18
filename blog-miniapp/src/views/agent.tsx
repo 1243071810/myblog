@@ -267,6 +267,23 @@ export default function AgentBoard() {
                   <Text className="brief-n">{it.count}</Text> {it.label} →
                 </Text>
               ))}
+              {brief.growth?.length ? (
+                <View className="brief-growth">
+                  {brief.growth.map((g) => (
+                    <Text
+                      key={g.type}
+                      className="brief-item"
+                      onClick={() => {
+                        if (g.go === 'review' || g.go === 'topics' || g.go === 'recap' || g.go === 'lib') {
+                          setSec(g.go as Sec)
+                        }
+                      }}
+                    >
+                      ✦ {g.text}
+                    </Text>
+                  ))}
+                </View>
+              ) : null}
               <Text className="brief-tip">{brief.tip}</Text>
             </View>
           )}

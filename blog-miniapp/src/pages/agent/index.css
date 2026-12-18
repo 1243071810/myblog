@@ -234,3 +234,9 @@
   font-size: 19px;
   color: var(--muted);
 }
+
+.brief-growth {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
