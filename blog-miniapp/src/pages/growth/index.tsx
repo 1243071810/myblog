@@ -94,16 +94,16 @@ export default function GrowthSkill() {
               className="btn ok"
               onClick={() => {
                 const art = data.assets.articles[0]
-                if (data.tier === 2 && art) {
+                if (art) {
                   Taro.navigateTo({ url: `/pages/growth/practice?assetId=${art.id}` })
                 } else {
                   Taro.eventCenter.trigger('agent-sec', { sec: 'topics', filter: data?.skill_id || '' })
-                Taro.eventCenter.trigger('switch-tab', 'agent')
+                  Taro.eventCenter.trigger('switch-tab', 'agent')
                   Taro.navigateBack()
                 }
               }}
             >
-              {data.tier === 2 ? '开始演练' : '补素材 / 看选题'}
+              {data.assets.articles[0] ? '开始演练（5 问）' : '补素材 / 看选题'}
             </View>
             <View
               className="btn"
