@@ -198,12 +198,30 @@ function authorContext(userId) {
 
 function authorHintFrom(userId) {
     const a = authorContext(userId);
+    // 课程进度：学到一半 / 待补课节 → 出题贴真实进度
+    const courseLines = [];
+    try {
+        for (const g of getGoalSkills().slice(0, 6)) {
+            const lp = lessonProgress(g.skill_id);
+            if (!lp || lp.total === 0) continue;
+            if (lp.weak_titles.length === 0) {
+                courseLines.push(`已学完：${g.name}（${lp.done}/${lp.total}）——可出「把这个用到自己项目」的题`);
+            } else {
+                courseLines.push(
+                    `正在学：${g.name}（${lp.done}/${lp.total}）待补「${lp.weak_titles[0]}」——可出把该课概念落到自己开发的题`,
+                );
+            }
+        }
+    } catch { /* 无课表不挡出题 */ }
+
     return [
         a.role && `职业定位：${a.role}`,
         a.stack && `技术栈/偏好标签（主航道，出题优先这些）：${a.stack}`,
         a.years !== '' && `经验年限：${a.years}`,
         a.bio && `个人简介：${a.bio}`,
         a.tags.length > 0 && `写过的话题（可延展、少重复）：${a.tags.join('、')}`,
+        courseLines.length &&
+            `课程进度（出题请贴这些，至少 1 张卡与「正在学」相关）：\n${courseLines.map((s) => `- ${s}`).join('\n')}`,
         '目标：帮博主自己涨本事、攒能讲的代表作（面试/工作用得上），不是追流量。',
     ].filter(Boolean).join('\n');
 }
