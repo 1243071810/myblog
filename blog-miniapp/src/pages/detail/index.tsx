@@ -260,28 +260,6 @@ export default function Detail() {
                 ))}
               </View>
             )}
-            {/* Agent 稿导语：和选题卡同款，读前先知道「有什么用」 */}
-            {post.agent_topic && (
-              <View className="agent-lead">
-                {post.agent_topic.angle ? (
-                  <Text className="lead-angle">{post.agent_topic.angle}</Text>
-                ) : null}
-                {post.agent_topic.scenarios ? (
-                  <Text className="lead-line">用在哪：{post.agent_topic.scenarios}</Text>
-                ) : null}
-                {post.agent_topic.payoff ? (
-                  <Text className="lead-line">读完能：{post.agent_topic.payoff}</Text>
-                ) : null}
-                {(post.agent_topic.audience || post.agent_topic.keywords?.length) && (
-                  <Text className="lead-meta">
-                    写给：{post.agent_topic.audience || '开发者'}
-                    {post.agent_topic.keywords?.length
-                      ? ` · ${post.agent_topic.keywords.map((k) => `#${k}`).join(' ')}`
-                      : ''}
-                  </Text>
-                )}
-              </View>
-            )}
           </View>
         </View>
       )}
@@ -309,6 +287,29 @@ export default function Detail() {
 
           {post && (
             <View>
+
+          {/* Agent 导语随正文滚，不钉在头 */}
+          {post.agent_topic && (
+            <View className="agent-lead">
+              {post.agent_topic.angle ? (
+                <Text className="lead-angle">{post.agent_topic.angle}</Text>
+              ) : null}
+              {post.agent_topic.scenarios ? (
+                <Text className="lead-line">用在哪：{post.agent_topic.scenarios}</Text>
+              ) : null}
+              {post.agent_topic.payoff ? (
+                <Text className="lead-line">读完能：{post.agent_topic.payoff}</Text>
+              ) : null}
+              {(post.agent_topic.audience || post.agent_topic.keywords?.length) && (
+                <Text className="lead-meta">
+                  写给：{post.agent_topic.audience || '开发者'}
+                  {post.agent_topic.keywords?.length
+                    ? ` · ${post.agent_topic.keywords.map((k) => `#${k}`).join(' ')}`
+                    : ''}
+                </Text>
+              )}
+            </View>
+          )}
 
           {/* Markdown 正文 → rich-text（idPrefix 与大纲锚点一致） */}
           <MdBody content={post.content} idPrefix="article" />
