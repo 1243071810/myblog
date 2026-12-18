@@ -297,9 +297,8 @@ export default function Home() {
                 }}
               >
                 <View className="hub-brief-row">
-                  <Text className="hub-brief-dot" />
-                  <Text className="hub-brief-label">今日简报</Text>
-                  <Text className="hub-brief-go">查看 ›</Text>
+                  <Text className="hub-brief-pill">今日简报</Text>
+                  <Text className="hub-brief-go">打开 ›</Text>
                 </View>
                 <Text className="hub-brief-tip">
                   {isTopicsBusy() ? '出卡中…' : hubBriefTip || '今天没有必须做的事'}
