@@ -117,3 +117,12 @@
   font-weight: 700;
   color: var(--text);
 }
+
+/* 代码高亮（对齐 web 色板：keyword=粉 字符串=绿 注释=灰斜 数字=橙） */
+.c-kw { color: var(--pink); }
+.c-str { color: var(--green); }
+.c-com { color: var(--muted); font-style: italic; }
+.c-num { color: var(--orange); }
+.code-txt {
+  color: var(--blue);
+}

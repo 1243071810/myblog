@@ -6,6 +6,35 @@ import { View, Text } from '@tarojs/components'
 import { parseMarkdown, headingIds, type MdBlock } from '../lib/markdown'
 import './md-body.css'
 
+// 轻量代码高亮：关键字/字符串/注释/数字（小程序不适合拖 highlight.js 全量）
+function highlightCode(code: string) {
+  const out: ReactNode[] = []
+  const re = new RegExp(
+    [
+      '(/\\*[\\s\\S]*?\\*/|//[^\\n]*|#[^\\n]*)',
+      '(`[^`]*`|"[^"\\n]*"|\'[^\'\\n]*\')',
+      '\\b(const|let|var|function|return|if|else|for|while|class|import|from|export|new|await|async|try|catch|typeof|interface|type|extends|default|true|false|null|undefined)\\b',
+      '\\b(\\d+(?:\\.\\d+)?)\\b',
+    ].join('|'),
+    'g',
+  )
+  let m: RegExpExecArray | null
+  let last = 0
+  let k = 0
+  while ((m = re.exec(code))) {
+    if (m.index > last) out.push(<Text key={k++}>{code.slice(last, m.index)}</Text>)
+    const cls = m[1] ? 'c-com' : m[2] ? 'c-str' : m[3] ? 'c-kw' : 'c-num'
+    out.push(
+      <Text key={k++} className={cls}>
+        {m[0]}
+      </Text>,
+    )
+    last = m.index + m[0].length
+  }
+  if (last < code.length) out.push(<Text key={k++}>{code.slice(last)}</Text>)
+  return out
+}
+
 function copyCode(code: string) {
   Taro.setClipboardData({ data: code })
   Taro.showToast({ title: '代码已复制', icon: 'none' })
@@ -84,7 +113,7 @@ function renderBlocks(blocks: MdBlock[], idMap: Map<MdBlock, string>) {
               copy
             </Text>
           </View>
-          <Text className="code-txt">{b.code}</Text>
+          <Text className="code-txt">{highlightCode(b.code ?? '')}</Text>
         </View>
       )
     }
