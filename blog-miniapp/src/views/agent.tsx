@@ -647,6 +647,15 @@ export default function AgentBoard() {
                       看全文
                     </View>
                     <View
+                      className="btn"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        Taro.navigateTo({ url: `/pages/growth/practice?assetId=${p.id}` })
+                      }}
+                    >
+                      演练
+                    </View>
+                    <View
                       className={`btn ok ${pubBusy === p.id || pubBusy === 'all' ? 'busy' : ''}`}
                       onClick={(e) => {
                         e.stopPropagation()

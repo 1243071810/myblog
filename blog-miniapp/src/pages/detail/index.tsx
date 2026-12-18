@@ -18,7 +18,7 @@ import './index.css'
 
 // 模板出题（0 token）：标题 + 正文小节直接拼，和 web 的 templateQuestions 同算法
 function templateQuestions(post: Post): string[] {
-  const headings = parseMarkdown(post.content)
+  const headings = parseMarkdown(post.content || '')
     .filter((b) => b.type === 'h2' || b.type === 'h3')
     .map((b) => (b.text ?? '').replace(/[*`#]/g, ''))
     .filter(Boolean)
@@ -201,7 +201,10 @@ export default function Detail() {
   }
 
   // 全文大纲（id 和 md-body 的锚点一致，点击跳转）
-  const headings = useMemo(() => (post ? extractHeadings(post.content, 'article') : []), [post])
+  const headings = useMemo(
+    () => (post ? extractHeadings(post.content || '', 'article') : []),
+    [post],
+  )
 
   // 跳到指定章节：先清锚点再设，scrollIntoView 同值不重放（undefined = 不触发）
   const gotoHeading = (id: string) => {
@@ -253,9 +256,9 @@ export default function Detail() {
               {post.reading_minutes != null && <Text>⏱ {post.reading_minutes} min</Text>}
               {post.category && <Text className="cat">📁 {post.category}</Text>}
             </View>
-            {post.tags.length > 0 && (
+            {(post.tags ?? []).length > 0 && (
               <View className="tags">
-                {post.tags.map((t) => (
+                {(post.tags ?? []).map((t) => (
                   <Text key={t} className="tag">{t}</Text>
                 ))}
               </View>
@@ -312,7 +315,7 @@ export default function Detail() {
           )}
 
           {/* Markdown 正文 → rich-text（idPrefix 与大纲锚点一致） */}
-          <MdBody content={post.content} idPrefix="article" />
+          <MdBody content={post.content || ''} idPrefix="article" />
 
           {/* 读完可以问（和 web 同逻辑）：模板三问 + AI 按本文出题/换一批 + 自由提问，全带 post_id */}
           <View className="ask-box">
