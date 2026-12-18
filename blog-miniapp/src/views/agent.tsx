@@ -290,8 +290,9 @@ export default function AgentBoard() {
             <View className={`brief ${briefOpen ? 'open' : ''}`}>
               <View className="brief-row" onClick={() => setBriefOpen((v) => !v)}>
                 <Text className="brief-sum">
+                  今日简报 ·{' '}
                   {brief.focus?.[0]?.title
-                    ? `★ ${brief.focus[0].title}`
+                    ? `今日焦点：${brief.focus[0].title}`
                     : brief.items.length
                       ? brief.items.map((it) => `${it.count} ${it.label.replace(/ →$/, '')}`).join(' · ')
                       : '今天不用赶'}
