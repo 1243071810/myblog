@@ -11,7 +11,7 @@ const express = require('express');
 const { db } = require('../db');
 const { auth } = require('../middleware/auth');
 const { runOnce } = require('../agent/pipeline');
-const { buildBriefItems, seedFromProfile, dayKey, getGoalSkills, skillTier, TIER_LABEL, TIER_BAR, getSkills, setGoalSkill, syncTagLinks } = require('../agent/growth');
+const { buildBriefItems, seedFromProfile, dayKey, getGoalSkills, skillTier, TIER_LABEL, TIER_BAR, getSkills, setGoalSkill, syncTagLinks, skillDetail } = require('../agent/growth');
 const { generateTopics, generateTopicsAsync, listTopics, getTopic, rejectTopic, reviveTopic, pickTopic } = require('../agent/topics');
 
 const router = express.Router();
@@ -246,6 +246,13 @@ router.get('/growth/skills', auth, (req, res) => {
         };
     });
     res.json({ list });
+});
+
+// 单技能成长详情：素材 / 相关选题卡 / 档位
+router.get('/growth/skills/:id', auth, (req, res) => {
+    const d = skillDetail(String(req.params.id));
+    if (!d) return res.status(404).json({ message: '技能不存在' });
+    res.json(d);
 });
 
 router.put('/growth/goal-skills/:skillId', auth, (req, res) => {

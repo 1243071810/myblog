@@ -294,6 +294,34 @@ function seedFromProfile(userId) {
     }
 }
 
+function skillDetail(skillId) {
+    syncTagLinksOnce();
+    const row = db.prepare('SELECT * FROM skills WHERE id = ?').get(skillId);
+    if (!row) return null;
+    const goal = db.prepare('SELECT * FROM goal_skills WHERE skill_id = ?').get(skillId) || {
+        weight: 0.5,
+        excluded: 0,
+    };
+    const tier = skillTier(skillId);
+    const assets = skillAssets(skillId);
+    const topics = db.prepare(`
+        SELECT id, title, status, domain, payoff FROM agent_topics
+        WHERE keywords LIKE ? OR title LIKE ? OR domain LIKE ?
+        ORDER BY id DESC LIMIT 6
+    `).all(`%${skillId}%`, `%${skillId}%`, `%${skillId}%`);
+    return {
+        skill_id: row.id,
+        name: row.name,
+        tier,
+        tier_label: TIER_LABEL[tier],
+        tier_bar: TIER_BAR[tier],
+        weight: goal.weight,
+        excluded: !!goal.excluded,
+        assets,
+        topics,
+    };
+}
+
 module.exports = {
     dayKey,
     normalizeTag,
@@ -308,6 +336,7 @@ module.exports = {
     TIER_LABEL,
     TIER_BAR,
     buildBriefItems,
+  skillDetail,
     seedFromProfile,
     syncTagLinks,
 };

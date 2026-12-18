@@ -274,15 +274,16 @@ export default function AgentBoard() {
                       key={f.id}
                       className="focus-card"
                       onClick={() => {
-                        if (f.target?.route === 'skill' || f.kind === 'skill_gap' || f.kind === 'ready_to_talk') {
-                          // P2 详情页未接前：有动作先执行第一个
-                          const act = f.actions?.[0]
-                          if (act?.target && (act.target as { tab?: string }).tab) {
-                            const tab = (act.target as { tab?: string }).tab
-                            if (tab === 'review' || tab === 'topics' || tab === 'recap' || tab === 'lib') {
-                              setSec(tab as Sec)
-                            }
-                          }
+                        const rid = f.target?.params?.id
+                        if (f.target?.route === 'skill' && rid) {
+                          Taro.navigateTo({ url: `/pages/growth/index?id=${encodeURIComponent(rid)}` })
+                          Taro.eventCenter.trigger('brief-event', { item_id: f.id, action: 'opened' })
+                          return
+                        }
+                        const act = f.actions?.[0]
+                        const tab = act?.target && (act.target as { tab?: string }).tab
+                        if (tab === 'review' || tab === 'topics' || tab === 'recap' || tab === 'lib') {
+                          setSec(tab as Sec)
                         }
                       }}
                     >
