@@ -196,6 +196,10 @@ if (!postCols.includes('practiced_at')) {
     // 成长档位：文被「演练」过（练习完成）就记时间
     db.exec('ALTER TABLE posts ADD COLUMN practiced_at TEXT');
 }
+if (!postCols.includes('agent_meta')) {
+    // AI 稿结构化卡片：结论/概念/项目行动/面试题/自测（JSON 文本）
+    db.exec('ALTER TABLE posts ADD COLUMN agent_meta TEXT');
+}
 
 // users 补列：微信登录的 openid（每用户每小程序唯一，微信身份 ↔ 本站账号的映射）
 // has_password：0 = 只有微信登录/随机占位哈希（改密可不验旧）；1 = 已有真实密码（改密必须验旧）
