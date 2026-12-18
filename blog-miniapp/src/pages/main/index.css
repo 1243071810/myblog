@@ -21,6 +21,10 @@
   position: relative; /* 首页用绝对定位撑满它（height:100% 对 flex 派生高度在小程序不可靠） */
   flex: 1;
   height: 0;
-  overflow-y: auto;
+  overflow: hidden; /* 默认视图区不滚：home/agent 在内层 ScrollView 自己滚，外层抢手势会出双滚动条 */
   -webkit-overflow-scrolling: touch;
+}
+/* 发布 / 我的：内容是流式长页，靠视图区本身滚 */
+.view.on.outer-scroll {
+  overflow-y: auto;
 }

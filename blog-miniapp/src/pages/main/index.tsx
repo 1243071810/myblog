@@ -96,10 +96,10 @@ export default function Main() {
       <View className={`view ${tab === 'agent' ? 'on' : ''}`}>
         <AgentView />
       </View>
-      <View className={`view ${tab === 'publish' ? 'on' : ''}`}>
+      <View className={`view outer-scroll ${tab === 'publish' ? 'on' : ''}`}>
         <PublishView />
       </View>
-      <View className={`view ${tab === 'profile' ? 'on' : ''}`} key={`pf-${pfEpoch}`}>
+      <View className={`view outer-scroll ${tab === 'profile' ? 'on' : ''}`} key={`pf-${pfEpoch}`}>
         <ProfileView />
       </View>
       <TabBar active={tab} onSelect={setTab} theme={theme} />

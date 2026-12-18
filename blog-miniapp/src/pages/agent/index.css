@@ -1,5 +1,7 @@
-/* 【样式】Agent 轻后台。照 home：padding 给内层，不给 scroll-view（盒模型会压窄） */
-.page {
+/* 【样式】Agent 轻后台。照 home：padding 给内层，不给 scroll-view（盒模型会压窄）。
+   类名必须独特（agent-page）：主壳同页会打进 publish.css 的 .page（min-height:100vh），
+   撞类名会把页面撑成整屏高，底部按钮推到视区外，还和视图区 overflow 出两个滚动条。 */
+.agent-page {
   position: absolute;
   top: 0;
   left: 0;
@@ -7,7 +9,6 @@
   bottom: 0;
   overflow: hidden;
   background: var(--bg);
-  width: 100%;
 }
 .agent-scroll {
   position: absolute;

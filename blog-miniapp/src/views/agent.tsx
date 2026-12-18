@@ -283,7 +283,7 @@ export default function AgentBoard() {
   }
 
   return (
-    <View className={`page ${theme}`}>
+    <View className={`agent-page ${theme}`}>
       <ScrollView scrollY className="agent-scroll" scrollIntoView={scrollAnchor}>
       <View className="agent-inner">
       <View id="agent-top" />
