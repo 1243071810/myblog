@@ -224,11 +224,16 @@ export default function Settings() {
                     api(`/agent/growth/goal-skills/${g.skill_id}`, {
                       method: 'PUT',
                       data: { weight: w },
-                    }).then(() => {
-                      setGoalSkills((list) =>
-                        list.map((x) => (x.skill_id === g.skill_id ? { ...x, weight: w } : x)),
-                      )
                     })
+                      .then(() => {
+                        setGoalSkills((list) =>
+                          list.map((x) => (x.skill_id === g.skill_id ? { ...x, weight: w } : x)),
+                        )
+                        Taro.showToast({ title: '权重已保存', icon: 'none' })
+                      })
+                      .catch((e) =>
+                        Taro.showToast({ title: (e as Error)?.message || '保存失败', icon: 'none' }),
+                      )
                   }}
                 >
                   {w}

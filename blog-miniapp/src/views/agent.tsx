@@ -26,6 +26,13 @@ function matchFilter(t: AgentTopic, f: string) {
   )
 }
 
+function noteBrief(itemId: string, action: string) {
+  api<{ message: string }>('/agent/brief/events', {
+    method: 'POST',
+    data: { item_id: itemId, action },
+  }).catch(() => {})
+}
+
 export default function AgentBoard() {
   const theme = useTheme()
   const [user] = useState(currentUser())
@@ -279,8 +286,10 @@ export default function AgentBoard() {
                   key={it.type}
                   className="brief-item"
                   onClick={() => {
-                    if (it.go === 'review' || it.go === 'topics' || it.go === 'recap' || it.go === 'lib') {
-                      setSec(it.go as Sec)
+                    const go = it.go === 'stale' || it.go === 'posts' ? 'recap' : it.go
+                    if (go === 'review' || go === 'topics' || go === 'recap' || go === 'lib') {
+                      setSec(go as Sec)
+                      noteBrief(`${it.type}_${go}`, 'opened')
                     }
                   }}
                 >
@@ -297,7 +306,7 @@ export default function AgentBoard() {
                         const rid = f.target?.params?.id
                         if (f.target?.route === 'skill' && rid) {
                           Taro.navigateTo({ url: `/pages/growth/index?id=${encodeURIComponent(rid)}` })
-                          Taro.eventCenter.trigger('brief-event', { item_id: f.id, action: 'opened' })
+                          noteBrief(f.id, 'opened')
                           return
                         }
                         const act = f.actions?.[0]
@@ -341,8 +350,9 @@ export default function AgentBoard() {
                       key={g.type}
                       className="brief-item"
                       onClick={() => {
-                        if (g.go === 'review' || g.go === 'topics' || g.go === 'recap' || g.go === 'lib') {
-                          setSec(g.go as Sec)
+                        const go = g.go === 'stale' || g.go === 'posts' ? 'recap' : g.go
+                        if (go === 'review' || go === 'topics' || go === 'recap' || go === 'lib') {
+                          setSec(go as Sec)
                         }
                       }}
                     >

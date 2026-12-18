@@ -55,10 +55,15 @@ export default function Main() {
   useEffect(() => {
     const onSwitch = (p: unknown) => {
       const k = typeof p === 'string' ? p : (p as { key?: string })?.key
-      const sec = typeof p === 'object' ? (p as { sec?: string })?.sec : undefined
       if (k === 'home' || k === 'agent' || k === 'publish' || k === 'profile') {
         setTab(k as TabKey)
-        if (k === 'agent' && sec) Taro.eventCenter.trigger('agent-sec', sec)
+        if (k === 'agent') {
+          // 原样转发 { sec, filter }，避免只传 sec 字符串丢掉 filter
+          const payload = typeof p === 'string' ? { sec: p } : (p as Record<string, unknown>)
+          if (payload?.sec || payload?.filter) {
+            Taro.eventCenter.trigger('agent-sec', payload)
+          }
+        }
       }
     }
     Taro.eventCenter.on('switch-tab', onSwitch)
