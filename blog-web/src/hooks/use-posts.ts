@@ -21,6 +21,10 @@ export function usePosts(page = 1, size = 10, category?: string, tag?: string, m
   return useQuery({
     queryKey: ['posts', { page, size, category: category ?? null, tag: tag ?? null, mine }],
     queryFn: () => fetchPosts(page, size, category, tag, mine),
+    // 文章会从小程序发布 / 后台改，别缓存太久
+    staleTime: 10 * 1000,
+    refetchOnWindowFocus: true,
+    refetchOnMount: 'always',
   })
 }
 
@@ -39,6 +43,9 @@ export function useMyPosts() {
   return useQuery({
     queryKey: ['my-posts'],
     queryFn: fetchMyPosts,
+    staleTime: 10 * 1000,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   })
 }
 
