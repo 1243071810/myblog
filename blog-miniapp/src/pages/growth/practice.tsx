@@ -40,7 +40,13 @@ export default function GrowthPractice() {
       setAnswers((d as { answers?: AnswerItem[] }).answers || [])
       const answersArr = (d as { answers?: AnswerItem[] }).answers || []
       const firstUn = answersArr.find((a) => a.status === 'question')
-      setIdx(firstUn ? firstUn.question_idx : Math.max(0, (d.questions || []).length - 1))
+      if (!firstUn && answersArr.length > 0) {
+        // 全答完/跳过：直接进回顾
+        setDone(true)
+        setIdx(Math.max(0, answersArr.length - 1))
+      } else {
+        setIdx(firstUn ? firstUn.question_idx : 0)
+      }
     } catch (e) {
       Taro.showToast({ title: (e as Error)?.message || '加载失败', icon: 'none' })
     } finally {
