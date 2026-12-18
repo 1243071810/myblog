@@ -1,6 +1,6 @@
 // 【页面】我的管理：选题卡（Agent）+ 自己的全部文章（含草稿）+ TIL + 收藏/点赞。用在：路由 /my（登录后）
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useMyPosts, useMyFavorites, useMyLikes } from '@/hooks/use-posts'
 import { useMyTils, useMyTilLikes } from '@/hooks/use-tils'
@@ -116,6 +116,7 @@ export default function MyPosts() {
   const [topics, setTopics] = useState<AgentTopic[] | null>(null)
   const [library, setLibrary] = useState<AgentTopic[]>([])
   const [libOpen, setLibOpen] = useState(false)
+  const navigate = useNavigate()
   const [sp] = useSearchParams()
   const [topicSkill, setTopicSkill] = useState(sp.get('skill') || '')
   const [report, setReport] = useState<AgentReport | null>(null)
@@ -205,6 +206,7 @@ export default function MyPosts() {
   const doPick = async (t: AgentTopic) => {
     if (busyCards.has(t.id)) return
     lockCard(t.id)
+    show('写稿中…约 1 分钟，可离开本页', 'success')
     try {
       const r = await pickAgentTopic(t.id)
       show(r.message || '草稿已写好', 'success')
@@ -549,7 +551,7 @@ export default function MyPosts() {
             )}
             {topics !== null && topics.filter((x) => matchTopicSkill(x, topicSkill)).length > 0 && (
               <ul className="mt-4 flex flex-col gap-3">
-                {topics.map((t) => (
+                {topics.filter((x) => matchTopicSkill(x, topicSkill)).map((t) => (
                   <li key={t.id} className="rounded-lg border border-line bg-card p-[14px_16px]">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">

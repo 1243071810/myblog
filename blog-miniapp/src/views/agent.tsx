@@ -151,6 +151,7 @@ export default function AgentBoard() {
   const pick = async (t: AgentTopic) => {
     if (t.status !== 'pending' || busyCards.has(t.id)) return
     lockCard(t.id)
+    Taro.showToast({ title: '写稿中…约 1 分钟', icon: 'none' })
     try {
       const r = await pickAgentTopic(t.id)
       await load()
