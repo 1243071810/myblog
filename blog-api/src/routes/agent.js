@@ -119,10 +119,13 @@ router.get('/brief', auth, (req, res) => {
         userId,
     );
     const lastPick = db.prepare(`
-        SELECT title, decided_at FROM agent_topics
+        SELECT title, decided_at, run_id FROM agent_topics
         WHERE status = 'picked' AND decided_at IS NOT NULL
         ORDER BY decided_at DESC LIMIT 1
     `).get();
+    const lastPost = lastPick?.run_id
+        ? db.prepare('SELECT id FROM posts WHERE agent_run_id = ?').get(lastPick.run_id)
+        : null;
 
     const items = [];
     if (pendingTopics > 0) {
@@ -171,6 +174,7 @@ router.get('/brief', auth, (req, res) => {
             type: 'gap',
             text: `技术栈还没专文：${gaps.join('、')}——选一张相关卡，写成「能讲 5 分钟」的`,
             go: 'topics',
+            target: { route: 'topics' },
         });
     }
     if (flagship) {
@@ -178,6 +182,7 @@ router.get('/brief', auth, (req, res) => {
             type: 'flagship',
             text: `可讲代表作：《${flagship.title}》——面试前过一遍结构和数据`,
             go: 'recap',
+            target: { route: 'detail', id: flagship.id },
         });
     }
     if (role) {
@@ -185,6 +190,7 @@ router.get('/brief', auth, (req, res) => {
             type: 'role',
             text: `目标：${role}——本周只推进一件最贴目标的事即可`,
             go: 'recap',
+            target: { route: 'recap' },
         });
     }
 
@@ -217,6 +223,11 @@ router.get('/brief', auth, (req, res) => {
             : focusItems.length
                 ? `主焦点：${focusItems[0].title}`
                 : '今天可以只看一眼就关掉——用过就算数',
+        tip_target: lastPost
+            ? { route: 'detail', id: lastPost.id }
+            : lastPick
+                ? { route: 'topics' }
+                : null,
     });
 });
 

@@ -381,7 +381,21 @@ export default function MyPosts() {
                 <b className="text-foreground">{it.count}</b> {it.label}
               </button>
             ))}
-            <span className="text-muted-foreground">{brief.tip}</span>
+            <button
+                type="button"
+                onClick={() => {
+                  const tg = brief.tip_target
+                  if (tg?.route === 'detail' && tg.id) {
+                    navigate(`/posts/${tg.id}`)
+                    return
+                  }
+                  if (tg?.route === 'topics') setTab('topics')
+                  if (tg?.route === 'recap') setTab('posts')
+                }}
+                className="cursor-pointer text-muted-foreground hover:text-blue"
+              >
+                {brief.tip} →
+              </button>
           </div>
           {brief.growth && brief.growth.length > 0 && (
             <div className="mt-2 flex flex-col gap-1">
@@ -390,7 +404,13 @@ export default function MyPosts() {
                   key={g.type}
                   type="button"
                   onClick={() => {
+                    const tg = g.target
+                    if (tg?.route === 'detail' && tg.id) {
+                      navigate(`/posts/${tg.id}`)
+                      return
+                    }
                     if (g.go === 'review' || g.go === 'topics') setTab(g.go)
+                    else setTab('posts')
                   }}
                   className="cursor-pointer text-left text-[12px] text-muted-foreground hover:text-blue"
                 >

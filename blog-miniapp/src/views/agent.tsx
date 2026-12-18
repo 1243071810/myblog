@@ -381,7 +381,20 @@ export default function AgentBoard() {
                       ))}
                     </View>
                   ) : null}
-                  <Text className="brief-tip">{brief.tip}</Text>
+                  <Text
+                    className="brief-tip linkish"
+                    onClick={() => {
+                      const tg = brief.tip_target
+                      if (tg?.route === 'detail' && tg.id) {
+                        Taro.navigateTo({ url: `/pages/detail/index?id=${tg.id}` })
+                        return
+                      }
+                      if (tg?.route === 'topics') setSec('topics')
+                      if (tg?.route === 'recap') setSec('recap')
+                    }}
+                  >
+                    {brief.tip} →
+                  </Text>
                 </View>
               )}
             </View>

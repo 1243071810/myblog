@@ -71,7 +71,8 @@ export function fetchAgentReport() {
 export interface AgentBrief {
   date: string
   items: Array<{ type: string; count: number; label: string; go: string }>
-  growth?: Array<{ type: string; text: string; go: string }>
+  growth?: Array<{ type: string; text: string; go: string; target?: { route: string; id?: number } }>
+  tip_target?: { route: string; id?: number } | null
   focus?: Array<{
     id: string
     kind: string
