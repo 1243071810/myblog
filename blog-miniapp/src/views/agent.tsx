@@ -46,7 +46,7 @@ export default function AgentBoard() {
   const [busyCards, setBusyCards] = useState<Set<number>>(() => new Set())
   const [loaded, setLoaded] = useState(false)
   const [sec, setSec] = useState<Sec>('recap')
-  const [briefHidden, setBriefHidden] = useState(false)
+  const [briefOpen, setBriefOpen] = useState(false)
   const [topicFilter, setTopicFilter] = useState('')
   const [pubBusy, setPubBusy] = useState<number | 'all' | null>(null)
   const [report, setReport] = useState<AgentReport | null>(null)
@@ -283,91 +283,103 @@ export default function AgentBoard() {
         </View>
       ) : (
         <View>
-          {/* 今日简报：先看一眼，再决定做不做 */}
-          {!briefHidden && brief && brief.items.length > 0 && (
-            <View className="brief">
-              <Text className="brief-title">今日简报 · {brief.date.slice(5)}</Text>
-              {brief.items.map((it) => (
-                <Text
-                  key={it.type}
-                  className="brief-item"
-                  onClick={() => {
-                    const go = it.go === 'stale' || it.go === 'posts' ? 'recap' : it.go
-                    if (go === 'review' || go === 'topics' || go === 'recap' || go === 'lib') {
-                      setSec(go as Sec)
-                      noteBrief(`${it.type}_${go}`, 'opened')
-                    }
-                  }}
-                >
-                  <Text className="brief-n">{it.count}</Text> {it.label} →
+          {/* 今日简报：一行摘要常驻，点开才占高，不挡 tab 内容 */}
+          {brief && (
+            <View className={`brief ${briefOpen ? 'open' : ''}`}>
+              <View className="brief-row" onClick={() => setBriefOpen((v) => !v)}>
+                <Text className="brief-sum">
+                  今日简报 ·{' '}
+                  {brief.items.length
+                    ? brief.items.map((it) => `${it.count} ${it.label.replace(/ →$/, '')}`).join(' · ')
+                    : '今天不用赶'}
                 </Text>
-              ))}
-              {brief.focus?.length ? (
-                <View className="brief-focus">
-                  {brief.focus.map((f) => (
-                    <View
-                      key={f.id}
-                      className="focus-card"
-                      onClick={() => {
-                        const rid = f.target?.params?.id
-                        if (f.target?.route === 'skill' && rid) {
-                          Taro.navigateTo({ url: `/pages/growth/index?id=${encodeURIComponent(rid)}` })
-                          noteBrief(f.id, 'opened')
-                          return
-                        }
-                        const act = f.actions?.[0]
-                        const tab = act?.target && (act.target as { tab?: string }).tab
-                        if (tab === 'review' || tab === 'topics' || tab === 'recap' || tab === 'lib') {
-                          setSec(tab as Sec)
-                        }
-                      }}
-                    >
-                      <Text className="focus-bar">{f.tier_bar} {f.tier_label}</Text>
-                      <Text className="focus-title">{f.focus ? '★ ' : ''}{f.title}</Text>
-                      {f.subtitle ? <Text className="focus-sub">{f.subtitle}</Text> : null}
-                      <Text className="focus-meta">{f.est_min ? `约 ${f.est_min} 分钟` : ''}</Text>
-                      <View
-                        className="brief-ignore"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          api<{ message: string }>('/agent/brief/events', {
-                            method: 'POST',
-                            data: { item_id: f.id, action: 'ignore' },
-                          })
-                            .then(() => {
-                              Taro.showToast({ title: '已忽略，两周内少推', icon: 'none' })
-                              setBrief((b) =>
-                                b ? { ...b, focus: (b.focus || []).filter((x) => x.id !== f.id) } : b,
-                              )
-                            })
-                            .catch(() => {})
-                        }}
-                      >
-                        不相关
-                      </View>
-                    </View>
-                  ))}
-                </View>
-              ) : null}
-              {brief.growth?.length ? (
-                <View className="brief-growth">
-                  {brief.growth.map((g) => (
+                <Text className="brief-toggle">{briefOpen ? '收起' : '展开'}</Text>
+              </View>
+              {briefOpen && (
+                <View>
+                  {brief.items.map((it) => (
                     <Text
-                      key={g.type}
+                      key={it.type}
                       className="brief-item"
                       onClick={() => {
-                        const go = g.go === 'stale' || g.go === 'posts' ? 'recap' : g.go
+                        const go = it.go === 'stale' || it.go === 'posts' ? 'recap' : it.go
                         if (go === 'review' || go === 'topics' || go === 'recap' || go === 'lib') {
                           setSec(go as Sec)
+                          noteBrief(`${it.type}_${go}`, 'opened')
                         }
                       }}
                     >
-                      ✦ {g.text}
+                      <Text className="brief-n">{it.count}</Text> {it.label} →
                     </Text>
                   ))}
+                  {brief.focus?.length ? (
+                    <View className="brief-focus">
+                      {brief.focus.map((f) => (
+                        <View
+                          key={f.id}
+                          className="focus-card"
+                          onClick={() => {
+                            const rid = f.target?.params?.id
+                            if (f.target?.route === 'skill' && rid) {
+                              Taro.navigateTo({ url: `/pages/growth/index?id=${encodeURIComponent(rid)}` })
+                              noteBrief(f.id, 'opened')
+                              return
+                            }
+                            const act = f.actions?.[0]
+                            const tab = act?.target && (act.target as { tab?: string }).tab
+                            if (tab === 'review' || tab === 'topics' || tab === 'recap' || tab === 'lib') {
+                              setSec(tab as Sec)
+                            }
+                          }}
+                        >
+                          <Text className="focus-bar">{f.tier_bar} {f.tier_label}</Text>
+                          <Text className="focus-title">{f.focus ? '★ ' : ''}{f.title}</Text>
+                          {f.subtitle ? <Text className="focus-sub">{f.subtitle}</Text> : null}
+                          <Text className="focus-meta">{f.est_min ? `约 ${f.est_min} 分钟` : ''}</Text>
+                          <View
+                            className="brief-ignore"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              api<{ message: string }>('/agent/brief/events', {
+                                method: 'POST',
+                                data: { item_id: f.id, action: 'ignore' },
+                              })
+                                .then(() => {
+                                  Taro.showToast({ title: '已忽略，两周内少推', icon: 'none' })
+                                  setBrief((b) =>
+                                    b ? { ...b, focus: (b.focus || []).filter((x) => x.id !== f.id) } : b,
+                                  )
+                                })
+                                .catch(() => {})
+                            }}
+                          >
+                            不相关
+                          </View>
+                        </View>
+                      ))}
+                    </View>
+                  ) : null}
+                  {brief.growth?.length ? (
+                    <View className="brief-growth">
+                      {brief.growth.map((g) => (
+                        <Text
+                          key={g.type}
+                          className="brief-item"
+                          onClick={() => {
+                            const go = g.go === 'stale' || g.go === 'posts' ? 'recap' : g.go
+                            if (go === 'review' || go === 'topics' || go === 'recap' || go === 'lib') {
+                              setSec(go as Sec)
+                            }
+                          }}
+                        >
+                          ✦ {g.text}
+                        </Text>
+                      ))}
+                    </View>
+                  ) : null}
+                  <Text className="brief-tip">{brief.tip}</Text>
                 </View>
-              ) : null}
-              <Text className="brief-tip">{brief.tip}</Text>
+              )}
             </View>
           )}
 
@@ -381,10 +393,7 @@ export default function AgentBoard() {
                 ['review', `待审${drafts.length ? ` · ${drafts.length}` : ''}`],
               ] as const
             ).map(([k, label]) => (
-              <Text key={k} className={`tab ${sec === k ? 'on' : ''} ${k}`} onClick={() => {
-                  setSec(k as Sec)
-                  if (k === 'recap') setBriefHidden(false)
-                }}>
+              <Text key={k} className={`tab ${sec === k ? 'on' : ''} ${k}`} onClick={() => setSec(k as Sec)}>
                 {label}
               </Text>
             ))}
