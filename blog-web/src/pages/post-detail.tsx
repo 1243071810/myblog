@@ -281,6 +281,35 @@ export default function PostDetail() {
                 </div>
               )}
 
+              {/* Agent 稿导语：读前先看「有什么用」，和选题卡/小程序一致 */}
+              {data.agent_topic && (
+                <div className="mb-6 rounded-xl border-l-[3px] border-purple bg-purple/8 px-4 py-3.5">
+                  {data.agent_topic.angle && (
+                    <p className="text-[14.5px] font-semibold leading-relaxed text-foreground">
+                      {data.agent_topic.angle}
+                    </p>
+                  )}
+                  {data.agent_topic.scenarios && (
+                    <p className="mt-2 text-[13px] leading-[1.85] text-muted-foreground">
+                      <span className="font-mono text-[11px] text-orange">用在哪：</span>
+                      {data.agent_topic.scenarios}
+                    </p>
+                  )}
+                  {data.agent_topic.payoff && (
+                    <p className="mt-1 text-[13px] leading-[1.85] text-muted-foreground">
+                      <span className="font-mono text-[11px] text-green">读完能：</span>
+                      {data.agent_topic.payoff}
+                    </p>
+                  )}
+                  <p className="mt-2 font-mono text-[11px] text-muted-foreground">
+                    写给：{data.agent_topic.audience || '开发者'}
+                    {data.agent_topic.keywords?.length
+                      ? ` · ${data.agent_topic.keywords.map((k) => `#${k}`).join(' ')}`
+                      : ''}
+                  </p>
+                </div>
+              )}
+
               {user?.id === data.author_id && (
                 <div className="mb-6 flex flex-wrap items-center gap-3 rounded-md border border-dashed border-green/45 bg-green/5 px-4 py-2.5 font-mono text-[11px] tracking-[0.1em] text-muted-foreground">
                   <b className="text-green">✦ AUTHOR · 你的文章</b>
