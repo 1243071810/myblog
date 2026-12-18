@@ -118,6 +118,8 @@ export default function AgentBoard() {
         if (raw === 'review' || raw === 'topics' || raw === 'lib' || raw === 'recap') {
           setSec(raw as Sec)
         }
+        // 首页「今日简报」入口：强制展开
+        if (raw === 'brief') setBriefOpen(true)
         return
       }
       const s = raw?.sec
@@ -288,10 +290,11 @@ export default function AgentBoard() {
             <View className={`brief ${briefOpen ? 'open' : ''}`}>
               <View className="brief-row" onClick={() => setBriefOpen((v) => !v)}>
                 <Text className="brief-sum">
-                  今日简报 ·{' '}
-                  {brief.items.length
-                    ? brief.items.map((it) => `${it.count} ${it.label.replace(/ →$/, '')}`).join(' · ')
-                    : '今天不用赶'}
+                  {brief.focus?.[0]?.title
+                    ? `★ ${brief.focus[0].title}`
+                    : brief.items.length
+                      ? brief.items.map((it) => `${it.count} ${it.label.replace(/ →$/, '')}`).join(' · ')
+                      : '今天不用赶'}
                 </Text>
                 <Text className="brief-toggle">{briefOpen ? '收起' : '展开'}</Text>
               </View>
