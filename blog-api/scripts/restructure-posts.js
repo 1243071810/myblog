@@ -41,8 +41,7 @@ async function main() {
     ? db.prepare('SELECT id, title, content FROM posts WHERE id = ?').all(onlyId)
     : db.prepare(`
         SELECT id, title, content FROM posts
-        WHERE agent_run_id IS NOT NULL
-        ORDER BY id DESC LIMIT 20
+        ORDER BY id DESC
       `).all()
   console.log('candidates', rows.length)
   for (const p of rows) {
