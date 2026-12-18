@@ -51,7 +51,7 @@ export default function Search() {
   const [type, setType] = useState<'post' | 'til' | ''>('')
   const { data, isPending, isError } = useSearch(q, type || undefined)
   const { data: tagData } = useTags()
-  const tags = (tagData?.list ?? []).slice(0, 12)
+  const tags = (tagData?.list ?? [])
 
   const list = data?.list ?? []
 

@@ -40,7 +40,7 @@ export default function Home() {
   const { data, isPending, isError, error } = usePosts(page, PAGE_SIZE, category ?? undefined, tag ?? undefined, mine)
   const { data: tilData } = useTils(1, 1)
   const { data: tagData } = useTags()
-  const tags = (tagData?.list ?? []).slice(0, 12)
+  const tags = (tagData?.list ?? [])
   // 「我的」模式：把自己的 TIL 一起拉出来混进 feed（平时不请求）
   const { data: myTilData } = useQuery({
     queryKey: ['home-my-tils', tag ?? null],

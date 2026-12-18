@@ -122,7 +122,7 @@ export default function Home() {
     loadTils(1, false, null)
     // 标签直达（和 web 首页同款：默认收起，点开才显示）
     fetchTags()
-      .then((d) => setAllTags(d.list.slice(0, 12).map((t) => t.name)))
+      .then((d) => setAllTags(d.list.map((t) => t.name)))
       .catch(() => {})
   }, [])
 
@@ -272,9 +272,22 @@ export default function Home() {
         {/* 工作台大菜单：个人定制（选题/待审/复盘），一键进工作台 */}
         {user && (
           <View className={`creator-hub ${hubFlash ? 'flash' : ''}`}>
-            <View className="hub-row" onClick={() => Taro.eventCenter.trigger('switch-tab', 'agent')}>
-              <Text className="hub-title">✦ 工作台</Text>
-              <Text className="hub-go">{hubFlash ? '有新卡 ›' : isTopicsBusy() ? '出卡中… ›' : '进入 ›'}</Text>
+            <View className="hub-row">
+              <Text
+                className="hub-title"
+                onClick={() => Taro.eventCenter.trigger('switch-tab', 'agent')}
+              >
+                ✦ 工作台
+              </Text>
+              <Text
+                className="hub-go"
+                onClick={() => {
+                  Taro.eventCenter.trigger('switch-tab', 'agent')
+                  Taro.eventCenter.trigger('agent-sec', 'brief')
+                }}
+              >
+                {isTopicsBusy() ? '出卡中… ›' : '今日简报 ›'}
+              </Text>
             </View>
             <View className="hub-row">
               <View
