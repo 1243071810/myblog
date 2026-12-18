@@ -290,3 +290,34 @@
   font-size: 18px;
   color: var(--muted);
 }
+
+.recap-detail {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+.recap-head {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.recap-title {
+  font-family: monospace;
+  font-size: 22px;
+  color: var(--purple);
+}
+.recap-close {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 24px;
+  padding: 4px 8px;
+}
+.recap-item {
+  display: block;
+  margin: 8px 0;
+  font-size: 21px;
+  color: var(--text);
+  line-height: 1.5;
+}

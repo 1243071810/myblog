@@ -51,6 +51,8 @@ export default function AgentBoard() {
   const [report, setReport] = useState<AgentReport | null>(null)
   const [brief, setBrief] = useState<AgentBrief | null>(null)
   const [practiced, setPracticed] = useState<PracticeSummary[]>([])
+  const [recapFocus, setRecapFocus] = useState<string | null>(null)
+  const [publishedList, setPublishedList] = useState<MyPostItem[]>([])
   // 待审稿可能来自选题卡：按 run_id 挂上领域/用在哪/读完能
   const topicByRun = useMemo(() => {
     const m = new Map<string, AgentTopic>()
@@ -72,6 +74,7 @@ export default function AgentBoard() {
       // 题库：出过的题都留档（含已弃）
       setLib(all.list.slice(0, 30))
       setDrafts(mine.list.filter((p) => p.status === 'draft'))
+      setPublishedList(mine.list.filter((p) => p.status === 'published'))
       setPostTotal(posts.total)
       setViewsTotal(posts.views_total ?? 0)
       fetchAgentReport().then(setReport).catch(() => {})
@@ -388,17 +391,17 @@ export default function AgentBoard() {
               <Text className="sec-title">$ recap · 复盘</Text>
               <Text className="hint">给自己的产出与质量看板：面试可讲、短板可见。不是考核。</Text>
               <View className="stats">
-                <View className="stat">
-                  <Text className="num">{postTotal}</Text>
-                  <Text className="lbl">文章</Text>
+                <View className="stat" onClick={() => setRecapFocus('posts')}>
+                  <Text className="num" onClick={() => setRecapFocus('posts')}>{postTotal}</Text>
+                  <Text className="lbl">文章 ›</Text>
                 </View>
-                <View className="stat">
-                  <Text className="num">{viewsTotal ?? '…'}</Text>
-                  <Text className="lbl">阅读</Text>
+                <View className="stat" onClick={() => setRecapFocus('views')}>
+                  <Text className="num" onClick={() => setRecapFocus('views')}>{viewsTotal ?? '…'}</Text>
+                  <Text className="lbl">阅读 ›</Text>
                 </View>
-                <View className="stat">
-                  <Text className="num">{drafts.length}</Text>
-                  <Text className="lbl">待审</Text>
+                <View className="stat" onClick={() => setRecapFocus('drafts')}>
+                  <Text className="num" onClick={() => setRecapFocus('drafts')}>{drafts.length}</Text>
+                  <Text className="lbl">待审 ›</Text>
                 </View>
               </View>
 
@@ -406,39 +409,100 @@ export default function AgentBoard() {
                 <View>
                   <Text className="sec-title">$ pipeline · 流水线</Text>
                   <View className="stats">
-                    <View className="stat">
-                      <Text className="num">{report.posts.published}</Text>
-                      <Text className="lbl">已发布</Text>
+                    <View className="stat" onClick={() => setRecapFocus('published')}>
+                      <Text className="num" onClick={() => setRecapFocus('published')}>{report.posts.published}</Text>
+                      <Text className="lbl">已发布 ›</Text>
                     </View>
-                    <View className="stat">
-                      <Text className="num">{report.topics.pick_rate}%</Text>
-                      <Text className="lbl">选题采纳</Text>
+                    <View className="stat" onClick={() => setRecapFocus('adopt')}>
+                      <Text className="num" onClick={() => setRecapFocus('adopt')}>{report.topics.pick_rate}%</Text>
+                      <Text className="lbl">选题采纳 ›</Text>
                     </View>
-                    <View className="stat">
-                      <Text className="num">{report.quality.avg_citations}</Text>
-                      <Text className="lbl">均引用</Text>
+                    <View className="stat" onClick={() => setRecapFocus('cites')}>
+                      <Text className="num" onClick={() => setRecapFocus('cites')}>{report.quality.avg_citations}</Text>
+                      <Text className="lbl">均引用 ›</Text>
                     </View>
                   </View>
                   <View className="stats" style={{ marginTop: 12 }}>
-                    <View className="stat">
-                      <Text className="num">{report.quality.llm_write_rate}%</Text>
-                      <Text className="lbl">AI 成文</Text>
+                    <View className="stat" onClick={() => setRecapFocus('ai')}>
+                      <Text className="num" onClick={() => setRecapFocus('ai')}>{report.quality.llm_write_rate}%</Text>
+                      <Text className="lbl">AI 成文 ›</Text>
                     </View>
-                    <View className="stat">
+                    <View className="stat" onClick={() => setRecapFocus('chars')}>
                       <Text className="num">
                         {Math.round(report.quality.avg_draft_chars / 100) / 10}k
                       </Text>
-                      <Text className="lbl">均字数</Text>
+                      <Text className="lbl">均字数 ›</Text>
                     </View>
-                    <View className="stat">
-                      <Text className="num">{report.pipeline.resume_count}</Text>
-                      <Text className="lbl">断点续跑</Text>
+                    <View className="stat" onClick={() => setRecapFocus('resume')}>
+                      <Text className="num" onClick={() => setRecapFocus('chars')}>{report.pipeline.resume_count}</Text>
+                      <Text className="lbl">断点续跑 ›</Text>
                     </View>
                   </View>
                   <Text className="hint" style={{ marginTop: 16 }}>
                     选题 {report.topics.picked} 选 / {report.topics.rejected} 弃 · 缓存命中{' '}
                     {report.pipeline.search_cache_hits} · 搜索失败 {report.pipeline.search_errors}
                   </Text>
+                </View>
+              )}
+
+              {recapFocus && (
+                <View className="recap-detail">
+                  <View className="recap-head">
+                    <Text className="recap-title">
+                      {recapFocus === 'drafts' ? '待审草稿' :
+                       recapFocus === 'published' || recapFocus === 'posts' ? '文章列表' :
+                       recapFocus === 'adopt' ? '选题采纳' :
+                       recapFocus === 'cites' ? '均引用' :
+                       recapFocus === 'ai' ? 'AI 成文' :
+                       recapFocus === 'chars' ? '篇幅' :
+                       recapFocus === 'resume' ? '断点续跑' : '阅读量'}
+                    </Text>
+                    <Text className="recap-close" onClick={() => setRecapFocus(null)}>✕</Text>
+                  </View>
+
+                  {recapFocus === 'drafts' && (
+                    <View>
+                      {drafts.map((p) => (
+                        <Text key={p.id} className="recap-item" onClick={() => Taro.navigateTo({ url: `/pages/detail/index?id=${p.id}` })}>
+                          · {p.title}
+                        </Text>
+                      ))}
+                      {!drafts.length && <Text className="hint">没有待审稿</Text>}
+                      <View className="btn-row">
+                        <View className="btn" onClick={() => setSec('review')}>去待审 ›</View>
+                      </View>
+                    </View>
+                  )}
+
+                  {(recapFocus === 'published' || recapFocus === 'posts') && (
+                    <View>
+                      {publishedList.slice(0, 10).map((p) => (
+                        <Text key={p.id} className="recap-item" onClick={() => Taro.navigateTo({ url: `/pages/detail/index?id=${p.id}` })}>
+                          · {p.title}
+                        </Text>
+                      ))}
+                      {!publishedList.length && <Text className="hint">还没有已发布文章</Text>}
+                    </View>
+                  )}
+
+                  {recapFocus === 'views' && (
+                    <Text className="hint">阅读量累计「非作者打开」次数。给自己看哪篇有人读，不做排行榜。</Text>
+                  )}
+                  {recapFocus === 'adopt' && (
+                    <Text className="hint">采纳 = 选 /（选+弃+待选）。偏低就去设置调技术栈权重或弃掉不合口味的题。</Text>
+                  )}
+                  {recapFocus === 'cites' && (
+                    <Text className="hint">平均每篇引用来源数。高 = 可溯源好讲；低 = 多补调研，或标明「个人经验」。</Text>
+                  )}
+                  {recapFocus === 'ai' && (
+                    <Text className="hint">机器起稿占比。越高越要自己改事实与口吻；演练过才是你的。</Text>
+                  )}
+                  {recapFocus === 'chars' && (
+                    <Text className="hint">太长可拆系列，太短补「怎么落到你的开发」。</Text>
+                  )}
+                  {recapFocus === 'resume' && (
+                    <Text className="hint">中断后从节点继续的次数。0 也正常，说明还没踩过中断。</Text>
+                  )}
                 </View>
               )}
 
