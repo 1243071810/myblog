@@ -378,42 +378,23 @@
   z-index: 70;
 }
 
-/* 今日简报入口：产品感卡片（渐变描边 + 胶囊标签 + 主焦点） */
+/* 今日简报入口：一行，右侧文字链 */
 .hub-brief {
-  position: relative;
-  margin-top: 14px;
-  padding: 18px 20px 16px;
-  border-radius: 16px;
-  border: 1px solid transparent;
-  background:
-    linear-gradient(var(--card), var(--card)) padding-box,
-    linear-gradient(135deg, rgba(63, 185, 80, 0.65), rgba(88, 166, 255, 0.55), rgba(163, 113, 247, 0.5)) border-box;
-}
-.hub-brief-row {
+  margin-top: 12px;
   display: flex;
   align-items: center;
 }
-.hub-brief-pill {
-  font-family: monospace;
-  font-size: 18px;
-  color: var(--green);
-  border: 1px solid rgba(63, 185, 80, 0.45);
-  background: rgba(63, 185, 80, 0.12);
-  border-radius: 99px;
-  padding: 4px 14px;
-  letter-spacing: 0.08em;
-}
-.hub-brief-go {
-  margin-left: auto;
-  font-family: monospace;
-  font-size: 19px;
-  color: var(--blue);
-}
-.hub-brief-tip {
-  display: block;
-  margin-top: 12px;
-  font-size: 25px;
-  color: var(--text);
+.hub-brief-left {
+  flex: 1;
+  min-width: 0;
+  font-size: 20px;
+  color: var(--muted);
   line-height: 1.5;
-  font-weight: 700;
+}
+.hub-brief-right {
+  margin-left: 12px;
+  font-family: monospace;
+  font-size: 20px;
+  color: var(--blue);
+  flex-shrink: 0;
 }

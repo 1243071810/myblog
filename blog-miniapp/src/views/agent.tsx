@@ -396,7 +396,10 @@ export default function AgentBoard() {
                 ['review', `待审${drafts.length ? ` · ${drafts.length}` : ''}`],
               ] as const
             ).map(([k, label]) => (
-              <Text key={k} className={`tab ${sec === k ? 'on' : ''} ${k}`} onClick={() => setSec(k as Sec)}>
+              <Text key={k} className={`tab ${sec === k ? 'on' : ''} ${k}`} onClick={() => {
+                  setSec(k as Sec)
+                  if (k !== 'recap') setBriefOpen(false)
+                }}>
                 {label}
               </Text>
             ))}
