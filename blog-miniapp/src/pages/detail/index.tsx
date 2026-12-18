@@ -404,6 +404,12 @@ export default function Detail() {
             {inter.favorited ? '★' : '☆'} {inter.favorites > 0 ? inter.favorites : ''}
           </Text>
           <Text className="act" onClick={() => goAsk(post.title)}>💬</Text>
+          <Text
+            className="act"
+            onClick={() => Taro.navigateTo({ url: `/pages/growth/practice?assetId=${post.id}` })}
+          >
+            ✎ 演练
+          </Text>
           <Text className="act" onClick={() => Taro.showToast({ title: '点右上角可分享', icon: 'none' })}>↗</Text>
         </View>
       )}

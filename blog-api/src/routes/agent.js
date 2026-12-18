@@ -260,6 +260,34 @@ router.get('/growth/skills/:id', auth, (req, res) => {
     res.json(d);
 });
 
+// 演练汇总（需登录）：练过的文章 + 题目，复盘用
+router.get('/practice/summary', auth, (req, res) => {
+    const posts = db.prepare(`
+        SELECT id, title, practiced_at FROM posts
+        WHERE author_id = ? AND practiced_at IS NOT NULL
+        ORDER BY practiced_at DESC LIMIT 12
+    `).all(req.user.id);
+    const list = posts.map((p) => {
+        const qs = db.prepare(`
+            SELECT answer AS q, status FROM practice_runs
+            WHERE asset_id = ? AND status = 'question'
+            ORDER BY question_idx
+        `).all(String(p.id)).map((r) => r.q).filter(Boolean);
+        const answered = db.prepare(`
+            SELECT COUNT(*) AS c FROM practice_runs
+            WHERE asset_id = ? AND status IN ('answered','skipped')
+        `).get(String(p.id)).c || 0;
+        return {
+            id: p.id,
+            title: p.title,
+            practiced_at: p.practiced_at,
+            questions: qs,
+            answered_count: answered,
+        };
+    });
+    res.json({ list });
+});
+
 // 生成 5 道追问（LLM，失败退模板）；结果缓存在 practice_runs
 router.post('/growth/practice/:assetId', auth, async (req, res) => {
     const assetId = String(req.params.assetId);

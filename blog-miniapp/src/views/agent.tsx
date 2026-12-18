@@ -5,7 +5,7 @@ import Taro from '@tarojs/taro'
 import { View, Text } from '@tarojs/components'
 import { currentUser } from '../api/auth'
 import { fetchPosts, fetchMyPosts, publishPost } from '../api/posts'
-import { fetchAgentTopics, fetchAgentReport, generateAgentTopics, pickAgentTopic, rejectAgentTopic, reviveAgentTopic, type AgentTopic, type AgentReport, type AgentBrief, fetchAgentBrief } from '../api/agent'
+import { fetchAgentTopics, fetchAgentReport, fetchAgentBrief, fetchPracticeSummary, generateAgentTopics, pickAgentTopic, rejectAgentTopic, reviveAgentTopic, type AgentTopic, type AgentReport, type AgentBrief, type PracticeSummary } from '../api/agent'
 import type { MyPostItem } from '../api/posts'
 import { isTopicsBusy, setTopicsBusy, onTopicsBusy, notifyTopicsChanged } from '../lib/agent-bus'
 import { api } from '../api/client'
@@ -50,6 +50,7 @@ export default function AgentBoard() {
   const [pubBusy, setPubBusy] = useState<number | 'all' | null>(null)
   const [report, setReport] = useState<AgentReport | null>(null)
   const [brief, setBrief] = useState<AgentBrief | null>(null)
+  const [practiced, setPracticed] = useState<PracticeSummary[]>([])
   // 待审稿可能来自选题卡：按 run_id 挂上领域/用在哪/读完能
   const topicByRun = useMemo(() => {
     const m = new Map<string, AgentTopic>()
@@ -75,6 +76,7 @@ export default function AgentBoard() {
       setViewsTotal(posts.views_total ?? 0)
       fetchAgentReport().then(setReport).catch(() => {})
       fetchAgentBrief().then(setBrief).catch(() => {})
+      fetchPracticeSummary().then((d) => setPracticed(d.list)).catch(() => {})
     } catch (e) {
       Taro.showToast({ title: (e as Error)?.message || '加载失败', icon: 'none' })
     } finally {
@@ -439,6 +441,39 @@ export default function AgentBoard() {
                   </Text>
                 </View>
               )}
+
+              <Text className="sec-title">$ practiced · 已演练</Text>
+              <Text className="hint">能讲的底气来自自己答过。点开可再练。</Text>
+              {practiced.length === 0 && (
+                <Text className="empty">还没有演练过的文章。去「待审」或文章详情点「演练」。</Text>
+              )}
+              {practiced.map((p) => (
+                <View
+                  className="card"
+                  key={p.id}
+                  onClick={() => Taro.navigateTo({ url: `/pages/growth/practice?assetId=${p.id}` })}
+                >
+                  <Text className="title">{p.title}</Text>
+                  <Text className="meta">
+                    已答 {p.answered_count} 题 · {String(p.practiced_at || '').slice(0, 10)}
+                  </Text>
+                  {(p.questions || []).slice(0, 3).map((q, i) => (
+                    <Text key={i} className="desc">Q{i + 1}. {q}</Text>
+                  ))}
+                  <View className="btn-row">
+                    <View className="btn">再练一遍</View>
+                    <View
+                      className="btn"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        Taro.navigateTo({ url: `/pages/detail/index?id=${p.id}` })
+                      }}
+                    >
+                      看原文
+                    </View>
+                  </View>
+                </View>
+              ))}
 
               <Text className="hint" style={{ marginTop: 20 }}>
                 机器不代你发布。把待审清零，把「能讲 5 分钟」的文挑出来。

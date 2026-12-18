@@ -106,3 +106,15 @@ export function finishPractice(assetId: number | string) {
     { method: 'POST', data: {} },
   )
 }
+
+export interface PracticeSummary {
+  id: number
+  title: string
+  practiced_at: string | null
+  questions: string[]
+  answered_count: number
+}
+
+export function fetchPracticeSummary() {
+  return api<{ list: PracticeSummary[] }>('/agent/practice/summary')
+}
