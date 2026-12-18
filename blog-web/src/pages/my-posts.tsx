@@ -9,7 +9,9 @@ import { deleteTil, toggleTilLike, type MyTilItem } from '@/api/tils'
 import {
   fetchAgentTopics,
   fetchAgentReport,
+  fetchAgentBrief,
   type AgentReport,
+  type AgentBrief,
   generateAgentTopics,
   pickAgentTopic,
   rejectAgentTopic,
@@ -103,6 +105,7 @@ export default function MyPosts() {
   const [library, setLibrary] = useState<AgentTopic[]>([])
   const [libOpen, setLibOpen] = useState(false)
   const [report, setReport] = useState<AgentReport | null>(null)
+  const [brief, setBrief] = useState<AgentBrief | null>(null)
   const [busyCards, setBusyCards] = useState<Set<number>>(() => new Set())
   const cardBusy = (id: number) => busyCards.has(id)
   const [genBusy, setGenBusy] = useState(false)
@@ -144,6 +147,7 @@ export default function MyPosts() {
       // 题库：出过的题都留档（含待选/已选/已弃）
       setLibrary(all.list)
       fetchAgentReport().then(setReport).catch(() => {})
+      fetchAgentBrief().then(setBrief).catch(() => {})
     } catch {
       /* 列表失败不挡页面 */
     }
@@ -334,6 +338,28 @@ export default function MyPosts() {
           </button>
         </div>
       </div>
+
+      {/* 今日简报：先看再决定做不做 */}
+      {brief && brief.items.length > 0 && (
+        <section className="mt-3 rounded-lg border border-blue/35 bg-blue/5 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px]">
+            <span className="text-blue">今日简报 · {brief.date.slice(5)}</span>
+            {brief.items.map((it) => (
+              <button
+                key={it.type}
+                type="button"
+                onClick={() => {
+                  if (it.go === 'review' || it.go === 'topics') setTab(it.go)
+                }}
+                className="cursor-pointer rounded-md border border-line bg-card px-2 py-0.5 text-muted-foreground hover:border-blue hover:text-blue"
+              >
+                <b className="text-foreground">{it.count}</b> {it.label}
+              </button>
+            ))}
+            <span className="text-muted-foreground">{brief.tip}</span>
+          </div>
+        </section>
+      )}
 
       {/* 复盘：流水线质量，服务自己 */}
       {report && (

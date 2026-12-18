@@ -67,3 +67,13 @@ export interface AgentReport {
 export function fetchAgentReport() {
   return api<AgentReport>('/agent/metrics/report')
 }
+
+export interface AgentBrief {
+  date: string
+  items: Array<{ type: string; count: number; label: string; go: string }>
+  tip: string
+}
+
+export function fetchAgentBrief() {
+  return api<AgentBrief>('/agent/brief')
+}

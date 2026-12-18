@@ -95,6 +95,57 @@ router.get('/metrics/report', auth, (req, res) => {
         },
     })
 });
+
+// 今日简报（需登录）：工作台顶栏一张卡——先「看」再决定做不做，不逼发布
+router.get('/brief', auth, (req, res) => {
+    const userId = req.user.id;
+    const count = (sql, ...a) => db.prepare(sql).get(...a).c || 0;
+
+    const pendingTopics = count("SELECT COUNT(*) c FROM agent_topics WHERE status = 'pending'");
+    const reviewDrafts = count(
+        "SELECT COUNT(*) c FROM posts WHERE author_id = ? AND status = 'draft'",
+        userId,
+    );
+    // 旧文：已发布且 90 天没更新
+    const stale = count(
+        `SELECT COUNT(*) c FROM posts
+         WHERE author_id = ? AND status = 'published'
+           AND (updated_at < datetime('now', '-90 days') OR updated_at IS NULL)`,
+        userId,
+    );
+    const published = count(
+        "SELECT COUNT(*) c FROM posts WHERE author_id = ? AND status = 'published'",
+        userId,
+    );
+    const lastPick = db.prepare(`
+        SELECT title, decided_at FROM agent_topics
+        WHERE status = 'picked' AND decided_at IS NOT NULL
+        ORDER BY decided_at DESC LIMIT 1
+    `).get();
+
+    const items = [];
+    if (pendingTopics > 0) {
+        items.push({ type: 'topics', count: pendingTopics, label: '张卡待选', go: 'topics' });
+    }
+    if (reviewDrafts > 0) {
+        items.push({ type: 'review', count: reviewDrafts, label: '篇草稿待审', go: 'review' });
+    }
+    if (stale > 0) {
+        items.push({ type: 'stale', count: stale, label: '篇文 90 天未更新', go: 'posts' });
+    }
+    if (items.length === 0 && published > 0) {
+        items.push({ type: 'ok', count: published, label: '篇已发布，今天不用赶', go: 'recap' });
+    }
+
+    res.json({
+        date: new Date().toISOString().slice(0, 10),
+        items,
+        tip: lastPick
+            ? `最近入选：${lastPick.title}`
+            : '今天可以只看一眼就关掉——用过就算数',
+    });
+});
+
 router.get('/runs', auth, (req, res) => {
     const list = db.prepare(`
         SELECT run_id, status, topic, post_id, error, created_at, finished_at

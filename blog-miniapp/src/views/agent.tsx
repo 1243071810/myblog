@@ -5,7 +5,7 @@ import Taro from '@tarojs/taro'
 import { View, Text } from '@tarojs/components'
 import { currentUser } from '../api/auth'
 import { fetchPosts, fetchMyPosts, publishPost } from '../api/posts'
-import { fetchAgentTopics, fetchAgentReport, generateAgentTopics, pickAgentTopic, rejectAgentTopic, reviveAgentTopic, type AgentTopic, type AgentReport } from '../api/agent'
+import { fetchAgentTopics, fetchAgentReport, generateAgentTopics, pickAgentTopic, rejectAgentTopic, reviveAgentTopic, type AgentTopic, type AgentReport, type AgentBrief, fetchAgentBrief } from '../api/agent'
 import type { MyPostItem } from '../api/posts'
 import { isTopicsBusy, setTopicsBusy, onTopicsBusy, notifyTopicsChanged } from '../lib/agent-bus'
 import { api } from '../api/client'
@@ -29,6 +29,7 @@ export default function AgentBoard() {
   const [sec, setSec] = useState<Sec>('recap')
   const [pubBusy, setPubBusy] = useState<number | 'all' | null>(null)
   const [report, setReport] = useState<AgentReport | null>(null)
+  const [brief, setBrief] = useState<AgentBrief | null>(null)
   // 待审稿可能来自选题卡：按 run_id 挂上领域/用在哪/读完能
   const topicByRun = useMemo(() => {
     const m = new Map<string, AgentTopic>()
@@ -53,6 +54,7 @@ export default function AgentBoard() {
       setPostTotal(posts.total)
       setViewsTotal(posts.views_total ?? 0)
       fetchAgentReport().then(setReport).catch(() => {})
+      fetchAgentBrief().then(setBrief).catch(() => {})
     } catch (e) {
       Taro.showToast({ title: (e as Error)?.message || '加载失败', icon: 'none' })
     } finally {
@@ -248,6 +250,27 @@ export default function AgentBoard() {
         </View>
       ) : (
         <View>
+          {/* 今日简报：先看一眼，再决定做不做 */}
+          {brief && brief.items.length > 0 && (
+            <View className="brief">
+              <Text className="brief-title">今日简报 · {brief.date.slice(5)}</Text>
+              {brief.items.map((it) => (
+                <Text
+                  key={it.type}
+                  className="brief-item"
+                  onClick={() => {
+                    if (it.go === 'review' || it.go === 'topics' || it.go === 'recap' || it.go === 'lib') {
+                      setSec(it.go as Sec)
+                    }
+                  }}
+                >
+                  <Text className="brief-n">{it.count}</Text> {it.label} →
+                </Text>
+              ))}
+              <Text className="brief-tip">{brief.tip}</Text>
+            </View>
+          )}
+
           {/* tab：复盘 / 选题 / 待审，一屏一件事 */}
           <View className="tab-row">
             {(
