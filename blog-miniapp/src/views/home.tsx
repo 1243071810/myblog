@@ -6,7 +6,7 @@ import { View, Text, ScrollView } from '@tarojs/components'
 import { fetchPosts, fetchMyPosts } from '../api/posts'
 import { fetchTils } from '../api/tils'
 import { fetchTags } from '../api/tags'
-import { fetchAgentTopics } from '../api/agent'
+import { fetchAgentTopics, fetchAgentBrief } from '../api/agent'
 import { isTopicsBusy, isTopicsFlash, onTopicsBusy } from '../lib/agent-bus'
 import { currentUser } from '../api/auth'
 import type { PostListItem, Til } from '../api/types'
@@ -31,6 +31,7 @@ export default function Home() {
   const [hubTopics, setHubTopics] = useState(0)
   const [hubDrafts, setHubDrafts] = useState(0)
   const [hubViews, setHubViews] = useState(0)
+  const [hubBriefTip, setHubBriefTip] = useState('')
 
   // 两路列表（all 模式按时间混排）
   const [posts, setPosts] = useState<PostListItem[]>([])
@@ -145,6 +146,15 @@ export default function Home() {
       .catch(() => {})
     fetchPosts(1, 1)
       .then((d) => setHubViews(d.views_total ?? 0))
+      .catch(() => {})
+    fetchAgentBrief()
+      .then((b) => {
+        const f = b.focus?.[0]
+        const it = b.items?.[0]
+        if (f?.title) setHubBriefTip(f.focus ? `★ ${f.title}` : f.title)
+        else if (it) setHubBriefTip(`${it.count} ${it.label.replace(/ →$/, '')}`)
+        else setHubBriefTip(b.tip || '今天不用赶')
+      })
       .catch(() => {})
     setHubFlash(isTopicsFlash())
   }
@@ -279,15 +289,18 @@ export default function Home() {
               >
                 ✦ 工作台
               </Text>
-              <Text
-                className="hub-go"
+              <View
+                className="hub-brief"
                 onClick={() => {
                   Taro.eventCenter.trigger('switch-tab', 'agent')
                   Taro.eventCenter.trigger('agent-sec', 'brief')
                 }}
               >
-                {isTopicsBusy() ? '出卡中… ›' : '今日简报 ›'}
-              </Text>
+                <Text className="hub-brief-label">今日简报</Text>
+                <Text className="hub-brief-tip">
+                  {isTopicsBusy() ? '出卡中…' : hubBriefTip || '点开看今天该做什么'}
+                </Text>
+              </View>
             </View>
             <View className="hub-row">
               <View
