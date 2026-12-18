@@ -267,10 +267,11 @@ export default function Detail() {
         </View>
       )}
 
-      {/* 正文滚动区：唯一会动的部分（top/height 由 JS 实测内联指定） */}
+      {/* 正文滚动区：scroll-view 必须显式高度（flex:1 在小程序不可靠，会塌成 0 黑屏） */}
       <ScrollView
         scrollY
         className="article-scroll"
+        style={{ height: `${Math.max(160, (winH || 600) - topH - headH - barH)}px` }}
         scrollIntoView={scrollIntoView}
         onScroll={onArticleScroll}
       >
