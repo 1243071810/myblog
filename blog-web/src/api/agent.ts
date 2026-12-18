@@ -72,6 +72,19 @@ export interface AgentBrief {
   date: string
   items: Array<{ type: string; count: number; label: string; go: string }>
   growth?: Array<{ type: string; text: string; go: string }>
+  focus?: Array<{
+    id: string
+    kind: string
+    title: string
+    subtitle?: string
+    tier?: number
+    tier_label?: string
+    tier_bar?: string
+    est_min?: number
+    focus?: boolean
+    target?: { route: string; params?: Record<string, string> }
+    actions?: Array<{ key: string; label: string; target?: Record<string, unknown> }>
+  }>
   tip: string
 }
 

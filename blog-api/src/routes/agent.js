@@ -11,6 +11,7 @@ const express = require('express');
 const { db } = require('../db');
 const { auth } = require('../middleware/auth');
 const { runOnce } = require('../agent/pipeline');
+const { buildBriefItems, seedFromProfile, dayKey, getGoalSkills, skillTier, TIER_LABEL, TIER_BAR, getSkills, setGoalSkill, syncTagLinks } = require('../agent/growth');
 const { generateTopics, generateTopicsAsync, listTopics, getTopic, rejectTopic, reviveTopic, pickTopic } = require('../agent/topics');
 
 const router = express.Router();
@@ -187,14 +188,71 @@ router.get('/brief', auth, (req, res) => {
         });
     }
 
+    // 成长主焦点：技能档位 + 记分选取（确定性）
+    try { seedFromProfile(userId); } catch { /* 无资料不挡 */ }
+    let focusItems = [];
+    try { focusItems = buildBriefItems(); } catch { focusItems = []; }
+
+    // 记 shown，用于 7 天去重 / 忽略衰减
+    const day = dayKey();
+    for (const it of focusItems) {
+        db.prepare(`
+            INSERT INTO brief_events (day, item_id, action, created_at)
+            VALUES (?, ?, 'shown', datetime('now'))
+        `).run(day, it.id);
+    }
+
     res.json({
-        date: new Date().toISOString().slice(0, 10),
+        date: day,
         items,
         growth,
+        focus: focusItems,
         tip: lastPick
             ? `最近入选：${lastPick.title}`
-            : '今天可以只看一眼就关掉——用过就算数',
+            : focusItems.length
+                ? `主焦点：${focusItems[0].title}`
+                : '今天可以只看一眼就关掉——用过就算数',
     });
+});
+
+// 简报行为：opened | done | ignore | dismiss
+router.post('/brief/events', auth, (req, res) => {
+    const { item_id, action } = req.body || {};
+    const ok = ['shown', 'opened', 'done', 'ignore', 'dismiss'];
+    if (!item_id || !ok.includes(action)) {
+        return res.status(400).json({ message: 'item_id / action 不合法' });
+    }
+    db.prepare(`
+        INSERT INTO brief_events (day, item_id, action, created_at)
+        VALUES (?, ?, ?, datetime('now'))
+    `).run(dayKey(), String(item_id), action);
+    res.json({ message: 'ok' });
+});
+
+// 目标技能列表 + 档位
+router.get('/growth/skills', auth, (req, res) => {
+    try { seedFromProfile(req.user.id); syncTagLinks(); } catch { /* ignore */ }
+    const goals = getGoalSkills();
+    const list = goals.map((g) => {
+        const tier = skillTier(g.skill_id);
+        return {
+            skill_id: g.skill_id,
+            name: g.name || g.skill_id,
+            weight: g.weight,
+            excluded: g.excluded,
+            tier,
+            tier_label: TIER_LABEL[tier],
+            tier_bar: TIER_BAR[tier],
+        };
+    });
+    res.json({ list });
+});
+
+router.put('/growth/goal-skills/:skillId', auth, (req, res) => {
+    const id = req.params.skillId;
+    const { weight, excluded, sort } = req.body || {};
+    setGoalSkill(id, { weight, excluded, sort });
+    res.json({ message: '已保存', skill_id: id });
 });
 
 router.get('/runs', auth, (req, res) => {

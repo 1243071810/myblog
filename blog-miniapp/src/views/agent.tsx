@@ -267,6 +267,33 @@ export default function AgentBoard() {
                   <Text className="brief-n">{it.count}</Text> {it.label} →
                 </Text>
               ))}
+              {brief.focus?.length ? (
+                <View className="brief-focus">
+                  {brief.focus.map((f) => (
+                    <View
+                      key={f.id}
+                      className="focus-card"
+                      onClick={() => {
+                        if (f.target?.route === 'skill' || f.kind === 'skill_gap' || f.kind === 'ready_to_talk') {
+                          // P2 详情页未接前：有动作先执行第一个
+                          const act = f.actions?.[0]
+                          if (act?.target && (act.target as { tab?: string }).tab) {
+                            const tab = (act.target as { tab?: string }).tab
+                            if (tab === 'review' || tab === 'topics' || tab === 'recap' || tab === 'lib') {
+                              setSec(tab as Sec)
+                            }
+                          }
+                        }
+                      }}
+                    >
+                      <Text className="focus-bar">{f.tier_bar} {f.tier_label}</Text>
+                      <Text className="focus-title">{f.focus ? '★ ' : ''}{f.title}</Text>
+                      {f.subtitle ? <Text className="focus-sub">{f.subtitle}</Text> : null}
+                      <Text className="focus-meta">{f.est_min ? `约 ${f.est_min} 分钟` : ''}</Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
               {brief.growth?.length ? (
                 <View className="brief-growth">
                   {brief.growth.map((g) => (

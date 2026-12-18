@@ -1,0 +1,313 @@
+// 【成长简报】技能档位 + 今日任务选取（确定性规则，不用 LLM）。
+// 档位：0 无素材 → 1 有素材未成文 → 2 有成文未演练 → 3 可讲（180 天内练过）。
+const { db } = require('../db');
+
+function dayKey(d = new Date()) {
+    return d.toISOString().slice(0, 10);
+}
+
+function normalizeTag(name) {
+    return String(name || '').trim().toLowerCase().replace(/\s+/g, '');
+}
+
+/** 别名/规范名 → skill_id */
+function resolveSkillId(raw) {
+    const key = normalizeTag(raw);
+    if (!key) return null;
+    const byId = db.prepare('SELECT id FROM skills WHERE lower(id) = ?').get(key);
+    if (byId) return byId.id;
+    const all = db.prepare('SELECT id, name, aliases FROM skills').all();
+    for (const s of all) {
+        const keys = new Set([normalizeTag(s.id), normalizeTag(s.name)]);
+        try {
+            for (const a of JSON.parse(s.aliases || '[]')) keys.add(normalizeTag(a));
+        } catch { /* 忽略坏别名 */ }
+        if (keys.has(key)) return s.id;
+    }
+    return null;
+}
+
+function getSkills() {
+    return db.prepare('SELECT * FROM skills ORDER BY name').all().map((s) => {
+        let aliases = [];
+        try { aliases = JSON.parse(s.aliases || '[]'); } catch { aliases = []; }
+        return { id: s.id, name: s.name, aliases };
+    });
+}
+
+function getGoalSkills() {
+    return db.prepare(`
+        SELECT g.skill_id, g.weight, g.excluded, g.sort, s.name
+        FROM goal_skills g JOIN skills s ON s.id = g.skill_id
+        WHERE g.excluded = 0
+        ORDER BY g.sort ASC, g.weight DESC, s.name
+    `).all();
+}
+
+function upsertSkill(id, name, aliases = []) {
+    db.prepare(`
+        INSERT INTO skills (id, name, aliases) VALUES (?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET name = excluded.name, aliases = excluded.aliases
+    `).run(id, name, JSON.stringify(aliases));
+}
+
+function setGoalSkill(skillId, { weight, excluded, sort }) {
+    db.prepare(`
+        INSERT INTO goal_skills (skill_id, weight, excluded, sort)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT(skill_id) DO UPDATE SET
+          weight = COALESCE(?, weight),
+          excluded = COALESCE(?, excluded),
+          sort = COALESCE(?, sort)
+    `).run(
+        skillId,
+        weight ?? 0.5,
+        excluded ? 1 : 0,
+        sort ?? 0,
+        weight,
+        excluded === undefined ? null : (excluded ? 1 : 0),
+        sort,
+    );
+}
+
+function linkAsset(skillId, kind, assetId) {
+    db.prepare(`
+        INSERT OR IGNORE INTO skill_links (skill_id, asset_kind, asset_id) VALUES (?, ?, ?)
+    `).run(skillId, kind, String(assetId));
+}
+
+/** 技能素材：笔记/来源/项目/文章 */
+function skillAssets(skillId) {
+    const rows = db.prepare(`
+        SELECT asset_kind, asset_id FROM skill_links WHERE skill_id = ?
+    `).all(skillId);
+    const out = { articles: [], notes: [], sources: [], projects: [], others: [] };
+    for (const r of rows) {
+        const id = r.asset_id;
+        if (r.asset_kind === 'article') {
+            const p = db.prepare('SELECT id, title, status, practiced_at, updated_at FROM posts WHERE id = ?').get(id);
+            if (p) out.articles.push(p);
+        } else if (r.asset_kind === 'note') {
+            const t = db.prepare('SELECT id, title, created_at FROM tils WHERE id = ?').get(id);
+            if (t) out.notes.push(t);
+        } else if (r.asset_kind === 'project') {
+            const p = db.prepare('SELECT id, name FROM projects WHERE id = ?').get(id);
+            if (p) out.projects.push(p);
+        } else {
+            out.others.push({ kind: r.asset_kind, id: r.asset_id });
+        }
+    }
+    // 标签命中也算素材（未建 skill_links 时的兜底）
+    return out;
+}
+
+/** 由标签自动挂 skill_links（只挂解析得出来的） */
+function syncTagLinks() {
+    const posts = db.prepare(`
+        SELECT p.id, t.name AS tag FROM posts p
+        JOIN post_tags pt ON pt.post_id = p.id
+        JOIN tags t ON t.id = pt.tag_id
+        WHERE p.status = 'published'
+    `).all();
+    for (const r of posts) {
+        const sid = resolveSkillId(r.tag);
+        if (sid) linkAsset(sid, 'article', r.id);
+    }
+    const tils = db.prepare(`
+        SELECT x.id, t.name AS tag FROM tils x
+        JOIN til_tags tt ON tt.til_id = x.id
+        JOIN tags t ON t.id = tt.tag_id
+    `).all();
+    for (const r of tils) {
+        const sid = resolveSkillId(r.tag);
+        if (sid) linkAsset(sid, 'note', r.id);
+    }
+}
+
+/**
+ * 档位 0–3
+ * 0 无素材 | 1 有素材未成文 | 2 有成文未演练 | 3 可讲（180 天内练过）
+ */
+function skillTier(skillId) {
+    syncTagLinksOnce();
+    const assets = skillAssets(skillId);
+    const published = assets.articles.filter((a) => a.status === 'published');
+    const practiced = published.filter((a) => {
+        if (!a.practiced_at) return false;
+        const days = (Date.now() - new Date(a.practiced_at).getTime()) / 86400000;
+        return days <= 180;
+    });
+    const hasAny =
+        published.length > 0 ||
+        assets.notes.length > 0 ||
+        assets.projects.length > 0 ||
+        assets.others.length > 0;
+    if (practiced.length > 0) return 3;
+    if (published.length > 0) return 2;
+    if (hasAny) return 1;
+    return 0;
+}
+
+let synced = false;
+function syncTagLinksOnce() {
+    if (synced) return;
+    try { syncTagLinks(); synced = true; } catch { /* 首次失败下次再说 */ }
+}
+
+const TIER_LABEL = ['无素材', '有素材，未成文', '有成文，未演练', '可讲'];
+const TIER_BAR = ['●○○○', '●●○○', '●●●○', '●●●●'];
+
+function gTier(t) {
+    if (t === 0) return 1.0;
+    if (t === 1) return 0.8;
+    if (t === 2) return 0.6;
+    return 0; // 3 可讲：不推
+}
+
+function fAge(ts) {
+    if (!ts) return 1.0;
+    const days = (Date.now() - new Date(ts).getTime()) / 86400000;
+    if (days <= 30) return 1.0;
+    if (days <= 180) return 0.8;
+    return 0.6;
+}
+
+function ignoreCount14d(skillItemId) {
+    const row = db.prepare(`
+        SELECT COUNT(*) AS c FROM brief_events
+        WHERE item_id = ? AND action = 'ignore'
+          AND created_at >= datetime('now', '-14 days')
+    `).get(skillItemId);
+    return row.c || 0;
+}
+
+function lastShownDays(skillId) {
+    const row = db.prepare(`
+        SELECT created_at FROM brief_events
+        WHERE item_id = ? AND action IN ('shown', 'opened', 'done')
+        ORDER BY created_at DESC LIMIT 1
+    `).get(`gap_${skillId}`);
+    if (!row?.created_at) return 999;
+    return (Date.now() - new Date(row.created_at).getTime()) / 86400000;
+}
+
+/** 简报 items：主焦点 + 备选（≤3），含 target/actions */
+function buildBriefItems() {
+    syncTagLinksOnce();
+    const goals = getGoalSkills();
+    const scored = [];
+    for (const g of goals) {
+        const tier = skillTier(g.skill_id);
+        if (tier >= 3) continue; // 可讲不出现
+        if (lastShownDays(g.skill_id) < 7) continue; // 7 天内出现过
+        const assets = skillAssets(g.skill_id);
+        const latest =
+            assets.articles[0]?.updated_at ||
+            assets.notes[0]?.created_at ||
+            null;
+        const itemId = `gap_${g.skill_id}`;
+        const score =
+            (g.weight || 0.5) * gTier(tier) * fAge(latest) *
+            Math.pow(0.5, ignoreCount14d(itemId));
+        scored.push({ g, tier, score, assets, latest });
+    }
+    scored.sort((a, b) => b.score - a.score);
+    const top = scored.slice(0, 3);
+
+    return top.map((x, idx) => {
+        const skillId = x.g.skill_id;
+        const name = x.g.name || skillId;
+        const evidence = [
+            ...x.assets.notes.slice(0, 2).map((n) => ({ kind: 'note', id: String(n.id), title: n.title })),
+            ...x.assets.projects.slice(0, 1).map((p) => ({ kind: 'project', id: String(p.id), title: p.name })),
+            ...x.assets.articles.slice(0, 1).map((a) => ({ kind: 'article', id: String(a.id), title: a.title })),
+        ];
+        return {
+            id: `gap_${skillId}`,
+            kind: x.tier === 2 ? 'ready_to_talk' : 'skill_gap',
+            title:
+                x.tier === 0
+                    ? `${name} 还没有素材`
+                    : x.tier === 1
+                      ? `${name} 还没有专文`
+                      : `${name} 可以练成讲稿`,
+            subtitle:
+                x.tier === 0
+                    ? '目标技能，先补一条笔记或来源'
+                    : x.tier === 1
+                      ? '有素材，但还没有能讲出去的文章'
+                      : '有文章，演练一次就能上场',
+            tier: x.tier,
+            tier_label: TIER_LABEL[x.tier],
+            tier_bar: TIER_BAR[x.tier],
+            est_min: x.tier === 2 ? 8 : 3,
+            evidence,
+            score: Math.round(x.score * 100) / 100,
+            focus: idx === 0,
+            target: { route: 'skill', params: { id: skillId } },
+            actions: [
+                {
+                    key: 'cards',
+                    label: '看相关选题卡',
+                    target: { route: 'agent', tab: 'topics', filter: skillId },
+                },
+                x.tier === 2
+                    ? {
+                          key: 'practice',
+                          label: '开始演练',
+                          target: {
+                              route: 'practice',
+                              params: { assetId: String(x.assets.articles[0]?.id || '') },
+                          },
+                      }
+                    : {
+                          key: 'source',
+                          label: '补一个来源',
+                          target: { route: 'write', params: { tag: skillId } },
+                      },
+            ],
+        };
+    });
+}
+
+/** 从 profile/标签播种 skills + goal_skills（幂等） */
+function seedFromProfile(userId) {
+    let profile = {};
+    try {
+        const row = db.prepare('SELECT data FROM user_profiles WHERE user_id = ?').get(userId);
+        if (row) profile = JSON.parse(row.data);
+    } catch { /* 空 */ }
+    const stack = profile?.whoami?.stack || [];
+    const existing = new Set(db.prepare('SELECT skill_id FROM goal_skills').all().map((r) => r.skill_id));
+    stack.forEach((name, i) => {
+        const id = normalizeTag(name) || `skill_${i}`;
+        if (!id) return;
+        upsertSkill(id, String(name).trim());
+        if (!existing.has(id)) {
+            setGoalSkill(id, { weight: 0.7 - i * 0.05, excluded: 0, sort: i });
+        }
+    });
+    // 保证至少有一条目标，否则简报空
+    if (db.prepare('SELECT COUNT(*) c FROM goal_skills').get().c === 0) {
+        upsertSkill('writing', '技术写作');
+        setGoalSkill('writing', { weight: 0.5, excluded: 0, sort: 0 });
+    }
+}
+
+module.exports = {
+    dayKey,
+    normalizeTag,
+    resolveSkillId,
+    getSkills,
+    getGoalSkills,
+    upsertSkill,
+    setGoalSkill,
+    linkAsset,
+    skillAssets,
+    skillTier,
+    TIER_LABEL,
+    TIER_BAR,
+    buildBriefItems,
+    seedFromProfile,
+    syncTagLinks,
+};

@@ -134,6 +134,38 @@ db.exec(`
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (q, provider)
   );
+  CREATE TABLE IF NOT EXISTS skills (
+    id       TEXT PRIMARY KEY,
+    name     TEXT NOT NULL,
+    aliases  TEXT NOT NULL DEFAULT '[]'
+  );
+  CREATE TABLE IF NOT EXISTS goal_skills (
+    skill_id  TEXT PRIMARY KEY REFERENCES skills(id),
+    weight    REAL NOT NULL DEFAULT 0.5,
+    excluded  INTEGER NOT NULL DEFAULT 0,
+    sort      INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE TABLE IF NOT EXISTS skill_links (
+    skill_id   TEXT NOT NULL,
+    asset_kind TEXT NOT NULL,
+    asset_id   TEXT NOT NULL,
+    PRIMARY KEY (skill_id, asset_kind, asset_id)
+  );
+  CREATE TABLE IF NOT EXISTS practice_runs (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    asset_id     TEXT NOT NULL,
+    question_idx INTEGER NOT NULL,
+    answer       TEXT,
+    status       TEXT NOT NULL,
+    created_at   TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS brief_events (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    day        TEXT NOT NULL,
+    item_id    TEXT NOT NULL,
+    action     TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
 `);
 
 // posts 补列（系列归属 + 系列内顺序 + 分类）。已有库跑这段只补列，不重建表、不丢数据。
@@ -159,6 +191,10 @@ if (!postCols.includes('views')) {
 if (!postCols.includes('agent_run_id')) {
     // Agent 产出的草稿带 run_id：幂等键（同一 run 不重复写稿），/my 可标「机器草稿」
     db.exec('ALTER TABLE posts ADD COLUMN agent_run_id TEXT');
+}
+if (!postCols.includes('practiced_at')) {
+    // 成长档位：文被「演练」过（练习完成）就记时间
+    db.exec('ALTER TABLE posts ADD COLUMN practiced_at TEXT');
 }
 
 // users 补列：微信登录的 openid（每用户每小程序唯一，微信身份 ↔ 本站账号的映射）
