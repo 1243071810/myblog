@@ -215,7 +215,9 @@ function buildBriefItems() {
         const score =
             (g.weight || 0.5) * gTier(tier) * fAge(latest) *
             Math.pow(0.5, ignoreCount14d(itemId));
-        scored.push({ g, tier, score, assets, latest });
+        const lp = lessonProgress(g.skill_id);
+        const score2 = score * (1 + lp.rate / 200); // 课节越完，略加权
+        scored.push({ g, tier, score: score2, assets, latest, lp });
     }
     scored.sort((a, b) => b.score - a.score);
     const top = scored.slice(0, 3);
@@ -237,14 +239,26 @@ function buildBriefItems() {
                     : x.tier === 1
                       ? `${name} 还没有专文`
                       : `${name} 可以练成讲稿`,
-            subtitle:
-                x.tier === 0
-                    ? '目标技能，先补一条笔记或来源'
-                    : x.tier === 1
-                      ? '有素材，但还没有能讲出去的文章'
-                      : '有文章，演练一次就能上场',
+            subtitle: (() => {
+                const lp = x.lp
+                const courseBit =
+                    lp && lp.total > 0
+                        ? `课程已学 ${lp.done}/${lp.total}`
+                        : ''
+                const nextBit = lp?.weak_titles?.length
+                    ? `，下一步可补「${lp.weak_titles[0]}」`
+                    : ''
+                const base =
+                    x.tier === 0
+                        ? '目标技能，先补一条笔记或来源'
+                        : x.tier === 1
+                          ? '有素材，但还没有能讲出去的文章'
+                          : '有文章，演练一次就能上场'
+                return courseBit ? `${base} · ${courseBit}${nextBit}` : base
+            })(),
             tier: x.tier,
             tier_label: TIER_LABEL[x.tier],
+            lessons: x.lp,
             tier_bar: TIER_BAR[x.tier],
             est_min: x.tier === 2 ? 8 : 3,
             evidence,
@@ -320,6 +334,32 @@ function finishPractice(assetId) {
     return db.prepare('SELECT id, title, practiced_at FROM posts WHERE id = ?').get(id);
 }
 
+function lessonProgress(skillId) {
+    // 该技能关联系列的课节完成度
+    const rows = db.prepare(`
+        SELECT sl.asset_id AS series_id
+        FROM skill_links sl
+        WHERE sl.skill_id = ? AND sl.asset_kind = 'series'
+    `).all(skillId);
+    let done = 0
+    let total = 0
+    const weak = []
+    for (const r of rows) {
+        const lessons = db.prepare('SELECT title, status FROM series_lessons WHERE series_id = ?').all(r.series_id)
+        total += lessons.length
+        done += lessons.filter((x) => x.status === 'done').length
+        for (const l of lessons) {
+            if (l.status !== 'done') weak.push(l.title)
+        }
+    }
+    return {
+        done,
+        total,
+        rate: total ? Math.round((done / total) * 100) : 0,
+        weak_titles: weak.slice(0, 5),
+    }
+}
+
 function seriesForSkill(skillId) {
     return db.prepare(`
         SELECT s.id, s.name, s.description
@@ -373,6 +413,7 @@ function skillDetail(skillId) {
         assets,
         topics,
         series: seriesForSkill(skillId),
+        lessons: lessonProgress(skillId),
     };
 }
 
@@ -392,6 +433,7 @@ module.exports = {
     buildBriefItems,
   skillDetail,
   seriesForSkill,
+  lessonProgress,
   skillsForSeries,
   listPractice,
   savePractice,

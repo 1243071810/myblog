@@ -21,6 +21,7 @@ type Detail = {
   }
   topics: Array<{ id: number; title: string; status: string }>
   series?: Array<{ id: number; name: string; description?: string | null }>
+  lessons?: { done: number; total: number; rate: number; weak_titles: string[] }
 }
 
 export default function GrowthSkill() {
@@ -118,6 +119,12 @@ export default function GrowthSkill() {
             </View>
           </View>
 
+          {data.lessons && data.lessons.total > 0 && (
+            <Text className="hint">
+              课节进度 {data.lessons.done}/{data.lessons.total}（{data.lessons.rate}%）
+              {data.lessons.weak_titles.length ? ` · 待补：${data.lessons.weak_titles[0]}` : ''}
+            </Text>
+          )}
           <Text className="sec">$ 学习路径（系列）</Text>
           {(data.series || []).length === 0 && (
             <Text className="empty">暂无系列路径</Text>

@@ -17,6 +17,7 @@ type Detail = {
   }
   topics: Array<{ id: number; title: string; status: string; payoff?: string }>
   series?: Array<{ id: number; name: string; description?: string | null }>
+  lessons?: { done: number; total: number; rate: number; weak_titles: string[] }
 }
 
 export default function GrowthSkill() {
@@ -100,6 +101,12 @@ export default function GrowthSkill() {
         </button>
       </div>
 
+      {data.lessons && data.lessons.total > 0 && (
+        <p className="mt-4 text-[12px] text-muted-foreground">
+          课节进度 {data.lessons.done}/{data.lessons.total}（{data.lessons.rate}%）
+          {data.lessons.weak_titles.length ? ` · 待补：${data.lessons.weak_titles[0]}` : ''}
+        </p>
+      )}
       <h2 className="mt-8 font-mono text-xs uppercase tracking-[0.16em] text-green">学习路径（系列）</h2>
       <div className="mt-3 flex flex-col gap-2">
         {(data.series || []).map((s) => (
