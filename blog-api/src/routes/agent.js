@@ -288,6 +288,29 @@ router.get('/practice/summary', auth, (req, res) => {
     res.json({ list });
 });
 
+// 查询演练状态：题目 + 已答/跳过（详情回顾用）
+router.get('/growth/practice/:assetId', auth, (req, res) => {
+    const assetId = String(req.params.assetId);
+    const post = db.prepare('SELECT id, title, practiced_at FROM posts WHERE id = ?').get(assetId);
+    if (!post) return res.status(404).json({ message: '文章不存在' });
+    const rows = listPractice(assetId);
+    const questions = rows.filter((r) => r.status === 'question').sort((a, b) => a.question_idx - b.question_idx);
+    const answers = rows.filter((r) => r.status === 'answered' || r.status === 'skipped');
+    const byIdx = new Map(answers.map((r) => [r.question_idx, r]));
+    res.json({
+        asset_id: assetId,
+        title: post.title,
+        practiced_at: post.practiced_at,
+        questions: questions.map((q) => q.answer),
+        answers: questions.map((q) => ({
+            question_idx: q.question_idx,
+            question: q.answer,
+            answer: byIdx.get(q.question_idx)?.answer || '',
+            status: byIdx.get(q.question_idx)?.status || 'question',
+        })),
+    });
+});
+
 // 生成 5 道追问（LLM，失败退模板）；结果缓存在 practice_runs
 router.post('/growth/practice/:assetId', auth, async (req, res) => {
     const assetId = String(req.params.assetId);

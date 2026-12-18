@@ -2,19 +2,48 @@
 .page {
   background: var(--bg);
   min-height: 100vh;
-  padding: 20px 28px 80px;
+  padding: 12px 28px 80px;
 }
-.prog {
+.head {
+  margin: 8px 0 18px;
+}
+.head-title {
+  display: block;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.45;
+}
+.head-sub {
+  display: block;
+  margin-top: 6px;
   font-family: monospace;
-  font-size: 20px;
+  font-size: 18px;
   color: var(--muted);
-  margin: 12px 0 18px;
+}
+.bar {
+  margin-top: 10px;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--line);
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--green);
+  transition: width 0.25s ease;
 }
 .q {
+  display: block;
+  margin-top: 8px;
   font-size: 28px;
   color: var(--text);
   line-height: 1.55;
   font-weight: 700;
+}
+.done-title {
+  color: var(--green);
 }
 .ta {
   width: 100%;
@@ -28,6 +57,10 @@
   color: var(--text);
   font-size: 23px;
   line-height: 1.6;
+}
+.ph {
+  color: var(--muted);
+  font-size: 21px;
 }
 .btn-row {
   display: flex;
@@ -49,10 +82,50 @@
   border-color: var(--green);
   color: #fff;
 }
+.btn.busy {
+  opacity: 0.55;
+}
 .hint {
   display: block;
   margin-top: 16px;
   color: var(--muted);
   font-size: 20px;
-  line-height: 1.6;
+  line-height: 1.65;
+}
+.sec {
+  display: block;
+  margin: 22px 0 10px;
+  font-family: monospace;
+  font-size: 20px;
+  color: var(--green);
+  letter-spacing: 0.08em;
+}
+.review {
+  margin-top: 8px;
+}
+.qa-card {
+  margin: 12px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+.qa-q {
+  display: block;
+  font-size: 21px;
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1.5;
+}
+.qa-a {
+  display: block;
+  margin-top: 8px;
+  font-size: 21px;
+  color: var(--muted);
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+.qa-a.skip {
+  color: var(--muted);
+  font-style: italic;
 }
