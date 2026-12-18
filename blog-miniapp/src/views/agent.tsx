@@ -46,6 +46,7 @@ export default function AgentBoard() {
   const [busyCards, setBusyCards] = useState<Set<number>>(() => new Set())
   const [loaded, setLoaded] = useState(false)
   const [sec, setSec] = useState<Sec>('recap')
+  const [briefHidden, setBriefHidden] = useState(false)
   const [topicFilter, setTopicFilter] = useState('')
   const [pubBusy, setPubBusy] = useState<number | 'all' | null>(null)
   const [report, setReport] = useState<AgentReport | null>(null)
@@ -283,7 +284,7 @@ export default function AgentBoard() {
       ) : (
         <View>
           {/* 今日简报：先看一眼，再决定做不做 */}
-          {brief && brief.items.length > 0 && (
+          {!briefHidden && brief && brief.items.length > 0 && (
             <View className="brief">
               <Text className="brief-title">今日简报 · {brief.date.slice(5)}</Text>
               {brief.items.map((it) => (
@@ -380,7 +381,10 @@ export default function AgentBoard() {
                 ['review', `待审${drafts.length ? ` · ${drafts.length}` : ''}`],
               ] as const
             ).map(([k, label]) => (
-              <Text key={k} className={`tab ${sec === k ? 'on' : ''} ${k}`} onClick={() => setSec(k as Sec)}>
+              <Text key={k} className={`tab ${sec === k ? 'on' : ''} ${k}`} onClick={() => {
+                  setSec(k as Sec)
+                  if (k === 'recap') setBriefHidden(false)
+                }}>
                 {label}
               </Text>
             ))}
