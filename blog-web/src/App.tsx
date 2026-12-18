@@ -17,6 +17,7 @@ import Til from '@/pages/til'
 import Series from '@/pages/series'
 import Projects from '@/pages/projects'
 import Search from '@/pages/search'
+import GrowthSkill from '@/pages/growth'
 import About from '@/pages/about'
 import Settings from '@/pages/settings'
 
@@ -34,6 +35,7 @@ export default function App() {
             <Route path="/series" element={<Series />} />
             <Route path="/projects" element={<Projects />} />
             <Route path="/search" element={<Search />} />
+            <Route path="/growth/:id" element={<GrowthSkill />} />
             <Route path="/about" element={<About />} />
             <Route path="/login" element={<Login />} />
             <Route

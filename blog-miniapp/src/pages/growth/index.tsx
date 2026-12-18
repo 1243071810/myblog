@@ -97,7 +97,8 @@ export default function GrowthSkill() {
                 if (data.tier === 2 && art) {
                   Taro.navigateTo({ url: `/pages/growth/practice?assetId=${art.id}` })
                 } else {
-                  Taro.eventCenter.trigger('switch-tab', { key: 'agent', sec: 'topics' })
+                  Taro.eventCenter.trigger('agent-sec', { sec: 'topics', filter: data?.skill_id || '' })
+                Taro.eventCenter.trigger('switch-tab', 'agent')
                   Taro.navigateBack()
                 }
               }}
@@ -107,7 +108,8 @@ export default function GrowthSkill() {
             <View
               className="btn"
               onClick={() => {
-                Taro.eventCenter.trigger('switch-tab', { key: 'agent', sec: 'topics' })
+                Taro.eventCenter.trigger('agent-sec', { sec: 'topics', filter: data?.skill_id || '' })
+                Taro.eventCenter.trigger('switch-tab', 'agent')
                 Taro.navigateBack()
               }}
             >
@@ -124,7 +126,8 @@ export default function GrowthSkill() {
               key={t.id}
               className="item"
               onClick={() => {
-                Taro.eventCenter.trigger('switch-tab', { key: 'agent', sec: 'topics' })
+                Taro.eventCenter.trigger('agent-sec', { sec: 'topics', filter: data?.skill_id || '' })
+                Taro.eventCenter.trigger('switch-tab', 'agent')
                 Taro.navigateBack()
               }}
             >

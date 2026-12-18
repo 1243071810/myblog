@@ -193,13 +193,18 @@ router.get('/brief', auth, (req, res) => {
     let focusItems = [];
     try { focusItems = buildBriefItems(); } catch { focusItems = []; }
 
-    // 记 shown，用于 7 天去重 / 忽略衰减
+    // 「每日一次」：当天已推送过就不再 stamp shown（避免刷新页面把 7 天去重打满）
     const day = dayKey();
-    for (const it of focusItems) {
-        db.prepare(`
-            INSERT INTO brief_events (day, item_id, action, created_at)
-            VALUES (?, ?, 'shown', datetime('now'))
-        `).run(day, it.id);
+    const alreadyShown = db.prepare(`
+        SELECT 1 AS x FROM brief_events WHERE day = ? AND action = 'shown' LIMIT 1
+    `).get(day);
+    if (!alreadyShown) {
+        for (const it of focusItems) {
+            db.prepare(`
+                INSERT INTO brief_events (day, item_id, action, created_at)
+                VALUES (?, ?, 'shown', datetime('now'))
+            `).run(day, it.id);
+        }
     }
 
     res.json({

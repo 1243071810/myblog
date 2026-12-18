@@ -1,6 +1,6 @@
 // 【页面】我的管理：选题卡（Agent）+ 自己的全部文章（含草稿）+ TIL + 收藏/点赞。用在：路由 /my（登录后）
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useMyPosts, useMyFavorites, useMyLikes } from '@/hooks/use-posts'
 import { useMyTils, useMyTilLikes } from '@/hooks/use-tils'
@@ -30,6 +30,18 @@ function StatusBadge({ status }: { status: string }) {
     <span className="rounded-full border border-green/40 bg-green/10 px-2.5 py-0.5 font-mono text-[11px] text-green">
       已发布
     </span>
+  )
+}
+
+function matchTopicSkill(t: AgentTopic, f: string) {
+  if (!f) return true
+  const k = f.toLowerCase()
+  return (
+    t.title?.toLowerCase().includes(k) ||
+    (t.domain || '').toLowerCase().includes(k) ||
+    (t.keywords || []).some((x) => String(x).toLowerCase().includes(k)) ||
+    (t.angle || '').toLowerCase().includes(k) ||
+    (t.scenarios || '').toLowerCase().includes(k)
   )
 }
 
@@ -104,6 +116,8 @@ export default function MyPosts() {
   const [topics, setTopics] = useState<AgentTopic[] | null>(null)
   const [library, setLibrary] = useState<AgentTopic[]>([])
   const [libOpen, setLibOpen] = useState(false)
+  const [sp] = useSearchParams()
+  const [topicSkill, setTopicSkill] = useState(sp.get('skill') || '')
   const [report, setReport] = useState<AgentReport | null>(null)
   const [brief, setBrief] = useState<AgentBrief | null>(null)
   const [busyCards, setBusyCards] = useState<Set<number>>(() => new Set())
@@ -119,6 +133,15 @@ export default function MyPosts() {
   const published = (data?.list ?? []).filter((p) => p.status !== 'draft')
   const pendingCount = topics?.length ?? 0
   const todoCount = pendingCount + agentDrafts.length
+
+  useEffect(() => {
+    const s = sp.get('skill')
+    if (s) {
+      setTopicSkill(s)
+      setTab('topics')
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sp])
 
   useEffect(() => {
     refreshTopics()
@@ -372,6 +395,25 @@ export default function MyPosts() {
                   ✦ {g.text}
                 </button>
               ))}
+              {(brief.focus || []).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => {
+                    const rid = f.target?.params?.id
+                    if (f.target?.route === 'skill' && rid) {
+                      navigate(`/growth/${encodeURIComponent(rid)}`)
+                      return
+                    }
+                    const tab = f.actions?.[0]?.target && (f.actions[0].target as { tab?: string }).tab
+                    if (tab === 'review' || tab === 'topics') setTab(tab)
+                  }}
+                  className="cursor-pointer text-left text-[12px] text-foreground hover:text-blue"
+                >
+                  {f.focus ? '★ ' : '· '}
+                  {f.tier_bar} {f.title}
+                </button>
+              ))}
             </div>
           )}
         </section>
@@ -497,7 +539,15 @@ export default function MyPosts() {
                 会让题目更准。
               </p>
             )}
-            {topics !== null && topics.length > 0 && (
+            {topicSkill && (
+              <p className="mb-2 text-[12px] text-muted-foreground">
+                筛选 #{topicSkill}{' '}
+                <button type="button" className="text-blue hover:underline" onClick={() => setTopicSkill('')}>
+                  清除
+                </button>
+              </p>
+            )}
+            {topics !== null && topics.filter((x) => matchTopicSkill(x, topicSkill)).length > 0 && (
               <ul className="mt-4 flex flex-col gap-3">
                 {topics.map((t) => (
                   <li key={t.id} className="rounded-lg border border-line bg-card p-[14px_16px]">

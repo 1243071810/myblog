@@ -52,22 +52,22 @@ function upsertSkill(id, name, aliases = []) {
 }
 
 function setGoalSkill(skillId, { weight, excluded, sort }) {
+    // 先保技能行存在（外键）
+    if (!db.prepare('SELECT 1 AS x FROM skills WHERE id = ?').get(skillId)) {
+        upsertSkill(skillId, skillId);
+    }
+    const cur = db.prepare('SELECT weight, excluded, sort FROM goal_skills WHERE skill_id = ?').get(skillId);
+    const w = weight ?? (cur?.weight ?? 0.5);
+    const ex = excluded === undefined ? (cur?.excluded ?? 0) : (excluded ? 1 : 0);
+    const so = sort ?? (cur?.sort ?? 0);
     db.prepare(`
         INSERT INTO goal_skills (skill_id, weight, excluded, sort)
         VALUES (?, ?, ?, ?)
         ON CONFLICT(skill_id) DO UPDATE SET
-          weight = COALESCE(?, weight),
-          excluded = COALESCE(?, excluded),
-          sort = COALESCE(?, sort)
-    `).run(
-        skillId,
-        weight ?? 0.5,
-        excluded ? 1 : 0,
-        sort ?? 0,
-        weight,
-        excluded === undefined ? null : (excluded ? 1 : 0),
-        sort,
-    );
+          weight = excluded.weight,
+          excluded = excluded.excluded,
+          sort = excluded.sort
+    `).run(skillId, w, ex, so);
 }
 
 function linkAsset(skillId, kind, assetId) {
@@ -182,9 +182,11 @@ function ignoreCount14d(skillItemId) {
 }
 
 function lastShownDays(skillId) {
+    // 只看「昨天及以前」是否出现过；当天重复打开不挡，保证一日一简报内容稳定
     const row = db.prepare(`
         SELECT created_at FROM brief_events
         WHERE item_id = ? AND action IN ('shown', 'opened', 'done')
+          AND date(created_at) < date('now')
         ORDER BY created_at DESC LIMIT 1
     `).get(`gap_${skillId}`);
     if (!row?.created_at) return 999;

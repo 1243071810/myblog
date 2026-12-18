@@ -14,6 +14,18 @@ import '../pages/agent/index.css'
 
 type Sec = 'recap' | 'topics' | 'lib' | 'review'
 
+function matchFilter(t: AgentTopic, f: string) {
+  if (!f) return true
+  const k = f.toLowerCase()
+  return (
+    t.title?.toLowerCase().includes(k) ||
+    (t.domain || '').toLowerCase().includes(k) ||
+    (t.keywords || []).some((x) => String(x).toLowerCase().includes(k)) ||
+    (t.scenarios || '').toLowerCase().includes(k) ||
+    (t.angle || '').toLowerCase().includes(k)
+  )
+}
+
 export default function AgentBoard() {
   const theme = useTheme()
   const [user] = useState(currentUser())
@@ -27,6 +39,7 @@ export default function AgentBoard() {
   const [busyCards, setBusyCards] = useState<Set<number>>(() => new Set())
   const [loaded, setLoaded] = useState(false)
   const [sec, setSec] = useState<Sec>('recap')
+  const [topicFilter, setTopicFilter] = useState('')
   const [pubBusy, setPubBusy] = useState<number | 'all' | null>(null)
   const [report, setReport] = useState<AgentReport | null>(null)
   const [brief, setBrief] = useState<AgentBrief | null>(null)
@@ -85,12 +98,18 @@ export default function AgentBoard() {
     })
   }, [])
 
-  // 首页三格 / 菜单：定位到 对应 sec（review|topics|lib|recap）
+  // 首页三格 / 菜单：定位到 对应 sec；可带 skill filter 滤选题
   useEffect(() => {
-    const onSec = (raw: string) => {
-      if (raw === 'review' || raw === 'topics' || raw === 'lib' || raw === 'recap') {
-        setSec(raw as Sec)
+    const onSec = (raw: string | { sec?: string; filter?: string }) => {
+      if (typeof raw === 'string') {
+        if (raw === 'review' || raw === 'topics' || raw === 'lib' || raw === 'recap') {
+          setSec(raw as Sec)
+        }
+        return
       }
+      const s = raw?.sec
+      if (s === 'review' || s === 'topics' || s === 'lib' || s === 'recap') setSec(s as Sec)
+      if (raw?.filter !== undefined) setTopicFilter(raw.filter)
     }
     Taro.eventCenter.on('agent-sec', onSec)
     return () => Taro.eventCenter.off('agent-sec', onSec)
@@ -434,10 +453,18 @@ export default function AgentBoard() {
                 {genBusy ? '生成中，请稍候…' : '✦ 生成选题卡'}
               </View>
 
-              {loaded && topics.length === 0 && (
+              {topicFilter && (
+                <Text className="hint">
+                  筛选：#{topicFilter}{' '}
+                  <Text className="hint linkish" onClick={() => setTopicFilter('')}>
+                    清除
+                  </Text>
+                </Text>
+              )}
+              {loaded && topics.filter((x) => matchFilter(x, topicFilter)).length === 0 && (
                 <Text className="empty">暂无待选卡。点上方「生成选题卡」。</Text>
               )}
-              {topics.map((t) => (
+              {topics.filter((x) => matchFilter(x, topicFilter)).map((t) => (
                 <View className="card purple" key={t.id}>
                   <View className="tag-row">
                     {t.domain ? <Text className="tag">{t.domain}</Text> : null}
