@@ -85,3 +85,24 @@ export interface AgentBrief {
 export function fetchAgentBrief() {
   return api<AgentBrief>('/agent/brief')
 }
+
+export function startPractice(assetId: number | string) {
+  return api<{ questions: string[]; title: string; cached?: boolean }>(
+    `/agent/growth/practice/${assetId}`,
+    { method: 'POST', data: {} },
+  )
+}
+
+export function answerPractice(assetId: number | string, question_idx: number, answer?: string, skip?: boolean) {
+  return api<{ message: string }>(`/agent/growth/practice/${assetId}/answer`, {
+    method: 'POST',
+    data: { question_idx, answer, skip },
+  })
+}
+
+export function finishPractice(assetId: number | string) {
+  return api<{ message: string; post: { id: number; practiced_at: string } }>(
+    `/agent/growth/practice/${assetId}/finish`,
+    { method: 'POST', data: {} },
+  )
+}

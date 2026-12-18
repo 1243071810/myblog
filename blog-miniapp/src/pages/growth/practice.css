@@ -1,0 +1,58 @@
+/* 演练练习页 */
+.page {
+  background: var(--bg);
+  min-height: 100vh;
+  padding: 20px 28px 80px;
+}
+.prog {
+  font-family: monospace;
+  font-size: 20px;
+  color: var(--muted);
+  margin: 12px 0 18px;
+}
+.q {
+  font-size: 28px;
+  color: var(--text);
+  line-height: 1.55;
+  font-weight: 700;
+}
+.ta {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 180px;
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 23px;
+  line-height: 1.6;
+}
+.btn-row {
+  display: flex;
+  gap: 12px;
+  margin-top: 18px;
+}
+.btn {
+  flex: 1;
+  text-align: center;
+  padding: 18px 0;
+  border-radius: 12px;
+  font-family: monospace;
+  font-size: 23px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+.btn.ok {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+.hint {
+  display: block;
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 20px;
+  line-height: 1.6;
+}

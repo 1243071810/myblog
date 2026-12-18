@@ -12,6 +12,7 @@ export default defineAppConfig({
     'pages/agent/index',
     'pages/webview/index',
     'pages/growth/index',
+    'pages/growth/practice',
   ],
   window: {
     navigationBarTitleText: "~/xxx's notes",

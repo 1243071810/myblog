@@ -291,6 +291,25 @@ export default function AgentBoard() {
                       <Text className="focus-title">{f.focus ? '★ ' : ''}{f.title}</Text>
                       {f.subtitle ? <Text className="focus-sub">{f.subtitle}</Text> : null}
                       <Text className="focus-meta">{f.est_min ? `约 ${f.est_min} 分钟` : ''}</Text>
+                      <View
+                        className="brief-ignore"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          api<{ message: string }>('/agent/brief/events', {
+                            method: 'POST',
+                            data: { item_id: f.id, action: 'ignore' },
+                          })
+                            .then(() => {
+                              Taro.showToast({ title: '已忽略，两周内少推', icon: 'none' })
+                              setBrief((b) =>
+                                b ? { ...b, focus: (b.focus || []).filter((x) => x.id !== f.id) } : b,
+                              )
+                            })
+                            .catch(() => {})
+                        }}
+                      >
+                        不相关
+                      </View>
                     </View>
                   ))}
                 </View>
@@ -487,7 +506,6 @@ export default function AgentBoard() {
               {lib.length > 0 && (
                 <View>
                   <Text className="hint">可直接选 / 弃 / 重新入列。</Text>
-                  <Text className="hint">出过的题都留档。入列不重新生成、不费额度。</Text>
                   {lib.map((t) => (
                     <View className="card purple done" key={t.id}>
                       <View className="tag-row">

@@ -294,6 +294,26 @@ function seedFromProfile(userId) {
     }
 }
 
+function listPractice(assetId) {
+    return db.prepare(`
+        SELECT id, question_idx, answer, status, created_at FROM practice_runs
+        WHERE asset_id = ? ORDER BY question_idx, id
+    `).all(String(assetId));
+}
+
+function savePractice(assetId, questionIdx, answer, status) {
+    db.prepare(`
+        INSERT INTO practice_runs (asset_id, question_idx, answer, status, created_at)
+        VALUES (?, ?, ?, ?, datetime('now'))
+    `).run(String(assetId), questionIdx, answer ?? null, status);
+}
+
+function finishPractice(assetId) {
+    const id = Number(assetId);
+    db.prepare("UPDATE posts SET practiced_at = datetime('now') WHERE id = ?").run(id);
+    return db.prepare('SELECT id, title, practiced_at FROM posts WHERE id = ?').get(id);
+}
+
 function skillDetail(skillId) {
     syncTagLinksOnce();
     const row = db.prepare('SELECT * FROM skills WHERE id = ?').get(skillId);
@@ -337,6 +357,9 @@ module.exports = {
     TIER_BAR,
     buildBriefItems,
   skillDetail,
+  listPractice,
+  savePractice,
+  finishPractice,
     seedFromProfile,
     syncTagLinks,
 };

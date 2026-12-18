@@ -8,6 +8,7 @@ import LlmSettings from '../../components/llm-settings'
 import { currentUser, rename } from '../../api/auth'
 import { fetchProfile, updateProfile } from '../../api/profile'
 import { fetchTags } from '../../api/tags'
+import { api } from '../../api/client'
 import { useTheme } from '../../lib/theme'
 import './index.css'
 
@@ -29,6 +30,7 @@ export default function Settings() {
   const [wRole, setWRole] = useState('')
   const [wStack, setWStack] = useState('')
   const [tagPool, setTagPool] = useState<string[]>([])
+  const [goalSkills, setGoalSkills] = useState<Array<{ skill_id: string; name: string; weight: number; tier_label: string }>>([])
   const [wYears, setWYears] = useState('')
   const [wLine1, setWLine1] = useState('')
   const [wLine2, setWLine2] = useState('')
@@ -57,6 +59,9 @@ export default function Settings() {
       .finally(() => setLoaded(true))
     fetchTags()
       .then((d) => setTagPool(d.list.map((t) => t.name)))
+      .catch(() => {})
+    api<{ list: typeof goalSkills }>('/agent/growth/skills')
+      .then((d) => setGoalSkills(d.list))
       .catch(() => {})
   }, [])
 
@@ -205,6 +210,32 @@ export default function Settings() {
           <Text className="sec-hint" style={{ marginBottom: 12 }}>
             点选标签即写入终端卡片技术栈，Agent 出题按这些偏主航道
           </Text>
+
+          <Text className="label">成长目标 · 技能权重（越大越先推）</Text>
+          {goalSkills.map((g) => (
+            <View className="stack-tags" key={g.skill_id} style={{ marginBottom: 8 }}>
+              <Text className="tchip on">{g.name}</Text>
+              <Text className="sec-hint" style={{ margin: 0 }}>{g.tier_label}</Text>
+              {([0.3, 0.5, 0.7, 0.9] as const).map((w) => (
+                <Text
+                  key={w}
+                  className={`tchip ${Math.abs(g.weight - w) < 0.05 ? 'on' : ''}`}
+                  onClick={() => {
+                    api(`/agent/growth/goal-skills/${g.skill_id}`, {
+                      method: 'PUT',
+                      data: { weight: w },
+                    }).then(() => {
+                      setGoalSkills((list) =>
+                        list.map((x) => (x.skill_id === g.skill_id ? { ...x, weight: w } : x)),
+                      )
+                    })
+                  }}
+                >
+                  {w}
+                </Text>
+              ))}
+            </View>
+          ))}
           <Input className="input" value={wYears} type="number" placeholderClass="ph" placeholder="years，如 4" onInput={(e) => setWYears(e.detail.value)} />
           <Input className="input" value={wLine1} placeholderClass="ph" placeholder="第一句 yield" onInput={(e) => setWLine1(e.detail.value)} />
           <Input className="input" value={wLine2} placeholderClass="ph" placeholder="第二句 yield" onInput={(e) => setWLine2(e.detail.value)} />

@@ -11,7 +11,7 @@ const express = require('express');
 const { db } = require('../db');
 const { auth } = require('../middleware/auth');
 const { runOnce } = require('../agent/pipeline');
-const { buildBriefItems, seedFromProfile, dayKey, getGoalSkills, skillTier, TIER_LABEL, TIER_BAR, getSkills, setGoalSkill, syncTagLinks, skillDetail } = require('../agent/growth');
+const { buildBriefItems, seedFromProfile, dayKey, getGoalSkills, skillTier, TIER_LABEL, TIER_BAR, getSkills, setGoalSkill, syncTagLinks, skillDetail, listPractice, savePractice, finishPractice } = require('../agent/growth');
 const { generateTopics, generateTopicsAsync, listTopics, getTopic, rejectTopic, reviveTopic, pickTopic } = require('../agent/topics');
 
 const router = express.Router();
@@ -253,6 +253,72 @@ router.get('/growth/skills/:id', auth, (req, res) => {
     const d = skillDetail(String(req.params.id));
     if (!d) return res.status(404).json({ message: '技能不存在' });
     res.json(d);
+});
+
+// 生成 5 道追问（LLM，失败退模板）；结果缓存在 practice_runs
+router.post('/growth/practice/:assetId', auth, async (req, res) => {
+    const assetId = String(req.params.assetId);
+    const post = db.prepare('SELECT id, title, content FROM posts WHERE id = ?').get(assetId);
+    if (!post) return res.status(404).json({ message: '文章不存在' });
+    const existing = listPractice(assetId);
+    const qRows = existing.filter((r) => r.status === 'question');
+    if (qRows.length >= 5) {
+        return res.json({
+            asset_id: assetId,
+            title: post.title,
+            questions: qRows.map((r) => r.answer),
+            cached: true,
+        });
+    }
+    let questions = [];
+    try {
+        const { chat, isMock } = require('../llm');
+        if (!isMock()) {
+            const text = await chat([{
+                role: 'user',
+                content: `下面是文章标题和摘要，请出 5 道面试向追问（考察是否真懂，不要复述原文）。
+标题：${post.title}
+摘要：${(post.content || '').slice(0, 500)}
+只要 JSON 数组，5 个字符串问题。`,
+            }]);
+            const m = text.match(/\[[\s\S]*\]/);
+            const arr = m ? JSON.parse(m[0]) : [];
+            if (Array.isArray(arr) && arr.length >= 3) {
+                questions = arr.map(String).slice(0, 5);
+            }
+        }
+    } catch { /* 模板兜底 */ }
+    if (questions.length < 5) {
+        questions = [
+            `用一句话说清《${post.title}》解决的核心问题是什么？`,
+            '你在实现时最大的坑是什么？后来怎么解？',
+            '如果数据量 / 并发翻 10 倍，哪里会先炸？',
+            '跟常见做法比，你的方案多付出了什么代价？',
+            '面试官追问「为什么不用 X」时，你怎么答？',
+        ];
+    }
+    for (let i = 0; i < questions.length; i++) {
+        // 问题写在 answer 列（status=question），作答另记
+        savePractice(assetId, i, questions[i], 'question');
+    }
+    res.json({ asset_id: assetId, title: post.title, questions, cached: false });
+});
+
+// 单题作答或跳过
+router.post('/growth/practice/:assetId/answer', auth, (req, res) => {
+    const assetId = String(req.params.assetId);
+    const { question_idx, answer, skip } = req.body || {};
+    const idx = Number(question_idx);
+    if (!Number.isFinite(idx)) return res.status(400).json({ message: 'question_idx 必填' });
+    savePractice(assetId, idx, skip ? null : String(answer ?? ''), skip ? 'skipped' : 'answered');
+    res.json({ message: 'ok' });
+});
+
+// 完成演练：写 practiced_at，档位可升到 3
+router.post('/growth/practice/:assetId/finish', auth, (req, res) => {
+    const row = finishPractice(String(req.params.assetId));
+    if (!row) return res.status(404).json({ message: '文章不存在' });
+    res.json({ message: '已记为演练过', post: row });
 });
 
 router.put('/growth/goal-skills/:skillId', auth, (req, res) => {

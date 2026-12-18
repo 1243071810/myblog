@@ -93,11 +93,16 @@ export default function GrowthSkill() {
             <View
               className="btn ok"
               onClick={() => {
-                Taro.eventCenter.trigger('switch-tab', { key: 'publish' })
-                Taro.navigateBack()
+                const art = data.assets.articles[0]
+                if (data.tier === 2 && art) {
+                  Taro.navigateTo({ url: `/pages/growth/practice?assetId=${art.id}` })
+                } else {
+                  Taro.eventCenter.trigger('switch-tab', { key: 'agent', sec: 'topics' })
+                  Taro.navigateBack()
+                }
               }}
             >
-              {data.tier === 2 ? '写成讲稿 / 演练' : '补素材或选题'}
+              {data.tier === 2 ? '开始演练' : '补素材 / 看选题'}
             </View>
             <View
               className="btn"
