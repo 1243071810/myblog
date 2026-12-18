@@ -1,7 +1,8 @@
 /* 【样式】Agent 轻后台：待办 / 选卡 / 待审稿（只读） */
 .page {
   background: var(--bg);
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -9,6 +10,7 @@
 .agent-scroll {
   flex: 1;
   height: 0;
+  width: 100%;
   padding: 20px 28px 60px;
   box-sizing: border-box;
 }
