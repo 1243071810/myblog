@@ -378,26 +378,41 @@
   z-index: 70;
 }
 
-/* 今日简报入口：一行钩子，有欲望点进去 */
+/* 今日简报入口：克制的终端感，主焦点一行钩子 */
 .hub-brief {
-  margin-top: 12px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid rgba(88, 166, 255, 0.35);
-  background: rgba(88, 166, 255, 0.08);
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+.hub-brief-row {
+  display: flex;
+  align-items: center;
+}
+.hub-brief-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--green);
+  margin-right: 10px;
 }
 .hub-brief-label {
-  display: block;
+  font-family: monospace;
+  font-size: 19px;
+  color: var(--muted);
+  letter-spacing: 0.12em;
+}
+.hub-brief-go {
+  margin-left: auto;
   font-family: monospace;
   font-size: 18px;
   color: var(--blue);
-  letter-spacing: 0.08em;
 }
 .hub-brief-tip {
   display: block;
-  margin-top: 6px;
-  font-size: 21px;
+  margin-top: 10px;
+  font-size: 23px;
   color: var(--text);
   line-height: 1.5;
-  font-weight: 600;
 }

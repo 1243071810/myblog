@@ -296,9 +296,13 @@ export default function Home() {
                   Taro.eventCenter.trigger('agent-sec', 'brief')
                 }}
               >
-                <Text className="hub-brief-label">今日简报</Text>
+                <View className="hub-brief-row">
+                  <Text className="hub-brief-dot" />
+                  <Text className="hub-brief-label">今日简报</Text>
+                  <Text className="hub-brief-go">查看 ›</Text>
+                </View>
                 <Text className="hub-brief-tip">
-                  {isTopicsBusy() ? '出卡中…' : hubBriefTip || '点开看今天该做什么'}
+                  {isTopicsBusy() ? '出卡中…' : hubBriefTip || '今天没有必须做的事'}
                 </Text>
               </View>
             </View>
