@@ -379,22 +379,29 @@
   z-index: 70;
 }
 
-/* 今日简报入口：和标题同排，推到最右 */
+/* 今日简报入口：和标题同排，内容整组贴右 */
 .hub-brief {
   margin-left: auto;
   min-width: 0;
   padding-left: 12px;
 }
 .hub-brief-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  white-space: nowrap;
+}
+.hub-brief-link {
   font-family: monospace;
   font-size: 19px;
   color: var(--blue);
-  text-align: right;
-  line-height: 1.5;
+  flex-shrink: 0;
 }
 .hub-brief-tip {
-  font-family: inherit;
+  margin-left: 10px;
   font-size: 18px;
   color: var(--muted);
-  margin-left: 8px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

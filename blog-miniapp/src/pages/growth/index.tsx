@@ -30,7 +30,8 @@ export default function GrowthSkill() {
   const [err, setErr] = useState('')
 
   Taro.useDidShow(() => {
-    const id = Taro.getCurrentInstance()?.router?.params?.id ?? ''
+    const rawId = Taro.getCurrentInstance()?.router?.params?.id ?? ''
+    const id = rawId ? decodeURIComponent(rawId) : ''
     if (!id) {
       setErr('缺少技能 id')
       return

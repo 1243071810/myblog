@@ -428,7 +428,12 @@ function skillsForSeries(seriesId) {
 
 function skillDetail(skillId) {
     syncTagLinksOnce();
-    const row = db.prepare('SELECT * FROM skills WHERE id = ?').get(skillId);
+    let row = db.prepare('SELECT * FROM skills WHERE id = ?').get(skillId);
+    // 容错：按名称/别名再找一次（前端传中文名/英文 key 都能进）
+    if (!row) {
+        const id = resolveSkillId(skillId);
+        if (id) row = db.prepare('SELECT * FROM skills WHERE id = ?').get(id);
+    }
     if (!row) return null;
     const goal = db.prepare('SELECT * FROM goal_skills WHERE skill_id = ?').get(skillId) || {
         weight: 0.5,
