@@ -117,13 +117,17 @@ export default function AgentBoard() {
       if (typeof raw === 'string') {
         if (raw === 'review' || raw === 'topics' || raw === 'lib' || raw === 'recap') {
           setSec(raw as Sec)
+          setBriefOpen(false) // 其它入口默认收起简报
         }
-        // 首页「今日简报」入口：强制展开
+        // 只有点「今日简报」才展开
         if (raw === 'brief') setBriefOpen(true)
         return
       }
       const s = raw?.sec
-      if (s === 'review' || s === 'topics' || s === 'lib' || s === 'recap') setSec(s as Sec)
+      if (s === 'review' || s === 'topics' || s === 'lib' || s === 'recap') {
+        setSec(s as Sec)
+        setBriefOpen(false)
+      }
       if (raw?.filter !== undefined) setTopicFilter(raw.filter)
     }
     Taro.eventCenter.on('agent-sec', onSec)
