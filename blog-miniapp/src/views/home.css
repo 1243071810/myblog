@@ -378,13 +378,14 @@
   z-index: 70;
 }
 
-/* 今日简报入口：整体靠右，文字链 + 焦点 */
+/* 今日简报入口：整行贴右 */
 .hub-brief {
   margin-top: 12px;
-  display: flex;
-  justify-content: flex-end;
+  width: 100%;
+  text-align: right;
 }
 .hub-brief-right {
+  display: inline-block;
   font-family: monospace;
   font-size: 20px;
   color: var(--blue);
