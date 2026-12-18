@@ -54,6 +54,23 @@ export default function Series() {
               <div className="flex-1">
                 <h2 className="mb-1.5 text-[21px] font-bold">{s.name}</h2>
                 <p className="max-w-[640px] text-[13.5px] leading-[1.8] text-muted-foreground">{s.description}</p>
+                {(s.lessons?.length ?? 0) > 0 && (
+                  <p className="mt-1 font-mono text-[11px] text-muted-foreground">
+                    课节进度 {s.done_count ?? 0} / {s.lessons!.length}
+                  </p>
+                )}
+                {(s.lessons?.length ?? 0) > 0 && (
+                  <ul className="mt-2 max-w-[640px] space-y-1">
+                    {s.lessons!.slice(0, 8).map((l) => (
+                      <li key={l.id} className="text-[12px] text-muted-foreground">
+                        {l.status === 'done' ? '✓' : '○'} {l.title}
+                      </li>
+                    ))}
+                    {s.lessons!.length > 8 && (
+                      <li className="text-[11px] text-muted-foreground">… 共 {s.lessons!.length} 节</li>
+                    )}
+                  </ul>
+                )}
                 {(s.skills?.length ?? 0) > 0 && (
                   <p className="mt-1 font-mono text-[11px] text-purple">
                     {s.skills!.map((g) => (

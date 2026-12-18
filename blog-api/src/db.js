@@ -159,6 +159,14 @@ db.exec(`
     status       TEXT NOT NULL,
     created_at   TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS series_lessons (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    series_id INTEGER NOT NULL,
+    sort      INTEGER NOT NULL DEFAULT 0,
+    title     TEXT NOT NULL,
+    status    TEXT NOT NULL DEFAULT 'todo',
+    note      TEXT
+  );
   CREATE TABLE IF NOT EXISTS brief_events (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     day        TEXT NOT NULL,

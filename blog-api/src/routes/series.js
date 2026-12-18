@@ -33,13 +33,22 @@ function decorate(seriesRows) {
     return seriesRows.map((s) => {
         const posts = db.prepare(POSTS_SQL).all(s.id);
         const skills = seriesSkills(s.id);
+        let lessons = [];
+        try {
+            lessons = db.prepare(`
+                SELECT id, sort, title, status, note FROM series_lessons
+                WHERE series_id = ? ORDER BY sort
+            `).all(s.id);
+        } catch { lessons = []; }
+        const lessonDone = lessons.filter((x) => x.status === 'done').length;
         return {
             ...s,
             posts,
             count: posts.length,
-            // 进度格画几格：计划篇数（planned）为准，没填计划就按已有篇数画
-            planned: s.planned || posts.length,
-            // 挂到的技能（成长当学习路径用）；可空 = 纯专栏
+            // 进度格：有课节用课节，否则用文章
+            planned: lessons.length || s.planned || posts.length,
+            done_count: lessons.length ? lessonDone : posts.length,
+            lessons,
             skills,
             max_weight: skills.length ? skills[0].weight : 0,
         };

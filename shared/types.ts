@@ -105,6 +105,9 @@ export interface Series {
   /** 挂到的成长技能（学习路径）；空 = 纯专栏 */
   skills?: Array<{ skill_id: string; name: string; weight: number; tier?: number; tier_label?: string; tier_bar?: string }>
   max_weight?: number
+  /** 学习路径课节（课程） */
+  lessons?: Array<{ id: number; sort: number; title: string; status: string; note?: string | null }>
+  done_count?: number
 }
 
 export interface Project {
