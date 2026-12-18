@@ -8,6 +8,8 @@ import { deletePost, toggleFavorite, toggleLike, type MyPostItem } from '@/api/p
 import { deleteTil, toggleTilLike, type MyTilItem } from '@/api/tils'
 import {
   fetchAgentTopics,
+  fetchAgentReport,
+  type AgentReport,
   generateAgentTopics,
   pickAgentTopic,
   rejectAgentTopic,
@@ -100,6 +102,7 @@ export default function MyPosts() {
   const [topics, setTopics] = useState<AgentTopic[] | null>(null)
   const [library, setLibrary] = useState<AgentTopic[]>([])
   const [libOpen, setLibOpen] = useState(false)
+  const [report, setReport] = useState<AgentReport | null>(null)
   const [busyCards, setBusyCards] = useState<Set<number>>(() => new Set())
   const cardBusy = (id: number) => busyCards.has(id)
   const [genBusy, setGenBusy] = useState(false)
@@ -140,6 +143,7 @@ export default function MyPosts() {
       const all = await fetchAgentTopics()
       // 题库：出过的题都留档（含待选/已选/已弃）
       setLibrary(all.list)
+      fetchAgentReport().then(setReport).catch(() => {})
     } catch {
       /* 列表失败不挡页面 */
     }
@@ -330,6 +334,23 @@ export default function MyPosts() {
           </button>
         </div>
       </div>
+
+      {/* 复盘：流水线质量，服务自己 */}
+      {report && (
+        <section className="mt-3 rounded-lg border border-line bg-card px-4 py-3">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-muted-foreground">
+            <span className="text-foreground">复盘</span>
+            <span>已发布 <b className="text-foreground">{report.posts.published}</b></span>
+            <span>选题采纳 <b className="text-foreground">{report.topics.pick_rate}%</b></span>
+            <span>均引用 <b className="text-foreground">{report.quality.avg_citations}</b></span>
+            <span>AI 成文 <b className="text-foreground">{report.quality.llm_write_rate}%</b></span>
+            <span>断点续跑 <b className="text-foreground">{report.pipeline.resume_count}</b></span>
+            <span>
+              {report.topics.picked} 选 / {report.topics.rejected} 弃
+            </span>
+          </div>
+        </section>
+      )}
 
       {/* 文章 / 待审稿 / 选题… tab；文章优先 */}
       <div className="mt-5 inline-flex max-w-full flex-wrap overflow-hidden rounded-md border border-line">
