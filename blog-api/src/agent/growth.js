@@ -368,7 +368,10 @@ function lessonProgress(skillId) {
     for (const s of allSeries) {
         if (linked.has(String(s.id))) continue
         const name = String(s.name || '')
-        const skillRows = skillsForSeries(s.id).map((x) => normalizeTag(x.skill_id))
+        // 直接查 skill_links，避免 skillsForSeries→skillTier→lessonProgress 递归
+        const skillRows = db.prepare(
+            "SELECT skill_id FROM skill_links WHERE asset_kind = 'series' AND asset_id = ?",
+        ).all(String(s.id)).map((r) => normalizeTag(r.skill_id));
         const hitBySkill = skillRows.some((sid) => hints.some((h) => sid.includes(normalizeTag(h))))
         const hitByName = hints.some((h) => h && name.toLowerCase().includes(String(h).toLowerCase()))
         if (hitBySkill || hitByName) {
