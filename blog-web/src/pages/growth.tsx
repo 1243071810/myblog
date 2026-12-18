@@ -16,6 +16,7 @@ type Detail = {
     projects: Array<{ id: number; name: string }>
   }
   topics: Array<{ id: number; title: string; status: string; payoff?: string }>
+  series?: Array<{ id: number; name: string; description?: string | null }>
 }
 
 export default function GrowthSkill() {
@@ -97,6 +98,25 @@ export default function GrowthSkill() {
         >
           看相关选题卡
         </button>
+      </div>
+
+      <h2 className="mt-8 font-mono text-xs uppercase tracking-[0.16em] text-green">学习路径（系列）</h2>
+      <div className="mt-3 flex flex-col gap-2">
+        {(data.series || []).map((s) => (
+          <Link
+            key={s.id}
+            to={`/series#series-${s.id}`}
+            className="rounded-xl border border-line bg-card px-4 py-3 transition-colors hover:border-blue"
+          >
+            <div className="font-semibold">📚 {s.name}</div>
+            {s.description && <div className="mt-1 text-[12px] text-muted-foreground">{s.description}</div>}
+          </Link>
+        ))}
+        {!(data.series || []).length && (
+          <div className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-[12px] text-muted-foreground">
+            暂无系列路径，可在系列里挂到该技能
+          </div>
+        )}
       </div>
 
       <h2 className="mt-8 font-mono text-xs uppercase tracking-[0.16em] text-green">相关选题卡</h2>

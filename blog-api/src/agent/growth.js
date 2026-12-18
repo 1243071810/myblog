@@ -81,7 +81,7 @@ function skillAssets(skillId) {
     const rows = db.prepare(`
         SELECT asset_kind, asset_id FROM skill_links WHERE skill_id = ?
     `).all(skillId);
-    const out = { articles: [], notes: [], sources: [], projects: [], others: [] };
+    const out = { articles: [], notes: [], sources: [], projects: [], series: [], others: [] };
     for (const r of rows) {
         const id = r.asset_id;
         if (r.asset_kind === 'article') {
@@ -93,6 +93,9 @@ function skillAssets(skillId) {
         } else if (r.asset_kind === 'project') {
             const p = db.prepare('SELECT id, name FROM projects WHERE id = ?').get(id);
             if (p) out.projects.push(p);
+        } else if (r.asset_kind === 'series') {
+            const s = db.prepare('SELECT id, name, description FROM series WHERE id = ?').get(id);
+            if (s) out.series.push(s);
         } else {
             out.others.push({ kind: r.asset_kind, id: r.asset_id });
         }
@@ -141,6 +144,7 @@ function skillTier(skillId) {
         published.length > 0 ||
         assets.notes.length > 0 ||
         assets.projects.length > 0 ||
+        (assets.series && assets.series.length > 0) ||
         assets.others.length > 0;
     if (practiced.length > 0) return 3;
     if (published.length > 0) return 2;
@@ -316,6 +320,33 @@ function finishPractice(assetId) {
     return db.prepare('SELECT id, title, practiced_at FROM posts WHERE id = ?').get(id);
 }
 
+function seriesForSkill(skillId) {
+    return db.prepare(`
+        SELECT s.id, s.name, s.description
+        FROM skill_links l JOIN series s ON s.id = l.asset_id
+        WHERE l.skill_id = ? AND l.asset_kind = 'series'
+        ORDER BY s.name
+    `).all(skillId);
+}
+
+function skillsForSeries(seriesId) {
+    // 系列挂技能：权重高的排前面
+    return db.prepare(`
+        SELECT g.skill_id, g.weight, s.name,
+               (SELECT COUNT(*) FROM skill_links sl WHERE sl.skill_id = g.skill_id) AS asset_count
+        FROM skill_links l
+        JOIN goal_skills g ON g.skill_id = l.skill_id
+        JOIN skills s ON s.id = g.skill_id
+        WHERE l.asset_kind = 'series' AND l.asset_id = ? AND g.excluded = 0
+        ORDER BY g.weight DESC
+    `).all(String(seriesId)).map((r) => ({
+        ...r,
+        tier: skillTier(r.skill_id),
+        tier_label: TIER_LABEL[skillTier(r.skill_id)],
+        tier_bar: TIER_BAR[skillTier(r.skill_id)],
+    }));
+}
+
 function skillDetail(skillId) {
     syncTagLinksOnce();
     const row = db.prepare('SELECT * FROM skills WHERE id = ?').get(skillId);
@@ -341,6 +372,7 @@ function skillDetail(skillId) {
         excluded: !!goal.excluded,
         assets,
         topics,
+        series: seriesForSkill(skillId),
     };
 }
 
@@ -359,6 +391,8 @@ module.exports = {
     TIER_BAR,
     buildBriefItems,
   skillDetail,
+  seriesForSkill,
+  skillsForSeries,
   listPractice,
   savePractice,
   finishPractice,

@@ -54,6 +54,15 @@ export default function Series() {
               <div className="flex-1">
                 <h2 className="mb-1.5 text-[21px] font-bold">{s.name}</h2>
                 <p className="max-w-[640px] text-[13.5px] leading-[1.8] text-muted-foreground">{s.description}</p>
+                {(s.skills?.length ?? 0) > 0 && (
+                  <p className="mt-1 font-mono text-[11px] text-purple">
+                    {s.skills!.map((g) => (
+                      <span key={g.skill_id} className="mr-2">
+                        {g.tier_bar} {g.name}
+                      </span>
+                    ))}
+                  </p>
+                )}
                 {/* 进度格：计划几格就画几格，已更的点亮紫色 */}
                 <div className="mt-2 flex gap-1">
                   {Array.from({ length: s.planned }, (_, n) => (

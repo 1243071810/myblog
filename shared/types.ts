@@ -102,6 +102,9 @@ export interface Series {
   planned: number
   posts: SeriesPost[]
   count: number
+  /** 挂到的成长技能（学习路径）；空 = 纯专栏 */
+  skills?: Array<{ skill_id: string; name: string; weight: number; tier?: number; tier_label?: string; tier_bar?: string }>
+  max_weight?: number
 }
 
 export interface Project {

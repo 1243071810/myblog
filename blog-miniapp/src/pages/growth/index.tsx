@@ -20,6 +20,7 @@ type Detail = {
     projects: Array<{ id: number; name: string }>
   }
   topics: Array<{ id: number; title: string; status: string }>
+  series?: Array<{ id: number; name: string; description?: string | null }>
 }
 
 export default function GrowthSkill() {
@@ -116,6 +117,17 @@ export default function GrowthSkill() {
               看相关选题
             </View>
           </View>
+
+          <Text className="sec">$ 学习路径（系列）</Text>
+          {(data.series || []).length === 0 && (
+            <Text className="empty">暂无系列路径</Text>
+          )}
+          {(data.series || []).map((s) => (
+            <View className="item" key={s.id}>
+              <Text className="item-title">📚 {s.name}</Text>
+              {s.description ? <Text className="item-meta">{s.description}</Text> : null}
+            </View>
+          ))}
 
           <Text className="sec">$ 相关选题卡</Text>
           {data.topics.length === 0 ? (

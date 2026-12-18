@@ -19,23 +19,39 @@ const POSTS_SQL = `
 `;
 
 // 给一组系列配好文章 + 算进度（n / planned 的进度格）
+// 系列相关技能（权重高在前）：成长详情可当「学习路径」
+function seriesSkills(seriesId) {
+    try {
+        const { skillsForSeries } = require('../agent/growth');
+        return skillsForSeries(seriesId);
+    } catch {
+        return [];
+    }
+}
+
 function decorate(seriesRows) {
     return seriesRows.map((s) => {
         const posts = db.prepare(POSTS_SQL).all(s.id);
+        const skills = seriesSkills(s.id);
         return {
             ...s,
             posts,
             count: posts.length,
             // 进度格画几格：计划篇数（planned）为准，没填计划就按已有篇数画
             planned: s.planned || posts.length,
+            // 挂到的技能（成长当学习路径用）；可空 = 纯专栏
+            skills,
+            max_weight: skills.length ? skills[0].weight : 0,
         };
     });
 }
 
 // 全部系列  GET /api/series
+// 有技能的系列按权重从高到低（学习路径优先），没挂技能的排后面（纯专栏）
 router.get('/', (req, res) => {
-    const rows = db.prepare('SELECT * FROM series ORDER BY id ASC').all();
-    res.json({ list: decorate(rows) });
+    const rows = db.prepare('SELECT * FROM series').all();
+    const list = decorate(rows).sort((a, b) => (b.max_weight || 0) - (a.max_weight || 0) || a.id - b.id);
+    res.json({ list });
 });
 
 // 单个系列  GET /api/series/:id
