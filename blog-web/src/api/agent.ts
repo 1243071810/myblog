@@ -91,3 +91,24 @@ export interface AgentBrief {
 export function fetchAgentBrief() {
   return api<AgentBrief>('/agent/brief')
 }
+
+export interface GrowthSkill {
+  skill_id: string
+  name: string
+  weight: number
+  excluded?: number
+  tier: number
+  tier_label: string
+  tier_bar: string
+}
+
+export function fetchGrowthSkills() {
+  return api<{ list: GrowthSkill[] }>('/agent/growth/skills')
+}
+
+export function setGoalSkillWeight(skillId: string, weight: number) {
+  return api<{ message: string }>(`/agent/growth/goal-skills/${encodeURIComponent(skillId)}`, {
+    method: 'PUT',
+    body: JSON.stringify({ weight }),
+  })
+}

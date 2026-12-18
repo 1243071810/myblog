@@ -6,6 +6,7 @@ import { fetchProfile, updateProfile } from '@/api/catalog'
 import { useToast } from '@/contexts/toast'
 import { useAuth } from '@/contexts/auth'
 import { useTags } from '@/hooks/use-catalog'
+import { fetchGrowthSkills, setGoalSkillWeight, type GrowthSkill } from '@/api/agent'
 import LlmSettings from '@/components/llm-settings'
 import TagInput from '@/components/tag-input'
 
@@ -15,6 +16,7 @@ export default function Settings() {
   const qc = useQueryClient()
   const { data: tagData } = useTags()
   const [llmOpen, setLlmOpen] = useState(false)
+  const [goalSkills, setGoalSkills] = useState<GrowthSkill[]>([])
   const [busy, setBusy] = useState(false)
   const [form, setForm] = useState({
     role: '',
@@ -32,6 +34,7 @@ export default function Settings() {
 
   // 从接口拉自己的资料填表（只拉一次；别用 useSite 的合并对象做依赖，它每次渲染都是新引用）
   useEffect(() => {
+    fetchGrowthSkills().then((d) => setGoalSkills(d.list)).catch(() => {})
     fetchProfile()
       .then((d) =>
         setForm({
@@ -129,6 +132,51 @@ export default function Settings() {
           <div className="grid grid-cols-1 gap-3 mt-3 min-[560px]:grid-cols-2">
             <input className={field} value={form.wLine1} onChange={set('wLine1')} placeholder="第一句 yield，如 Build the Stack." />
             <input className={field} value={form.wLine2} onChange={set('wLine2')} placeholder="第二句 yield，如 Ship with AI." />
+          </div>
+
+          <div className={label}>growth · 成长目标技能权重</div>
+          <p className="mb-3 text-[12px] text-muted-foreground">
+            权重越大越先出现在「今日简报」。档位：无素材 → 有素材 → 有成文 → 可讲。
+          </p>
+          <div className="flex flex-col gap-2">
+            {goalSkills.map((g) => (
+              <div
+                key={g.skill_id}
+                className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-card px-3 py-2"
+              >
+                <span className="min-w-[120px] text-[13px] font-semibold">{g.name}</span>
+                <span className="font-mono text-[11px] text-purple">
+                  {g.tier_bar} {g.tier_label}
+                </span>
+                <span className="flex-1" />
+                {[0.3, 0.5, 0.7, 0.9].map((w) => (
+                  <button
+                    key={w}
+                    type="button"
+                    onClick={() =>
+                      setGoalSkillWeight(g.skill_id, w)
+                        .then(() => {
+                          setGoalSkills((list) =>
+                            list.map((x) => (x.skill_id === g.skill_id ? { ...x, weight: w } : x)),
+                          )
+                          show('权重已保存', 'success')
+                        })
+                        .catch((e) => show((e as Error).message || '保存失败', 'error'))
+                    }
+                    className={`cursor-pointer rounded-md border px-2.5 py-1 font-mono text-[11px] transition-colors ${
+                      Math.abs(g.weight - w) < 0.05
+                        ? 'border-purple bg-purple/10 text-purple'
+                        : 'border-line text-muted-foreground hover:border-purple hover:text-purple'
+                    }`}
+                  >
+                    {w}
+                  </button>
+                ))}
+              </div>
+            ))}
+            {!goalSkills.length && (
+              <p className="text-[12px] text-muted-foreground">暂无技能，先在技术栈标签里选几个。</p>
+            )}
           </div>
 
           <div className={label}>contacts · 联系方式（留空不显示）</div>
