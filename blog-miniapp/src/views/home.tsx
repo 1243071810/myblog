@@ -151,7 +151,7 @@ export default function Home() {
       .then((b) => {
         const f = b.focus?.[0]
         const it = b.items?.[0]
-        if (f?.title) setHubBriefTip(f.focus ? `★ ${f.title}` : f.title)
+        if (f?.title) setHubBriefTip(`${f.title}（今日待补）`)
         else if (it) setHubBriefTip(`${it.count} ${it.label.replace(/ →$/, '')}`)
         else setHubBriefTip(b.tip || '今天不用赶')
       })
@@ -296,10 +296,12 @@ export default function Home() {
                   Taro.eventCenter.trigger('agent-sec', 'brief')
                 }}
               >
-                <Text className="hub-brief-left">
-                  {isTopicsBusy() ? '出卡中…' : hubBriefTip || '今天没有必须做的事'}
+                <Text className="hub-brief-right">
+                  今日简报 ›
+                  <Text className="hub-brief-tip">
+                    {isTopicsBusy() ? ' 出卡中…' : ` ${hubBriefTip || '今天没有必须做的事'}`}
+                  </Text>
                 </Text>
-                <Text className="hub-brief-right">今日简报 ›</Text>
               </View>
             </View>
             <View className="hub-row">

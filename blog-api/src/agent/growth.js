@@ -241,7 +241,7 @@ function buildBriefItems() {
                     ? `${name} 还没有素材`
                     : x.tier === 1
                       ? `${name} 还没有专文`
-                      : `${name} 可以练成讲稿`,
+                      : `${name} 讲得出框架`,
             subtitle: (() => {
                 const lp = x.lp
                 const courseBit =
