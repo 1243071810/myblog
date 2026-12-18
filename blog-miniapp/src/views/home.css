@@ -68,6 +68,7 @@
 .hub-row {
   display: flex;
   align-items: center;
+  flex-wrap: nowrap;
 }
 .hub-title {
   font-family: monospace;
@@ -378,23 +379,22 @@
   z-index: 70;
 }
 
-/* 今日简报入口：整行贴右 */
+/* 今日简报入口：和标题同排，推到最右 */
 .hub-brief {
-  margin-top: 12px;
-  width: 100%;
-  text-align: right;
+  margin-left: auto;
+  min-width: 0;
+  padding-left: 12px;
 }
 .hub-brief-right {
-  display: inline-block;
   font-family: monospace;
-  font-size: 20px;
+  font-size: 19px;
   color: var(--blue);
   text-align: right;
   line-height: 1.5;
 }
 .hub-brief-tip {
   font-family: inherit;
-  font-size: 19px;
+  font-size: 18px;
   color: var(--muted);
   margin-left: 8px;
 }
