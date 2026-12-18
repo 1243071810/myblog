@@ -2,7 +2,7 @@
 // 点待审稿进文章详情；改稿发布回 Web。
 import { useEffect, useMemo, useState } from 'react'
 import Taro from '@tarojs/taro'
-import { View, Text } from '@tarojs/components'
+import { View, Text, ScrollView } from '@tarojs/components'
 import { currentUser } from '../api/auth'
 import { fetchPosts, fetchMyPosts, publishPost } from '../api/posts'
 import { fetchAgentTopics, fetchAgentReport, fetchAgentBrief, fetchPracticeSummary, generateAgentTopics, pickAgentTopic, rejectAgentTopic, reviveAgentTopic, type AgentTopic, type AgentReport, type AgentBrief, type PracticeSummary } from '../api/agent'
@@ -282,7 +282,7 @@ export default function AgentBoard() {
 
   return (
     <View className={`page ${theme}`}>
-
+      <ScrollView scrollY className="agent-scroll" key={sec}>
       {!user ? (
         <View>
           <Text className="empty">未登录 · 先到「我的」登录</Text>
@@ -808,6 +808,7 @@ export default function AgentBoard() {
           )}
         </View>
       )}
+      </ScrollView>
     </View>
   )
 }
