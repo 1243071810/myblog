@@ -1,5 +1,5 @@
 // 【页面】演练练习：5 道追问，可答可跳；完成写 practiced_at。带已答回顾。
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Taro from '@tarojs/taro'
 import { View, Text, Textarea, ScrollView } from '@tarojs/components'
 import NavBar from '../../components/nav-bar'
@@ -48,12 +48,19 @@ export default function GrowthPractice() {
     }
   }
 
-  useEffect(() => {
+  // 页面显示时再读 params（useEffect 里经常还没就绪，assetId 为空 → 接口不打）
+  Taro.useDidShow(() => {
     const id = Taro.getCurrentInstance()?.router?.params?.assetId ?? ''
-    setAssetId(id)
-    if (id) void load(id)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+    if (!id) {
+      Taro.showToast({ title: '缺少文章 id', icon: 'none' })
+      return
+    }
+    if (id !== assetId) {
+      setAssetId(id)
+      setDone(false)
+      void load(id)
+    }
+  })
 
   const submit = async (skip: boolean) => {
     if (!assetId || idx >= questions.length) return
