@@ -5,7 +5,8 @@
   "description": "myBlog 微信小程序（Taro + React + TS）",
   "scripts": {
     "dev:weapp": "taro build --type weapp --watch",
-    "build:weapp": "taro build --type weapp"
+    "build:weapp": "node scripts/build.mjs",
+    "build:weapp:full": "node scripts/build.mjs full"
   },
   "dependencies": {
     "@babel/runtime": "^7.24.0",
