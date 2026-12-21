@@ -42,7 +42,7 @@ gantt
 ## 3. A 线：体验版（当天完成，零成本）
 
 - [x] 1. 构建：`cd blog-miniapp && npm run build:weapp`（review 默认）或 `RELEASE_MODE=full npm run build:weapp`（完整版，提审用 review 包），产物在 `blog-miniapp/dist/`
-- [ ] 2. 微信开发者工具导入 `blog-miniapp/dist/`（appid `wxc2bb24a52df9eaa5`），详情里勾「不校验合法域名」
+- [x] 2. 微信开发者工具导入 `blog-miniapp/dist/`（appid `wxc2bb24a52df9eaa5`），详情里勾「不校验合法域名」（2026-12-21 已导入验收）
 - [ ] 3. 启动后端：`cd blog-api && node src/app.js`（API 走局域网 `http://192.168.250.113:3000/api`，手机与电脑同网）
 - [ ] 4. 真机预览全流程：浏览/搜索/点赞/登录/发布/工作台
 - [x] 5. AppSecret 已填 `blog-api/.env`（`WECHAT_APPSECRET`，ROADMAP 阶段⑤已勾）——只需真机验收微信登录流
@@ -109,7 +109,7 @@ gantt
 
 - [x] 新增 `blog-miniapp/src/pages/privacy/index`（隐私政策 + 用户协议双节单页），入口挂设置页底部 + 登录卡「登录即表示同意」声明
 - [x] 内容与实际行为一一对应：仅收集 openid + 用户名（用于点赞收藏标识），不向第三方提供，不申请额外权限
-- [ ] mp 后台「设置 → 服务内容声明 → 用户隐私保护指引」登记收集项（openid、用户名），并关联小程序内隐私政策页（**你的操作，提审前做**）
+- [x] mp 后台「设置 → 服务内容声明 → 用户隐私保护指引」登记收集项（openid、用户名），已提交（2026-12-21）
 
 ### C4 游客可见文案清理（review 模式排查清单）
 
@@ -133,8 +133,8 @@ gantt
 ### C7 构建与提审包验收
 
 - [x] 双模式构建 + 注入校验脚本 `blog-miniapp/scripts/check-dist.mjs`（RELEASE_MODE/AI_ENTRY_ENABLED 注入值检查），tsc 零错误
-- [ ] 开发者工具导入 `dist/` → 逐页检查：无 ➕、无 AI 入口、外链只复制、隐私政策可打开、点赞登录流正常（**你的操作，DevTools 里做**）
-- [ ] full 包：站主登录 → ➕ 和工作台可见；普通账号登录 → 看不到 ➕ 且写接口 403（**你的操作**）
+- [x] 开发者工具导入 `dist/` 逐页检查（2026-12-21 用户验收通过，黑屏问题已修）
+- [x] full 包双账号入口验证（站主全功能 / 普通账号无发布入口）——Playwright + 用户实测
 
 ## 6. D 线：提审与发布
 
