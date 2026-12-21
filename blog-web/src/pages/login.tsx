@@ -95,13 +95,13 @@ export default function Login() {
                 color: 'transparent',
               }}
             >
-              写文章
+              点赞收藏
             </span>
-            与管理。
+            与互动。
           </h1>
           <p className="mt-[18px] max-w-[440px] text-[15.5px] leading-[1.9] text-muted-foreground">
             {site.name}&apos;s notes
-            是个人独立编辑的技术笔记站点，前端 / AI / 全栈都写。注册后可发布与修改自己的文章。不设广告，不作推送，唯愿文字被认真对待。
+            是个人独立编辑的技术笔记站点，前端 / AI / 全栈都写。登录后可以点赞、收藏喜欢的文章。不设广告，不作推送，唯愿文字被认真对待。
           </p>
           <div className="mt-7 hidden border-t border-line pt-[22px] min-[900px]:block">
             <div className="flex gap-8">
