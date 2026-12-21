@@ -64,14 +64,9 @@ export function logout() {
 }
 
 // 是否站主（本地标记，登录/改名/fetchMe 时由后端响应写入）。
-// 旧版本登录态没有这个标记 → 见 hasOwnerFlag()，主壳启动时会补拉一次。
+// 标记可能过期（服务端白名单变更），主壳每次启动会 fetchMe 对账刷新。
 export function isOwnerSync(): boolean {
   return Taro.getStorageSync('is_owner') === true
-}
-
-// 本地有没有写过 is_owner（storage 缺键返回 ''；写过 false 返回 false）
-export function hasOwnerFlag(): boolean {
-  return Taro.getStorageSync('is_owner') !== ''
 }
 
 // 从 token 里解出当前用户（登录后各页面直接读，不用再查接口）

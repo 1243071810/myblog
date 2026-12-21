@@ -9,7 +9,7 @@ import PublishView from '../../views/publish'
 import ProfileView from '../../views/profile'
 import TabBar, { type TabKey } from '../../components/tab-bar'
 import NavBar from '../../components/nav-bar'
-import { currentUser, fetchMe, hasOwnerFlag, isOwnerSync } from '../../api/auth'
+import { currentUser, fetchMe, isOwnerSync } from '../../api/auth'
 import { canUsePublish, isFull } from '../../config/release'
 import { getTheme, type Theme } from '../../lib/theme'
 import './index.css'
@@ -55,13 +55,13 @@ export default function Main() {
     return () => Taro.eventCenter.off('user-updated', onUser)
   }, [])
 
-  // 旧登录态补拉：老版本没存 is_owner 标记，启动时问一次后端刷新（fetchMe 会写回 storage）
+  // 启动对账：本地 is_owner 标记可能过期（服务端名单变更/重新登录过别的号），
+  // 每次启动登录态存在时都问一次服务端刷新（fetchMe 会写回 storage），保证显隐跟白名单一致
   useEffect(() => {
-    if (currentUser() && !hasOwnerFlag()) {
-      fetchMe()
-        .then(() => Taro.eventCenter.trigger('user-updated'))
-        .catch(() => {})
-    }
+    if (!currentUser()) return
+    fetchMe()
+      .then(() => Taro.eventCenter.trigger('user-updated'))
+      .catch(() => {})
   }, [])
 
   // 管理页点「改」→ 切到发布视图（发布视图自己监听 edit-request 载入稿件）
