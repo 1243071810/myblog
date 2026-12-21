@@ -10,12 +10,23 @@
 //   useMemo(() => {...}, [user]) —— 缓存 value 对象，只有 user 变了才重建；
 //                              否则每次渲染都生成新对象，会让所有消费组件跟着白渲染。
 //   useContext —— useAuth() 底层就是它，取上面 Provider 塞进来的 value。
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import * as authApi from '@/api/auth'
-import { clearToken, decodeToken, getToken, setToken, type AuthUser } from '@/lib/auth'
+import {
+  clearToken,
+  decodeToken,
+  getToken,
+  setToken,
+  getOwnerFlag,
+  setOwnerFlag,
+  clearOwnerFlag,
+  type AuthUser,
+} from '@/lib/auth'
 
 interface AuthContextValue {
   user: AuthUser | null
+  /** 是否站主（OWNER_USERNAMES 白名单）——非站主前端直接藏发文/工作台入口 */
+  owner: boolean
   login: (username: string, password: string) => Promise<void>
   register: (username: string, password: string) => Promise<void>
   logout: () => void
@@ -29,30 +40,50 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const token = getToken()
     return token ? decodeToken(token) : null
   })
+  const [owner, setOwner] = useState<boolean>(() => getOwnerFlag())
+
+  // 启动对账：本地 owner 标记可能过期（服务端白名单变更），登录态存在时向服务端刷新一次
+  useEffect(() => {
+    if (!user) return
+    authApi
+      .fetchMe()
+      .then((d) => {
+        setOwnerFlag(!!d.is_owner)
+        setOwner(!!d.is_owner)
+      })
+      .catch(() => {})
+  }, [])
 
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
+      owner,
       // 登录成功 → 存 token → 解出用户信息放进 state（界面立刻变"已登录"）
       async login(username, password) {
-        const { token } = await authApi.login(username, password)
-        setToken(token)
-        setUser(decodeToken(token))
+        const d = await authApi.login(username, password)
+        setToken(d.token)
+        setUser(decodeToken(d.token))
+        setOwnerFlag(!!d.is_owner)
+        setOwner(!!d.is_owner)
       },
       // 注册成功后顺手登录一次，免得用户再填一遍
       async register(username, password) {
         await authApi.register(username, password)
-        const { token } = await authApi.login(username, password)
-        setToken(token)
-        setUser(decodeToken(token))
+        const d = await authApi.login(username, password)
+        setToken(d.token)
+        setUser(decodeToken(d.token))
+        setOwnerFlag(!!d.is_owner)
+        setOwner(!!d.is_owner)
       },
       // 退出 = 删本地 token + 清空 user（JWT 无状态，服务端没有会话要删）
       logout() {
         clearToken()
+        clearOwnerFlag()
         setUser(null)
+        setOwner(false)
       },
     }),
-    [user],
+    [user, owner],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

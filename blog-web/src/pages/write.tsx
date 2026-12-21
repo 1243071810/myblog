@@ -13,6 +13,7 @@ import MarkdownView from '@/components/markdown-view'
 import TagInput from '@/components/tag-input'
 import { getLlmConfig, llmDraftStream } from '@/api/llm'
 import { errText, useToast } from '@/contexts/toast'
+import { useAuth } from '@/contexts/auth'
 import { CATEGORIES } from '@/lib/categories'
 import { site } from '@/config/site'
 
@@ -29,6 +30,7 @@ const TOOLS: Array<{ title: string; label: string; before: string; after: string
 
 export default function Write() {
   const { id } = useParams()
+  const { user, owner } = useAuth()
   const postId = Number(id)
   const isEdit = Number.isFinite(postId) && postId > 0
   // 双模式：?mode=til 进 TIL 模式；TIL 编辑带 ?mode=til&id=N（文章编辑 /write/:id 锁定文章模式）
@@ -37,6 +39,35 @@ export default function Write() {
   const isTil = mode === 'til'
   const tilId = Number(params.get('id'))
   const isTilEdit = isTil && Number.isFinite(tilId) && tilId > 0
+
+  // 非站主：写作台整页不给编辑器——个人独立编辑站点，发文需站主开通（后端白名单兜底）
+  if (user && !owner) {
+    return (
+      <div className="mx-auto max-w-[720px] px-6 py-24 text-center">
+        <div className="mb-4 font-mono text-5xl text-muted-foreground/40">✍</div>
+        <h1 className="text-2xl font-extrabold tracking-tight">本站由站主独立编辑</h1>
+        <p className="mx-auto mt-4 max-w-[460px] text-sm leading-relaxed text-muted-foreground">
+          发文功能仅对站主开放。想投稿、转载或开通发文权限？请联系站主
+          <span className="font-mono text-foreground"> {site.name}</span>
+          {site.contacts?.email ? (
+            <>
+              {' '}
+              <a href={`mailto:${site.contacts.email}`} className="text-blue hover:underline">
+                {site.contacts.email}
+              </a>
+            </>
+          ) : null}
+          ，站主审核后可由站主发布。
+        </p>
+        <Link
+          to="/"
+          className="mt-8 inline-block rounded-md border border-green bg-green px-5 py-2 font-mono text-sm text-white transition-[filter] hover:brightness-110"
+        >
+          ← 回首页
+        </Link>
+      </div>
+    )
+  }
 
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')

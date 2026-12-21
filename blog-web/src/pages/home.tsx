@@ -29,7 +29,7 @@ function SkeletonCard() {
 }
 
 export default function Home() {
-  const { user } = useAuth()
+  const { user, owner } = useAuth()
   const [page, setPage] = useState(1)
   // category: null = all。筛选按钮是四大分类（设计稿），和文章卡片上的技术标签是两套东西
   const [category, setCategory] = useState<string | null>(null)
@@ -69,8 +69,8 @@ export default function Home() {
     <div className="mx-auto max-w-[1240px] px-6">
       <Hero />
 
-      {/* 工作台大菜单：登录后待办数字 + 简报入口，一键进 /my 对应栏 */}
-      <CreatorHub />
+      {/* 工作台大菜单：登录后待办数字 + 简报入口，一键进 /my 对应栏（仅站主可见） */}
+      {owner && <CreatorHub />}
 
       <div className="grid grid-cols-1 gap-10 pb-20 min-[920px]:grid-cols-[1fr_310px]" id="posts">
         <section>

@@ -9,6 +9,7 @@ export interface AuthUser {
 }
 
 const TOKEN_KEY = 'token'
+const OWNER_KEY = 'is_owner'
 
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY)
@@ -20,6 +21,20 @@ export function setToken(token: string) {
 
 export function clearToken() {
   localStorage.removeItem(TOKEN_KEY)
+}
+
+// 站主标记：登录/fetchMe 时由后端响应写入（白名单 OWNER_USERNAMES）。
+// 标记可能过期（服务端名单变更），AuthProvider 启动时会 fetchMe 对账刷新。
+export function getOwnerFlag(): boolean {
+  return localStorage.getItem(OWNER_KEY) === '1'
+}
+
+export function setOwnerFlag(v: boolean) {
+  localStorage.setItem(OWNER_KEY, v ? '1' : '0')
+}
+
+export function clearOwnerFlag() {
+  localStorage.removeItem(OWNER_KEY)
 }
 
 // 解出 payload 里的用户信息；token 坏了/格式不对返回 null（调用方按未登录处理）

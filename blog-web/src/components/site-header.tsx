@@ -57,7 +57,7 @@ function ThemeToggle() {
 export default function SiteHeader() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
-  const { user, logout } = useAuth()
+  const { user, owner, logout } = useAuth()
   const { open: openAi } = useAi()
   const site = useSite()
   const searchRef = useRef<HTMLInputElement>(null)
@@ -282,12 +282,15 @@ export default function SiteHeader() {
 
           {user ? (
             <>
-              <Link
-                to="/write"
-                className="shrink-0 whitespace-nowrap rounded-md border border-green bg-green px-2.5 py-1.5 font-mono text-[13px] text-white transition-[filter] hover:brightness-110"
-              >
-                ✍ 写
-              </Link>
+              {/* 发文入口只有站主可见：个人独立编辑站点，非站主连入口都不给（后端还有白名单兜底） */}
+              {owner && (
+                <Link
+                  to="/write"
+                  className="shrink-0 whitespace-nowrap rounded-md border border-green bg-green px-2.5 py-1.5 font-mono text-[13px] text-white transition-[filter] hover:brightness-110"
+                >
+                  ✍ 写
+                </Link>
+              )}
               <Link
                 to="/my"
                 className={`shrink-0 whitespace-nowrap rounded-md border px-2.5 py-1.5 font-mono text-[13px] transition-colors ${

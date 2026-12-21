@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useMyPosts, useMyFavorites, useMyLikes } from '@/hooks/use-posts'
 import { useMyTils, useMyTilLikes } from '@/hooks/use-tils'
-import { deletePost, toggleFavorite, toggleLike, type MyPostItem } from '@/api/posts'
+import { deletePost, publishPost, toggleFavorite, toggleLike, type MyPostItem } from '@/api/posts'
 import { deleteTil, toggleTilLike, type MyTilItem } from '@/api/tils'
 import {
   fetchAgentTopics,
@@ -20,6 +20,7 @@ import {
 } from '@/api/agent'
 import ConfirmModal from '@/components/confirm-modal'
 import { errText, useToast } from '@/contexts/toast'
+import { useAuth } from '@/contexts/auth'
 
 function StatusBadge({ status }: { status: string }) {
   return status === 'draft' ? (
@@ -49,10 +50,14 @@ function PostRow({
   post,
   highlight,
   onDelete,
+  onPublish,
+  publishing,
 }: {
   post: MyPostItem
   highlight?: boolean
   onDelete: () => void
+  onPublish?: () => void
+  publishing?: boolean
 }) {
   return (
     <div
@@ -85,6 +90,16 @@ function PostRow({
       </Link>
       <span className="font-mono text-xs text-muted-foreground">{post.updated_at.slice(0, 10)}</span>
       <div className="flex gap-2">
+        {post.status === 'draft' && onPublish && (
+          <button
+            type="button"
+            disabled={publishing}
+            onClick={onPublish}
+            className="cursor-pointer rounded-md border border-green bg-green px-3 py-1.5 font-mono text-xs text-white transition-[filter] hover:brightness-110 disabled:opacity-50"
+          >
+            {publishing ? '发布中…' : '▲ 发布'}
+          </button>
+        )}
         <Link
           to={`/write/${post.id}`}
           className="rounded-md border border-line px-3 py-1.5 font-mono text-xs transition-colors hover:border-blue hover:text-blue"
@@ -133,6 +148,7 @@ export default function MyPosts() {
   const [justPickedId, setJustPickedId] = useState<number | null>(null)
   const queryClient = useQueryClient()
   const { show } = useToast()
+  const { owner } = useAuth()
 
   const agentDrafts = (data?.list ?? []).filter((p) => p.status === 'draft' && p.agent_run_id)
   const humanDrafts = (data?.list ?? []).filter((p) => p.status === 'draft' && !p.agent_run_id)
@@ -146,18 +162,21 @@ export default function MyPosts() {
       setTopicSkill(s)
       setTab('topics')
     }
-    // 首页工作台入口可深链到某栏：/my?tab=review 等
+    // 首页工作台入口可深链到某栏：/my?tab=review 等（review/topics 仅站主）
     const t = sp.get('tab')
     if (t === 'posts' || t === 'review' || t === 'topics' || t === 'tils' || t === 'favs' || t === 'likes') {
+      if ((t === 'review' || t === 'topics') && !owner) return
       setTab(t)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sp])
 
   useEffect(() => {
+    // 工作台数据只对站主拉取（非站主看不到工作台，也别把选题数泄露给普通账号）
+    if (!owner) return
     refreshTopics()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [owner])
 
   const doRevive = async (t: AgentTopic) => {
     if (busyCards.has(t.id)) return
@@ -261,6 +280,52 @@ export default function MyPosts() {
     }
   }
 
+  // 单篇一键发布（草稿 → 已发布；后端白名单校验）
+  const [pubBusy, setPubBusy] = useState<Set<number>>(() => new Set())
+  const [pubAllBusy, setPubAllBusy] = useState(false)
+
+  const doPublish = async (post: MyPostItem) => {
+    if (pubBusy.has(post.id)) return
+    setPubBusy((s) => new Set(s).add(post.id))
+    try {
+      const r = await publishPost(post.id)
+      show(r.message || '已发布', 'success')
+      queryClient.invalidateQueries({ queryKey: ['my-posts'] })
+      queryClient.invalidateQueries({ queryKey: ['posts'] })
+    } catch (err) {
+      show(errText(err), 'error')
+    } finally {
+      setPubBusy((s) => {
+        const n = new Set(s)
+        n.delete(post.id)
+        return n
+      })
+    }
+  }
+
+  // 批量发布：逐篇调接口，成功的继续、失败的计数汇总
+  const publishAll = async (list: MyPostItem[]) => {
+    if (pubAllBusy || list.length === 0) return
+    setPubAllBusy(true)
+    let ok = 0
+    let fail = 0
+    try {
+      for (const p of list) {
+        try {
+          await publishPost(p.id)
+          ok++
+        } catch {
+          fail++
+        }
+      }
+      show(fail === 0 ? `已发布 ${ok} 篇` : `发布成功 ${ok} 篇，失败 ${fail} 篇`, fail === 0 ? 'success' : 'error')
+      queryClient.invalidateQueries({ queryKey: ['my-posts'] })
+      queryClient.invalidateQueries({ queryKey: ['posts'] })
+    } finally {
+      setPubAllBusy(false)
+    }
+  }
+
   const confirmDeleteTil = async () => {
     if (!tilTarget) return
     try {
@@ -314,15 +379,18 @@ export default function MyPosts() {
           <p className="font-mono text-sm text-muted-foreground">$ ls ./my</p>
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight">我的管理</h1>
         </div>
-        <Link
-          to="/write"
-          className="shrink-0 rounded-md border border-green bg-green px-4 py-2 font-mono text-sm text-white transition-[filter] hover:brightness-110"
-        >
-          ✍ 写新文章
-        </Link>
+        {owner && (
+          <Link
+            to="/write"
+            className="shrink-0 rounded-md border border-green bg-green px-4 py-2 font-mono text-sm text-white transition-[filter] hover:brightness-110"
+          >
+            ✍ 写新文章
+          </Link>
+        )}
       </div>
 
-      {/* 顶栏：今日待办 + 选题入口（常驻，不点 tab 也能出卡/去选） */}
+      {/* 顶栏：今日待办 + 选题入口（常驻，不点 tab 也能出卡/去选）—— 站主工作台专属 */}
+      {owner && (
       <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-orange/40 bg-orange/8 px-4 py-2.5">
         <span className="font-mono text-xs font-semibold tracking-wide text-orange">今日待办</span>
         {todoCount > 0 ? (
@@ -373,9 +441,10 @@ export default function MyPosts() {
           </button>
         </div>
       </div>
+      )}
 
-      {/* 今日简报：先看再决定做不做 */}
-      {brief && brief.items.length > 0 && (
+      {/* 今日简报：先看再决定做不做 —— 站主工作台专属 */}
+      {owner && brief && brief.items.length > 0 && (
         <section className="mt-3 rounded-lg border border-blue/35 bg-blue/5 px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px]">
             <span className="text-blue">今日简报 · {brief.date.slice(5)}</span>
@@ -451,8 +520,8 @@ export default function MyPosts() {
         </section>
       )}
 
-      {/* 复盘：流水线质量，服务自己 */}
-      {report && (
+      {/* 复盘：流水线质量，服务自己 —— 站主工作台专属 */}
+      {owner && report && (
         <section className="mt-3 rounded-lg border border-line bg-card px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-muted-foreground">
             <span className="text-foreground">复盘</span>
@@ -479,7 +548,10 @@ export default function MyPosts() {
             ['favs', `收藏 · ${favData?.list.length ?? 0}`],
             ['likes', `点赞 · ${(likeData?.list.length ?? 0) + (tilLikeData?.list.length ?? 0)}`],
           ] as const
-        ).map(([key, label]) => (
+        )
+          // 待审稿/选题是站主工作台专属：非站主连 tab 都不显示
+          .filter(([key]) => owner || (key !== 'review' && key !== 'topics'))
+          .map(([key, label]) => (
           <button
             key={key}
             type="button"
@@ -504,7 +576,7 @@ export default function MyPosts() {
       </div>
 
       {/* —— Agent 选题卡：单独 tab，先选/弃，选中才写稿 —— */}
-      {tab === 'topics' && (
+      {owner && tab === 'topics' && (
       <section id="agent-topics" className="mt-6 rounded-xl border border-purple/35 bg-purple/5 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -757,19 +829,37 @@ export default function MyPosts() {
               </div>
               <h3 className="text-[17px] font-bold">还没有写过文章</h3>
               <p className="mt-2 text-[13px] text-muted-foreground">
-                点右上角「写新文章」，或在上面选一张选题卡让 Agent 先起稿。
+                {owner
+                  ? '点右上角「写新文章」，或在上面选一张选题卡让 Agent 先起稿。'
+                  : '本站由站主独立编辑，登录账号可以收藏与点赞喜欢的文章。'}
               </p>
             </div>
           )}
 
           {humanDrafts.length > 0 && (
             <>
-              <p className="mt-8 mb-2 font-mono text-[11px] uppercase tracking-[0.18em] text-orange">
-                我的草稿
-              </p>
+              <div className="mt-8 mb-2 flex items-center justify-between gap-4">
+                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-orange">我的草稿</p>
+                {owner && (
+                  <button
+                    type="button"
+                    disabled={pubAllBusy}
+                    onClick={() => publishAll(humanDrafts)}
+                    className="cursor-pointer rounded-md border border-green bg-green px-3 py-1 font-mono text-xs text-white transition-[filter] hover:brightness-110 disabled:opacity-50"
+                  >
+                    {pubAllBusy ? '发布中…' : `全部发布 · ${humanDrafts.length}`}
+                  </button>
+                )}
+              </div>
               <div className="flex flex-col gap-3">
                 {humanDrafts.map((post) => (
-                  <PostRow key={post.id} post={post} onDelete={() => setTarget(post)} />
+                  <PostRow
+                    key={post.id}
+                    post={post}
+                    onDelete={() => setTarget(post)}
+                    onPublish={owner ? () => doPublish(post) : undefined}
+                    publishing={pubBusy.has(post.id)}
+                  />
                 ))}
               </div>
             </>
@@ -791,14 +881,26 @@ export default function MyPosts() {
       )}
 
       {/* —— 待审稿：Agent 产稿单独一栏，和「文章」分开 —— */}
-      {tab === 'review' && (
+      {owner && tab === 'review' && (
         <>
-          <div className="mt-8">
-            <p className="font-mono text-sm text-muted-foreground">$ agent drafts · 待你审</p>
-            <h2 className="mt-2 text-2xl font-extrabold tracking-tight">Agent 草稿</h2>
-            <p className="mt-1.5 max-w-[520px] text-[13px] text-muted-foreground">
-              机器写的初稿都在这里。点「去审 / 编辑」改事实和口吻，改完你再决定发不发。
-            </p>
+          <div className="mt-8 flex items-start justify-between gap-4">
+            <div>
+              <p className="font-mono text-sm text-muted-foreground">$ agent drafts · 待你审</p>
+              <h2 className="mt-2 text-2xl font-extrabold tracking-tight">Agent 草稿</h2>
+              <p className="mt-1.5 max-w-[520px] text-[13px] text-muted-foreground">
+                机器写的初稿都在这里。点「去审 / 编辑」改事实和口吻，或直接一键发布。
+              </p>
+            </div>
+            {agentDrafts.length > 0 && owner && (
+              <button
+                type="button"
+                disabled={pubAllBusy}
+                onClick={() => publishAll(agentDrafts)}
+                className="shrink-0 cursor-pointer rounded-md border border-green bg-green px-4 py-2 font-mono text-sm text-white transition-[filter] hover:brightness-110 disabled:opacity-50"
+              >
+                {pubAllBusy ? '发布中…' : `全部发布 · ${agentDrafts.length}`}
+              </button>
+            )}
           </div>
           {agentDrafts.length === 0 && (
             <div className="mt-6 rounded-xl border border-dashed border-line bg-card p-10 text-center">
@@ -815,6 +917,8 @@ export default function MyPosts() {
                   post={post}
                   highlight={justPickedId === post.id}
                   onDelete={() => setTarget(post)}
+                  onPublish={owner ? () => doPublish(post) : undefined}
+                  publishing={pubBusy.has(post.id)}
                 />
               ))}
             </div>

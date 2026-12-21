@@ -42,6 +42,11 @@ export function deletePost(id: number) {
   return api<{ message: string }>(`/posts/${id}`, { method: 'DELETE' })
 }
 
+// 一键发布草稿（后端站主白名单校验，非站主 403）
+export function publishPost(id: number) {
+  return api<{ message: string; id: number; title: string }>(`/posts/${id}/publish`, { method: 'POST' })
+}
+
 export interface MyPostItem {
   id: number
   title: string
