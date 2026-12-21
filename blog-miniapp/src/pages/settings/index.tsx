@@ -5,7 +5,7 @@ import Taro from '@tarojs/taro'
 import { View, Text, Input, Textarea } from '@tarojs/components'
 import NavBar from '../../components/nav-bar'
 import LlmSettings from '../../components/llm-settings'
-import { currentUser, rename } from '../../api/auth'
+import { currentUser, rename, isOwnerSync } from '../../api/auth'
 import { fetchProfile, updateProfile } from '../../api/profile'
 import { fetchTags } from '../../api/tags'
 import { api } from '../../api/client'
@@ -216,6 +216,9 @@ export default function Settings() {
             点选标签即写入终端卡片技术栈，Agent 出题按这些偏主航道
           </Text>
 
+          {/* 成长目标技能权重：Agent 工作台配套，仅站主可调（后端接口也是站主白名单） */}
+          {isOwnerSync() && (
+          <>
           <Text className="label">成长目标 · 技能权重（越大越先推）</Text>
           {goalSkills.map((g) => (
             <View className="stack-tags" key={g.skill_id} style={{ marginBottom: 8 }}>
@@ -246,6 +249,8 @@ export default function Settings() {
               ))}
             </View>
           ))}
+          </>
+          )}
           <Input className="input" value={wYears} type="number" placeholderClass="ph" placeholder="years，如 4" onInput={(e) => setWYears(e.detail.value)} />
           <Input className="input" value={wLine1} placeholderClass="ph" placeholder="第一句 yield" onInput={(e) => setWLine1(e.detail.value)} />
           <Input className="input" value={wLine2} placeholderClass="ph" placeholder="第二句 yield" onInput={(e) => setWLine2(e.detail.value)} />

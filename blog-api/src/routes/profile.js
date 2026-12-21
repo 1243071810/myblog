@@ -6,13 +6,13 @@ const { auth } = require('../middleware/auth');
 
 const router = express.Router();
 
-const DEFAULTS = {
-    role: '前端开发 × AI · 4 年经验',
-    intro: '一个前端工程师的 AI 工程笔记。前端 / AI 应用 / 全栈实战 —— React、TypeScript、大模型与 Agent，只写自己真正跑通过的东西。',
-    bio: '4 年前端开发，从 Vue 到 React，正在把 AI 能力做进真实产品。用文字对抗遗忘，偶尔给开源项目提 PR。',
-    // Hero 终端打字机里那个 me 对象（name 用用户名，接口回填）
-    whoami: { role: 'Front-end × AI', stack: ['React', 'TypeScript', 'LLM'], years: 4, line1: 'Build the Stack.', line2: 'Ship with AI.' },
-    // 名片联系方式（空串 = 前端不显示该项）
+// 新用户没存过资料 = 各字段为空（不垫演示默认值——注册完就该是空的）。
+// 展示端（Hero/侧栏/关于）自己有 config/site.ts 默认值兜底，见 blog-web/src/hooks/use-site.ts。
+const EMPTY = {
+    role: '',
+    intro: '',
+    bio: '',
+    whoami: { role: '', stack: [], years: 0, line1: '', line2: '' },
     contacts: { email: '', github: '', rss: '' },
 };
 
@@ -23,10 +23,10 @@ function load(userId) {
         try { saved = JSON.parse(row.data); } catch { /* 坏数据就当没存过 */ }
     }
     return {
-        ...DEFAULTS,
+        ...EMPTY,
         ...saved,
-        whoami: { ...DEFAULTS.whoami, ...(saved.whoami || {}) },
-        contacts: { ...DEFAULTS.contacts, ...(saved.contacts || {}) },
+        whoami: { ...EMPTY.whoami, ...(saved.whoami || {}) },
+        contacts: { ...EMPTY.contacts, ...(saved.contacts || {}) },
         // 有行 = 保存过 = 资料已完善（引导横幅收起）；没行 = 新用户/没填过
         filled: Boolean(row),
     };

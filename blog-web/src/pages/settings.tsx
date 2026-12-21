@@ -12,7 +12,7 @@ import TagInput from '@/components/tag-input'
 
 export default function Settings() {
   const { show } = useToast()
-  const { user } = useAuth()
+  const { user, owner } = useAuth()
   const qc = useQueryClient()
   const { data: tagData } = useTags()
   const [llmOpen, setLlmOpen] = useState(false)
@@ -134,6 +134,9 @@ export default function Settings() {
             <input className={field} value={form.wLine2} onChange={set('wLine2')} placeholder="第二句 yield，如 Ship with AI." />
           </div>
 
+          {/* growth 成长权重：Agent 工作台配套，仅站主可调（改权重接口也是站主白名单） */}
+          {owner && (
+            <>
           <div className={label}>growth · 成长目标技能权重</div>
           <p className="mb-3 text-[12px] text-muted-foreground">
             权重越大越先出现在「今日简报」。档位：无素材 → 有素材 → 有成文 → 可讲。
@@ -178,6 +181,9 @@ export default function Settings() {
               <p className="text-[12px] text-muted-foreground">暂无技能，先在技术栈标签里选几个。</p>
             )}
           </div>
+
+            </>
+          )}
 
           <div className={label}>contacts · 联系方式（留空不显示）</div>
           <div className="grid grid-cols-1 gap-3 min-[560px]:grid-cols-3">

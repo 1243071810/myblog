@@ -15,7 +15,7 @@ export function useSite(): SiteConfig {
     enabled: !!user, // 未登录不请求——默认占位就是访客看到的
     staleTime: 5 * 60 * 1000,
   })
-  if (!user || !data) return site
+  if (!user || !data || !data.filled) return site // 没登录/没存过资料 → 用 config/site.ts 默认值渲染（骨架不闪）
   return {
     ...site,
     ...data,
