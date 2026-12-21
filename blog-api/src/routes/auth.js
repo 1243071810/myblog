@@ -3,7 +3,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { db } = require('../db');
-const { auth, JWT_SECRET } = require('../middleware/auth');
+const { auth, isOwner, JWT_SECRET } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -49,7 +49,7 @@ router.post('/login', (req, res) => {
         return res.status(401).json({ message: '用户名或密码错误' });
     }
     // 登录成功签发 JWT：payload 里放 id/用户名（前端可解出用来显示），7 天过期
-    res.json({ token: signToken(user) });
+    res.json({ token: signToken(user), is_owner: isOwner(user) });
 });
 
 // 微信一键登录（静默，无授权弹窗）：POST /api/auth/wechat  { code }
@@ -89,7 +89,7 @@ router.post('/wechat', async (req, res) => {
         user = { id: Number(result.lastInsertRowid), username };
         created = true;
     }
-    res.json({ token: signToken(user), id: user.id, username: user.username, created });
+    res.json({ token: signToken(user), id: user.id, username: user.username, created, is_owner: isOwner(user) });
 });
 
 // 改名：PUT /api/auth/me  { username }  （登录后，用户名唯一；成功返回新 token——JWT 里带用户名）
@@ -101,14 +101,14 @@ router.put('/me', auth, (req, res) => {
     const exists = db.prepare('SELECT id FROM users WHERE username = ? AND id != ?').get(username, req.user.id);
     if (exists) return res.status(409).json({ message: '用户名已被占用' });
     db.prepare('UPDATE users SET username = ? WHERE id = ?').run(username, req.user.id);
-    res.json({ token: signToken({ id: req.user.id, username }), username });
+    res.json({ token: signToken({ id: req.user.id, username }), username, is_owner: isOwner({ id: req.user.id, username }) });
 });
 
 // 读当前账号：GET /api/auth/me  （登录后，给前端判断「首次设密」还是「改密要验旧」）
 router.get('/me', auth, (req, res) => {
     const user = db.prepare('SELECT id, username, has_password FROM users WHERE id = ?').get(req.user.id);
     if (!user) return res.status(404).json({ message: '用户不存在' });
-    res.json({ id: user.id, username: user.username, has_password: !!user.has_password });
+    res.json({ id: user.id, username: user.username, has_password: !!user.has_password, is_owner: isOwner(user) });
 });
 
 // 设置/重置密码：PUT /api/auth/password  { password, oldPassword? }  （登录后）

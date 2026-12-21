@@ -4,7 +4,7 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
 const { db, indexDoc, removeDoc } = require('../db');
-const { auth, optionalAuth, JWT_SECRET } = require('../middleware/auth');
+const { auth, optionalAuth, ownerOnly, JWT_SECRET } = require('../middleware/auth');
 const { normalizeTags, setPostTags, tagNamesFor } = require('../tag-utils');
 
 const router = express.Router();
@@ -142,8 +142,8 @@ router.post('/:id/views/reset', auth, (req, res) => {
     })
 });
 
-// 发布我的草稿（需登录 + 本人）  POST /api/posts/:id/publish
-router.post('/:id/publish', auth, (req, res) => {
+// 发布我的草稿（需登录 + 站主白名单 + 本人）  POST /api/posts/:id/publish
+router.post('/:id/publish', auth, ownerOnly, (req, res) => {
     const post = db.prepare('SELECT id, title, status, author_id FROM posts WHERE id = ?')
         .get(req.params.id)
     if (!post) return res.status(404).json({ message: '文章不存在' })
@@ -249,8 +249,8 @@ router.get('/:id', optionalAuth, (req, res) => {
     res.json(post);
 });
 
-// 发布文章（需登录）
-router.post('/', auth, (req, res) => {
+// 发布文章（需登录 + 站主白名单）
+router.post('/', auth, ownerOnly, (req, res) => {
     const { title, content, summary, reading_minutes, status, tags, category, series_id, series_order } = req.body || {};
     if (!title || !content) return res.status(400).json({ message: '标题和内容不能为空' });
     // 分类只认白名单里的四个；传了别的 → 400 提醒，不静默丢弃
@@ -280,8 +280,8 @@ function findOwnPost(req, res) {
     return post;
 }
 
-// 修改文章（需登录 + 本人）
-router.put('/:id', auth, (req, res) => {
+// 修改文章（需登录 + 站主白名单 + 本人）
+router.put('/:id', auth, ownerOnly, (req, res) => {
     const post = findOwnPost(req, res);
     if (!post) return;
     if (req.body?.category != null && !CATEGORIES.includes(req.body.category)) {
@@ -308,8 +308,8 @@ router.put('/:id', auth, (req, res) => {
     res.json({ message: '修改成功' });
 });
 
-// 删除文章（需登录 + 本人）
-router.delete('/:id', auth, (req, res) => {
+// 删除文章（需登录 + 站主白名单 + 本人）
+router.delete('/:id', auth, ownerOnly, (req, res) => {
     const post = findOwnPost(req, res);
     if (!post) return;
     db.prepare('DELETE FROM posts WHERE id = ?').run(post.id);

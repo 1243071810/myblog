@@ -9,7 +9,7 @@
 // 草稿不直接发布——只进 status=draft，走 /my 人工审。
 const express = require('express');
 const { db } = require('../db');
-const { auth } = require('../middleware/auth');
+const { auth, ownerOnly } = require('../middleware/auth');
 const { runOnce } = require('../agent/pipeline');
 const { buildBriefItems, seedFromProfile, dayKey, getGoalSkills, skillTier, TIER_LABEL, TIER_BAR, getSkills, setGoalSkill, syncTagLinks, skillDetail, listPractice, savePractice, finishPractice } = require('../agent/growth');
 const { generateTopics, generateTopicsAsync, listTopics, getTopic, rejectTopic, reviveTopic, pickTopic } = require('../agent/topics');
@@ -27,8 +27,8 @@ function topicToState(t) {
     };
 }
 
-// 手动触发（需登录）：body 可带 run_id 重复调用以验证幂等；带 topic_id 则用已选卡
-router.post('/runs', auth, async (req, res) => {
+// 手动触发（需登录 + 站主白名单）：body 可带 run_id 重复调用以验证幂等；带 topic_id 则用已选卡
+router.post('/runs', auth, ownerOnly, async (req, res) => {
     const runId = req.body?.run_id ? String(req.body.run_id) : undefined;
     try {
         const result = await runOnce({ authorId: req.user.id, runId });
@@ -232,7 +232,7 @@ router.get('/brief', auth, (req, res) => {
 });
 
 // 简报行为：opened | done | ignore | dismiss
-router.post('/brief/events', auth, (req, res) => {
+router.post('/brief/events', auth, ownerOnly, (req, res) => {
     const { item_id, action } = req.body || {};
     const ok = ['shown', 'opened', 'done', 'ignore', 'dismiss'];
     if (!item_id || !ok.includes(action)) {
@@ -333,7 +333,7 @@ router.get('/growth/practice/:assetId', auth, (req, res) => {
 });
 
 // 生成 5 道追问（LLM，失败退模板）；结果缓存在 practice_runs
-router.post('/growth/practice/:assetId', auth, async (req, res) => {
+router.post('/growth/practice/:assetId', auth, ownerOnly, async (req, res) => {
     const assetId = String(req.params.assetId);
     const post = db.prepare('SELECT id, title, content FROM posts WHERE id = ?').get(assetId);
     if (!post) return res.status(404).json({ message: '文章不存在' });
@@ -383,7 +383,7 @@ router.post('/growth/practice/:assetId', auth, async (req, res) => {
 });
 
 // 单题作答或跳过
-router.post('/growth/practice/:assetId/answer', auth, (req, res) => {
+router.post('/growth/practice/:assetId/answer', auth, ownerOnly, (req, res) => {
     const assetId = String(req.params.assetId);
     const { question_idx, answer, skip } = req.body || {};
     const idx = Number(question_idx);
@@ -393,13 +393,13 @@ router.post('/growth/practice/:assetId/answer', auth, (req, res) => {
 });
 
 // 完成演练：写 practiced_at，档位可升到 3
-router.post('/growth/practice/:assetId/finish', auth, (req, res) => {
+router.post('/growth/practice/:assetId/finish', auth, ownerOnly, (req, res) => {
     const row = finishPractice(String(req.params.assetId));
     if (!row) return res.status(404).json({ message: '文章不存在' });
     res.json({ message: '已记为演练过', post: row });
 });
 
-router.put('/growth/goal-skills/:skillId', auth, (req, res) => {
+router.put('/growth/goal-skills/:skillId', auth, ownerOnly, (req, res) => {
     const id = req.params.skillId;
     const { weight, excluded, sort } = req.body || {};
     setGoalSkill(id, { weight, excluded, sort });
@@ -431,7 +431,7 @@ router.get('/runs/:id', auth, (req, res) => {
 const topicsGeneratingBy = new Set();
 
 // 出候选卡（需登录）：优先按「个人资料 + 职业主航道」LLM 成卡（烧 MiMo），失败回退模板池；不触发调研
-router.post('/topics', auth, async (req, res) => {
+router.post('/topics', auth, ownerOnly, async (req, res) => {
     const uid = req.user.id;
     if (topicsGeneratingBy.has(uid)) {
         return res.status(409).json({ message: '正在出题中，请稍候', busy: true });
@@ -459,7 +459,7 @@ router.get('/topics', auth, (req, res) => {
 });
 
 // 选卡 → 跑调研写作（需登录）。pending 才能选；已选直接返回，不重复跑
-router.post('/topics/:id/pick', auth, async (req, res) => {
+router.post('/topics/:id/pick', auth, ownerOnly, async (req, res) => {
     const picked = pickTopic(Number(req.params.id), req.body?.run_id ? String(req.body.run_id) : undefined);
     if (!picked) return res.status(404).json({ message: '选题卡不存在' });
     if (picked.blocked) {
@@ -481,14 +481,14 @@ router.post('/topics/:id/pick', auth, async (req, res) => {
 });
 
 // 弃卡（需登录）
-router.post('/topics/:id/reject', auth, (req, res) => {
+router.post('/topics/:id/reject', auth, ownerOnly, (req, res) => {
     const t = rejectTopic(Number(req.params.id));
     if (!t) return res.status(404).json({ message: '选题卡不存在' });
     res.json({ message: t.changed ? '已丢弃，下次不再出' : `已处理过（${t.status}）`, topic: t });
 });
 
 // 题库回收（需登录）：弃掉的重新入列 pending，不烧 LLM
-router.post('/topics/:id/revive', auth, (req, res) => {
+router.post('/topics/:id/revive', auth, ownerOnly, (req, res) => {
     const t = reviveTopic(Number(req.params.id));
     if (!t) return res.status(404).json({ message: '选题卡不存在' });
     if (t.blocked) return res.status(400).json({ message: t.blocked, topic: t });

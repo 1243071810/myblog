@@ -30,4 +30,18 @@ function optionalAuth(req, res, next) {
     next();
 }
 
-module.exports = { auth, optionalAuth, JWT_SECRET };
+// 【中间件】站主白名单：只放行 OWNER_USERNAMES（.env，逗号分隔）里列出的账号。
+// 合规用途：个人主体小程序允许登录互动（点赞/收藏），但只有站主能发文/管理内容。
+// 未配置时一律拒绝（fail-closed），防止上线后漏配导致写权限全开。
+function isOwner(user) {
+    const list = (process.env.OWNER_USERNAMES || '').split(',').map((s) => s.trim()).filter(Boolean);
+    return list.length > 0 && !!user && list.includes(user.username);
+}
+
+function ownerOnly(req, res, next) {
+    if (isOwner(req.user)) return next();
+    const configured = (process.env.OWNER_USERNAMES || '').split(',').map((s) => s.trim()).filter(Boolean).length > 0;
+    return res.status(403).json({ message: configured ? '仅站主可发布内容' : '服务端未配置站主白名单（OWNER_USERNAMES）' });
+}
+
+module.exports = { auth, optionalAuth, ownerOnly, isOwner, JWT_SECRET };

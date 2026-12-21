@@ -2,7 +2,7 @@
 // tech 存 JSON 字符串（'["Node.js","Express"]'），出口统一解析成数组给前端。
 const express = require('express');
 const { db } = require('../db');
-const { auth } = require('../middleware/auth');
+const { auth, ownerOnly } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -26,8 +26,8 @@ router.get('/:id', (req, res) => {
     res.json(shape(row));
 });
 
-// 建项目（需登录）
-router.post('/', auth, (req, res) => {
+// 建项目（需登录 + 站主白名单）
+router.post('/', auth, ownerOnly, (req, res) => {
     const b = req.body || {};
     if (!b.name) return res.status(400).json({ message: '项目名不能为空' });
     // status 只认 live/wip/lab 三个（设计稿的状态徽章），别的按 lab 处理
@@ -45,7 +45,7 @@ router.post('/', auth, (req, res) => {
 });
 
 // 改项目（需登录）。没传的字段沿用旧值。
-router.put('/:id', auth, (req, res) => {
+router.put('/:id', auth, ownerOnly, (req, res) => {
     const old = db.prepare('SELECT * FROM projects WHERE id = ?').get(req.params.id);
     if (!old) return res.status(404).json({ message: '项目不存在' });
     const b = req.body || {};
@@ -68,7 +68,7 @@ router.put('/:id', auth, (req, res) => {
 });
 
 // 删项目（需登录）
-router.delete('/:id', auth, (req, res) => {
+router.delete('/:id', auth, ownerOnly, (req, res) => {
     const result = db.prepare('DELETE FROM projects WHERE id = ?').run(req.params.id);
     if (result.changes === 0) return res.status(404).json({ message: '项目不存在' });
     res.json({ message: '删除成功' });

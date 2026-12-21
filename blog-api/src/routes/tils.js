@@ -7,7 +7,7 @@
 //   PUT / DELETE     改删（登录 + 本人）
 const express = require('express');
 const { db, indexDoc, removeDoc } = require('../db');
-const { auth, optionalAuth } = require('../middleware/auth');
+const { auth, optionalAuth, ownerOnly } = require('../middleware/auth');
 const { normalizeTags, setTilTags, tagNamesFor } = require('../tag-utils');
 
 const router = express.Router();
@@ -125,8 +125,8 @@ router.post('/:id/like', auth, (req, res) => {
     res.json({ liked: !hit, likes });
 });
 
-// 记一条 TIL（需登录）
-router.post('/', auth, (req, res) => {
+// 记一条 TIL（需登录 + 站主白名单）
+router.post('/', auth, ownerOnly, (req, res) => {
     const { title, content, source_url, tags, created_at } = req.body || {};
     if (!title || !content) return res.status(400).json({ message: '标题和内容不能为空' });
     if (title.length > 60) return res.status(400).json({ message: '标题最多 60 字' });
@@ -151,8 +151,8 @@ function findOwnTil(req, res) {
     return til;
 }
 
-// 修改 TIL（需登录 + 本人）
-router.put('/:id', auth, (req, res) => {
+// 修改 TIL（需登录 + 站主白名单 + 本人）
+router.put('/:id', auth, ownerOnly, (req, res) => {
     const til = findOwnTil(req, res);
     if (!til) return;
     const { title = til.title, content = til.content, source_url, tags } = req.body || {};
@@ -167,8 +167,8 @@ router.put('/:id', auth, (req, res) => {
     res.json({ message: '修改成功' });
 });
 
-// 删除 TIL（需登录 + 本人）
-router.delete('/:id', auth, (req, res) => {
+// 删除 TIL（需登录 + 站主白名单 + 本人）
+router.delete('/:id', auth, ownerOnly, (req, res) => {
     const til = findOwnTil(req, res);
     if (!til) return;
     db.prepare('DELETE FROM tils WHERE id = ?').run(til.id);

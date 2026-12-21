@@ -6,7 +6,7 @@
 //   DELETE /:id  删系列（登录；系列内文章退回"无系列"）
 const express = require('express');
 const { db } = require('../db');
-const { auth } = require('../middleware/auth');
+const { auth, ownerOnly } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -80,7 +80,7 @@ function setSeriesPosts(seriesId, postIds) {
 }
 
 // 建系列（需登录）
-router.post('/', auth, (req, res) => {
+router.post('/', auth, ownerOnly, (req, res) => {
     const { name, description, planned, post_ids } = req.body || {};
     if (!name) return res.status(400).json({ message: '系列名不能为空' });
     const result = db.prepare('INSERT INTO series (name, description, planned) VALUES (?, ?, ?)')
@@ -91,7 +91,7 @@ router.post('/', auth, (req, res) => {
 });
 
 // 改系列（需登录）
-router.put('/:id', auth, (req, res) => {
+router.put('/:id', auth, ownerOnly, (req, res) => {
     const series = db.prepare('SELECT * FROM series WHERE id = ?').get(req.params.id);
     if (!series) return res.status(404).json({ message: '系列不存在' });
     const { name = series.name, description = series.description, planned = series.planned, post_ids } = req.body || {};
@@ -102,7 +102,7 @@ router.put('/:id', auth, (req, res) => {
 });
 
 // 删系列（需登录）。系列内的文章保留，只解除归属。
-router.delete('/:id', auth, (req, res) => {
+router.delete('/:id', auth, ownerOnly, (req, res) => {
     const result = db.prepare('DELETE FROM series WHERE id = ?').run(req.params.id);
     if (result.changes === 0) return res.status(404).json({ message: '系列不存在' });
     db.prepare('UPDATE posts SET series_id = NULL, series_order = NULL WHERE series_id = ?').run(req.params.id);
