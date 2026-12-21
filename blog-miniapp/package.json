@@ -6,7 +6,8 @@
   "scripts": {
     "dev:weapp": "taro build --type weapp --watch",
     "build:weapp": "node scripts/build.mjs",
-    "build:weapp:full": "node scripts/build.mjs full"
+    "build:weapp:full": "node scripts/build.mjs full",
+    "upload:weapp": "node scripts/upload.mjs"
   },
   "dependencies": {
     "@babel/runtime": "^7.24.0",
@@ -29,6 +30,7 @@
     "@tarojs/taro-loader": "^4.0.0",
     "@tarojs/webpack5-runner": "^4.0.0",
     "babel-preset-taro": "^4.0.0",
+    "miniprogram-ci": "^2.1.31",
     "typescript": "^5.4.0",
     "webpack": "^5.91.0"
   }

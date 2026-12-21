@@ -12,6 +12,9 @@ dist
 # 部署实参（域名/IP 等真实值只在本地，不进 git）
 docs/deploy/params.local
 
+# 小程序代码上传密钥（微信私钥，永不进 git）
+blog-miniapp/private.key
+
 # Taro/SWC 本地编译缓存
 .swc/
 
