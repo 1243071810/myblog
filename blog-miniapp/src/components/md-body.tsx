@@ -4,6 +4,7 @@ import Taro from '@tarojs/taro'
 import { useMemo, type ReactNode } from 'react'
 import { View, Text } from '@tarojs/components'
 import { parseMarkdown, headingIds, type MdBlock } from '../lib/markdown'
+import { isReview } from '../config/release'
 import './md-body.css'
 
 // 轻量代码高亮：关键字/字符串/注释/数字（小程序不适合拖 highlight.js 全量）
@@ -40,8 +41,14 @@ function copyCode(code: string) {
   Taro.showToast({ title: '代码已复制', icon: 'none' })
 }
 
-/** 外链：优先内置 web-view 打开（需微信业务域名）；取消=复制。小程序调不了系统 Safari。 */
+/** 外链：优先内置 web-view 打开（需微信业务域名）；取消=复制。小程序调不了系统 Safari。
+ *  提审版（review）不给「打开」——webview 业务域名未配置，且规避 UGC 审查，只让复制。 */
 function openLink(url: string) {
+  if (isReview()) {
+    Taro.setClipboardData({ data: url })
+    Taro.showToast({ title: '链接已复制', icon: 'none' })
+    return
+  }
   Taro.showModal({
     title: '参考链接',
     content: url,

@@ -2,10 +2,11 @@
 import { useEffect, useState } from 'react'
 import Taro from '@tarojs/taro'
 import { View, Text, Input } from '@tarojs/components'
-import { currentUser, fetchMe, login, logout, wechatLogin, setPassword as apiSetPassword, type CurrentUser } from '../api/auth'
+import { currentUser, fetchMe, login, logout, wechatLogin, setPassword as apiSetPassword, isOwnerSync, type CurrentUser } from '../api/auth'
 import { fetchPosts, fetchMyPosts } from '../api/posts'
 import { fetchMyTils, fetchTils } from '../api/tils'
 import { fetchProfile } from '../api/profile'
+import { AI_ENTRY_ENABLED, canUsePublish } from '../config/release'
 import './profile.css'
 
 export default function Profile() {
@@ -162,9 +163,6 @@ export default function Profile() {
     }
   }
 
-  // 菜单里还没实现的统一提示
-  const todo = () => Taro.showToast({ title: '规划中', icon: 'none' })
-
   return (
     <View className="profile-page">
       {/* 用户卡 / 落地卡 + 登录卡。用户卡整块点进设置页（改名/资料都在那） */}
@@ -187,10 +185,16 @@ export default function Profile() {
           {/* 站点落地卡：先让访客感知到站点本身，而不是「你没登录」 */}
           <View className="hero land">
             <Text className="land-title">
-              登录后即可<Text className="grad">写文章</Text>与管理。
+              {canUsePublish(isOwnerSync()) ? (
+                <>登录后即可<Text className="grad">写文章</Text>与管理。</>
+              ) : (
+                <>登录后即可<Text className="grad">点赞收藏</Text>与互动。</>
+              )}
             </Text>
             <Text className="land-intro">
-              xxx&apos;s notes 是个人独立编辑的技术笔记站点，前端 / AI / 全栈都写。注册后可发布与修改自己的文章。不设广告，不作推送，唯愿文字被认真对待。
+              {canUsePublish(isOwnerSync())
+                ? "xxx's notes 是个人独立编辑的技术笔记站点，前端 / AI / 全栈都写。注册后可发布与修改自己的文章。不设广告，不作推送，唯愿文字被认真对待。"
+                : "xxx's notes 是个人独立编辑的技术笔记站点，前端 / AI / 全栈都写。登录后可以点赞、收藏喜欢的文章。不设广告，不作推送，唯愿文字被认真对待。"}
             </Text>
             <View className="land-stats">
               <View className="ls">
@@ -240,6 +244,9 @@ export default function Profile() {
               <View className={`login-btn ${busy ? 'busy' : ''}`} onClick={() => !busy && doLogin()}>
                 <Text>{busy ? '…' : '$ sign in'}</Text>
               </View>
+              <Text className="legal" onClick={() => Taro.navigateTo({ url: '/pages/privacy/index' })}>
+                登录即表示同意《用户协议》与《隐私政策》
+              </Text>
             </View>
           </View>
         </View>
@@ -289,29 +296,33 @@ export default function Profile() {
           <Text className="mtxt">我的点赞</Text>
           <Text className="arrow">读完说好 ›</Text>
         </View>
-        <View
-          className="menu-item"
-          onClick={() => {
-            if (!user) {
-              Taro.showToast({ title: '请先登录', icon: 'none' })
-              return
-            }
-            Taro.eventCenter.trigger('switch-tab', { key: 'agent', sec: 'recap' })
-          }}
-        >
-          <Text className="mi">✦</Text>
-          <Text className="mtxt">工作台</Text>
-          <Text className="arrow">选题 / 复盘 / 待审 ›</Text>
-        </View>
+        {canUsePublish(isOwnerSync()) && (
+          <View
+            className="menu-item"
+            onClick={() => {
+              if (!user) {
+                Taro.showToast({ title: '请先登录', icon: 'none' })
+                return
+              }
+              Taro.eventCenter.trigger('switch-tab', { key: 'agent', sec: 'recap' })
+            }}
+          >
+            <Text className="mi">✦</Text>
+            <Text className="mtxt">工作台</Text>
+            <Text className="arrow">选题 / 复盘 / 待审 ›</Text>
+          </View>
+        )}
       </View>
 
       {/* 菜单二：功能（主题切换在导航栏日夜滑块上，不在此重复） */}
       <View className="menu-group">
-        <View className="menu-item" onClick={() => Taro.navigateTo({ url: '/pages/ask/index' })}>
-          <Text className="mi purple">✦</Text>
-          <Text className="mtxt">问问这个博客</Text>
-          <Text className="arrow purple">AI ›</Text>
-        </View>
+        {AI_ENTRY_ENABLED && (
+          <View className="menu-item" onClick={() => Taro.navigateTo({ url: '/pages/ask/index' })}>
+            <Text className="mi purple">✦</Text>
+            <Text className="mtxt">问问这个博客</Text>
+            <Text className="arrow purple">AI ›</Text>
+          </View>
+        )}
         <View
           className="menu-item"
           onClick={openPwdPanel}
@@ -323,7 +334,7 @@ export default function Profile() {
         <View className="menu-item" onClick={() => Taro.navigateTo({ url: '/pages/settings/index' })}>
           <Text className="mi">⚙</Text>
           <Text className="mtxt">设置</Text>
-          <Text className="arrow">资料 + AI ›</Text>
+          <Text className="arrow">资料{AI_ENTRY_ENABLED ? ' + AI' : ''} ›</Text>
         </View>
         <View className="menu-item" onClick={() => Taro.navigateTo({ url: '/pages/about/index' })}>
           <Text className="mi">?</Text>

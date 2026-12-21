@@ -9,6 +9,7 @@ import { currentUser, rename } from '../../api/auth'
 import { fetchProfile, updateProfile } from '../../api/profile'
 import { fetchTags } from '../../api/tags'
 import { api } from '../../api/client'
+import { AI_ENTRY_ENABLED } from '../../config/release'
 import { useTheme } from '../../lib/theme'
 import './index.css'
 
@@ -161,14 +162,18 @@ export default function Settings() {
       </View>
       <Text className="sec-hint">登录名也是显示名，网页端「~/名字」和 whoami 卡片都用它。</Text>
 
-      {/* AI 配置 */}
-      <Text className="sec-title">$ ai config · BYOK</Text>
-      <View className="card">
-        <Text className="card-txt">自带 API Key，只存本机，提问时直连模型服务商。</Text>
-        <View className="btn" onClick={() => setLlmVisible(true)}>
-          <Text>⚙ 打开 AI 配置</Text>
-        </View>
-      </View>
+      {/* AI 配置（BYOK）：AI 定稿不上小程序，配置入口常关（src/config/release.ts） */}
+      {AI_ENTRY_ENABLED && (
+        <>
+          <Text className="sec-title">$ ai config · BYOK</Text>
+          <View className="card">
+            <Text className="card-txt">自带 API Key，只存本机，提问时直连模型服务商。</Text>
+            <View className="btn" onClick={() => setLlmVisible(true)}>
+              <Text>⚙ 打开 AI 配置</Text>
+            </View>
+          </View>
+        </>
+      )}
 
       {/* 站主资料 */}
       <Text className="sec-title">$ site profile · 站主资料</Text>
@@ -257,6 +262,10 @@ export default function Settings() {
       </View>
         </>
       )}
+
+      <View className="legal-links" onClick={() => Taro.navigateTo({ url: '/pages/privacy/index' })}>
+        <Text>隐私政策 · 用户协议</Text>
+      </View>
 
       <LlmSettings visible={llmVisible} onClose={() => setLlmVisible(false)} />
     </View>

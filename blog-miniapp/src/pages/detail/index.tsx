@@ -9,6 +9,7 @@ import { fetchPost, toggleLike, toggleFavorite } from '../../api/posts'
 import { fetchAiSuggest } from '../../api/ai'
 import { getLlmConfig } from '../../api/llm'
 import { currentUser } from '../../api/auth'
+import { AI_ENTRY_ENABLED } from '../../config/release'
 import type { Post } from '../../api/types'
 import { parseMarkdown, extractHeadings } from '../../lib/markdown'
 import MdBody from '../../components/md-body'
@@ -43,7 +44,6 @@ export default function Detail() {
   const [inter, setInter] = useState({ likes: 0, favorites: 0, liked: false, favorited: false })
   // 标题过长：默认两行收起，点整行标题展开完整换行/再点收起（右下角小箭头，超出才显示）
   const [titleOpen, setTitleOpen] = useState(false)
-  const [titleOverflow, setTitleOverflow] = useState(false)
   // 全文大纲：☰ 按钮弹出，点章节锚点跳转
   const [tocOpen, setTocOpen] = useState(false)
   const [scrollIntoView, setScrollIntoView] = useState<string | undefined>(undefined) // 锚点跳转；undefined = 不传（传 '' 会滚到顶）
@@ -144,11 +144,6 @@ export default function Detail() {
       clearTimeout(t2)
     }
   }, [state, titleOpen])
-
-  // 溢出判断：字数估算（标题超过 24 字大概率超两行）
-  useEffect(() => {
-    if (post) setTitleOverflow(post.title.length > 24)
-  }, [post])
 
   const onArticleScroll = (e: { detail: { scrollTop: number; scrollHeight: number } }) => {
     const { scrollTop, scrollHeight } = e.detail
@@ -318,7 +313,9 @@ export default function Detail() {
           {/* Markdown 正文 → rich-text（idPrefix 与大纲锚点一致） */}
           <MdBody content={post.content || ''} idPrefix="article" />
 
-          {/* 读完可以问（和 web 同逻辑）：模板三问 + AI 按本文出题/换一批 + 自由提问，全带 post_id */}
+          {/* 读完可以问（和 web 同逻辑）：模板三问 + AI 按本文出题/换一批 + 自由提问，全带 post_id。
+              AI 定稿不上小程序，整块常关——日后要放改 src/config/release.ts 的 AI_ENTRY_ENABLED */}
+          {AI_ENTRY_ENABLED && (
           <View className="ask-box">
             <Text className="ask-title">✦ 读完可以问</Text>
             {/* 模板三问（即时 0 token，默认题永不覆盖） */}
@@ -359,6 +356,7 @@ export default function Detail() {
               />
             </View>
           </View>
+          )}
             </View>
           )}
           <View id="article-bottom" />

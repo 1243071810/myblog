@@ -159,3 +159,12 @@
   font-family: monospace;
   font-size: 24px;
 }
+
+/* 隐私政策/用户协议入口（合规必需） */
+.legal-links {
+  margin-top: 24px;
+  text-align: center;
+  font-size: 24px;
+  opacity: 0.55;
+  padding: 16px 0 30px;
+}

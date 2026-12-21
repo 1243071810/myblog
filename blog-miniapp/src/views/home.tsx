@@ -8,7 +8,8 @@ import { fetchTils } from '../api/tils'
 import { fetchTags } from '../api/tags'
 import { fetchAgentTopics, fetchAgentBrief } from '../api/agent'
 import { isTopicsBusy, isTopicsFlash, onTopicsBusy } from '../lib/agent-bus'
-import { currentUser } from '../api/auth'
+import { currentUser, isOwnerSync } from '../api/auth'
+import { AI_ENTRY_ENABLED, canUsePublish } from '../config/release'
 import type { PostListItem, Til } from '../api/types'
 import TilViewer from '../components/til-viewer'
 import './home.css'
@@ -271,16 +272,18 @@ export default function Home() {
     <View className="home-page">
       {/* 顶部固定块：搜索 + 筛选都不动，下面的列表单独滚 */}
       <View className="top-sticky">
-        {/* 搜索条 + AI 入口 */}
+        {/* 搜索条 + AI 入口（AI 定稿不上小程序，入口常关；日后要放改 src/config/release.ts） */}
         <View className="search-row" onClick={() => Taro.navigateTo({ url: '/pages/search/index' })}>
           <Text className="search-ph">搜索文章…</Text>
-          <Text className="ai-btn" onClick={(e) => { e.stopPropagation(); Taro.navigateTo({ url: '/pages/ask/index' }) }}>
-            ✦ AI
-          </Text>
+          {AI_ENTRY_ENABLED && (
+            <Text className="ai-btn" onClick={(e) => { e.stopPropagation(); Taro.navigateTo({ url: '/pages/ask/index' }) }}>
+              ✦ AI
+            </Text>
+          )}
         </View>
 
-        {/* 工作台大菜单：个人定制（选题/待审/复盘），一键进工作台 */}
-        {user && (
+        {/* 工作台大菜单：个人定制（选题/待审/复盘），一键进工作台——仅 full 模式 + 站主可见 */}
+        {user && canUsePublish(isOwnerSync()) && (
           <View
             className={`creator-hub ${hubFlash ? 'flash' : ''}`}
             onClick={() => Taro.eventCenter.trigger('switch-tab', 'agent')}
