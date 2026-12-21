@@ -128,7 +128,7 @@ gantt
 ### C6 部署与上传脚本
 
 - [x] 服务器部署脚本（B4 清单）+ `docs/deploy/DEPLOY.md`（含备份恢复步骤 + 备案材料模板）——2026-12-21 完成，实测备份可读
-- [ ] 上传自动化：mp 后台生成「小程序代码上传密钥」→ 用 `miniprogram-ci` 写 `blog-miniapp/scripts/upload.js`（可选便利项，DevTools 手动上传也可）
+- [x] 上传自动化：miniprogram-ci `scripts/upload.mjs`（构建+传开发版本一条命令，私钥已配、链路已验证 2026-12-21）
 
 ### C7 构建与提审包验收
 
