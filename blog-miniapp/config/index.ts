@@ -36,8 +36,10 @@ export default defineConfig<'webpack5'>(async (merge) => {
       type: 'webpack5',
       prebundle: { enable: false },
     },
-    // 持久化缓存：二次编译快很多（官方推荐；遇到玄学脏产物再关）
-    cache: { enable: true },
+    // 持久化缓存：已关闭（2026-12-21）——dev watch 与 review/full 构建共用缓存目录，
+    // 出现过两种模式产物互相串味：页面懒加载后黑屏（common.js 异常膨胀到 95KB）。
+    // 构建 17s 可接受，正确性优先。
+    cache: { enable: false },
     mini: {
       // 组件样式进 common chunk 后各页面引用顺序不一致，mini-css-extract 会报
       // "Conflicting order" 警告——纯顺序提示、不影响产物（组件样式自带隔离），静音掉。
