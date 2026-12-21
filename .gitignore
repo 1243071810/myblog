@@ -9,6 +9,9 @@ dist
 # 密钥不进 git
 .env
 
+# 部署实参（域名/IP 等真实值只在本地，不进 git）
+docs/deploy/params.local
+
 # Taro/SWC 本地编译缓存
 .swc/
 

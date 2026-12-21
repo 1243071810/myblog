@@ -4,12 +4,20 @@
 > 前提：域名已实名 + ICP 备案通过 + 域名 A 记录已指向服务器公网 IP + 防火墙放行 22/80/443。
 > 全程不经过 Gitee/GitHub：代码本地打包直传。
 
+## 真实参数（域名 / IP）
+
+**不在本文件里**——真实值与照抄命令都在 `docs/deploy/params.local`（本地文件，已被 .gitignore 排除，不进 git）。执行部署时打开那个文件从上到下照抄即可，本文档是通用步骤说明。
+
+## 第 0 步：DNS 解析（备案通过后第一天做）
+
+阿里云控制台 → 域名 → 域名列表 → 你的域名 → 解析 → 添加两条 A 记录（主机记录 `@` 和 `www`，记录值都填服务器公网 IP）。
+
 ## 第 1 步：本地上传代码（不依赖 Gitee）
 
 本机 git-bash（仓库根目录）执行：
 
 ```bash
-SERVER=root@你的服务器公网IP bash docs/deploy/upload.sh
+SERVER=root@你的服务器IP bash docs/deploy/upload.sh
 ```
 
 作用：把 `blog-api/`（排除 node_modules / .env / 数据库 / .git）打包 scp 到服务器 `/opt/myblog/`。
@@ -17,7 +25,7 @@ SERVER=root@你的服务器公网IP bash docs/deploy/upload.sh
 ## 第 2 步：填写生产配置
 
 ```bash
-ssh root@你的服务器公网IP
+ssh root@你的服务器IP
 cp /opt/myblog/docs/deploy/env.prod.example /opt/myblog/blog-api/.env
 vi /opt/myblog/blog-api/.env
 ```
@@ -36,8 +44,8 @@ DOMAIN=你的域名 bash /opt/myblog/docs/deploy/setup-server.sh
 
 ```bash
 # 本机：停掉本地服务后把库传上去
-scp blog-api/blog.db blog-api/agent-checkpoints.db root@你的服务器公网IP:/opt/myblog/blog-api/
-ssh root@你的服务器公网IP 'pm2 restart blog-api'
+scp blog-api/blog.db blog-api/agent-checkpoints.db root@你的服务器IP:/opt/myblog/blog-api/
+ssh root@你的服务器IP 'pm2 restart blog-api'
 ```
 
 之后每次只传 `.db` 文件即可；服务器每日备份在 `/opt/backups/`（每库保留 7 份）。
@@ -75,7 +83,7 @@ RELEASE_MODE=full API_BASE=https://你的域名/api npm run build:weapp
 | 字段 | 填写内容 |
 |---|---|
 | 主办者性质 | 个人 |
-| 网站名称 | `XX的学习笔记`（XX=你的名字；**不带博客/论坛/社区/科技/网络/新闻字样**） |
+| 网站名称 | `赵同学的学习笔记`（2026-12-21 定稿；**不带博客/论坛/社区/科技/网络/新闻字样**） |
 | 网站域名 | 主域名不带 www（如 `example.cn`） |
 | 服务内容 | 其他 / 个人主页 |
 | 备注 | 个人学习记录、技术笔记分享，非经营性网站 |
