@@ -18,7 +18,15 @@ export default defineConfig<'webpack5'>(async (merge) => {
     sourceRoot: 'src',
     outputRoot: 'dist',
     plugins: [],
-    defineConstants: {},
+    // RELEASE_MODE 注入（见 src/config/release.ts）：
+    // 显式传 RELEASE_MODE=full 构建完整版；默认 dev=full（开发体验）、生产构建=review（提审版，防忘传 env 直接出包）
+    defineConstants: {
+      'process.env.RELEASE_MODE': JSON.stringify(
+        process.env.RELEASE_MODE || (process.env.NODE_ENV === 'development' ? 'full' : 'review'),
+      ),
+      // API 地址注入：显式传 API_BASE 覆盖（正式发布传 https://备案域名/api），默认走局域网联调
+      'process.env.API_BASE': JSON.stringify(process.env.API_BASE || 'http://192.168.250.113:3000/api'),
+    },
     copy: { patterns: [], options: {} },
     framework: 'react',
     // prebundle（依赖预打包，类似 Vite 的 optimizeDeps）在 dev 产物里会变成 prebundle/ 目录、

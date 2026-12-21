@@ -9,7 +9,8 @@ import PublishView from '../../views/publish'
 import ProfileView from '../../views/profile'
 import TabBar, { type TabKey } from '../../components/tab-bar'
 import NavBar from '../../components/nav-bar'
-import { currentUser } from '../../api/auth'
+import { currentUser, fetchMe, hasOwnerFlag, isOwnerSync } from '../../api/auth'
+import { canUsePublish, isFull } from '../../config/release'
 import { getTheme, type Theme } from '../../lib/theme'
 import './index.css'
 
@@ -18,6 +19,10 @@ export default function Main() {
   const [theme, setThemeState] = useState<Theme>(getTheme())
   const [user, setUser] = useState(currentUser())
   const [pfEpoch, setPfEpoch] = useState(0) // me 视图重挂载计数（登录/退出后滚动回顶）
+
+  // 发布/工作台入口：review 模式全关；full 模式仅站主（is_owner 本地标记）
+  const showPublish = canUsePublish(isOwnerSync())
+  const workbenchAllowed = isFull() && isOwnerSync()
 
   // 标题跟登录用户走：home 标签登录后是 ~/用户名（和 web 顶栏一致），未登录回落站名
   const TITLES: Record<TabKey, string> = {
@@ -34,19 +39,37 @@ export default function Main() {
     return () => Taro.eventCenter.off('theme-change', onTheme)
   }, [])
 
-  // 登录/退出/改名 → 标题跟着换；me 视图换 key 重挂载（滚动位置回顶、统计重新拉）
+  // 登录/退出/改名 → 标题跟着换；me 视图换 key 重挂载（滚动位置回顶、统计重新拉）；
+  // 退出后若停在发布/工作台，退回 home（入口已不可见）
   useEffect(() => {
     const onUser = () => {
       setUser(currentUser())
       setPfEpoch((e) => e + 1)
+      setTab((t) => {
+        if (t === 'publish' && !canUsePublish(isOwnerSync())) return 'home'
+        if (t === 'agent' && !workbenchAllowed) return 'home'
+        return t
+      })
     }
     Taro.eventCenter.on('user-updated', onUser)
     return () => Taro.eventCenter.off('user-updated', onUser)
   }, [])
 
+  // 旧登录态补拉：老版本没存 is_owner 标记，启动时问一次后端刷新（fetchMe 会写回 storage）
+  useEffect(() => {
+    if (currentUser() && !hasOwnerFlag()) {
+      fetchMe()
+        .then(() => Taro.eventCenter.trigger('user-updated'))
+        .catch(() => {})
+    }
+  }, [])
+
   // 管理页点「改」→ 切到发布视图（发布视图自己监听 edit-request 载入稿件）
   useEffect(() => {
-    const onEdit = () => setTab('publish')
+    const onEdit = () => {
+      if (!canUsePublish(isOwnerSync())) return
+      setTab('publish')
+    }
     Taro.eventCenter.on('edit-request', onEdit)
     return () => Taro.eventCenter.off('edit-request', onEdit)
   }, [])
@@ -56,6 +79,8 @@ export default function Main() {
     const onSwitch = (p: unknown) => {
       const k = typeof p === 'string' ? p : (p as { key?: string })?.key
       if (k === 'home' || k === 'agent' || k === 'publish' || k === 'profile') {
+        if (k === 'publish' && !canUsePublish(isOwnerSync())) return
+        if (k === 'agent' && !workbenchAllowed) return
         setTab(k as TabKey)
         if (k === 'agent') {
           // 原样转发 { sec, filter }，避免只传 sec 字符串丢掉 filter
@@ -75,6 +100,8 @@ export default function Main() {
     const p = Taro.getCurrentInstance()?.router?.params ?? {}
     const tabKey = p.tab
     if (tabKey === 'agent' || tabKey === 'publish' || tabKey === 'profile' || tabKey === 'home') {
+      if (tabKey === 'publish' && !canUsePublish(isOwnerSync())) return
+      if (tabKey === 'agent' && !workbenchAllowed) return
       setTab(tabKey)
       if (tabKey === 'agent' && p.sec) {
         Taro.eventCenter.trigger('agent-sec', p.filter ? { sec: p.sec, filter: p.filter } : p.sec)
@@ -102,7 +129,7 @@ export default function Main() {
       <View className={`view outer-scroll ${tab === 'profile' ? 'on' : ''}`} key={`pf-${pfEpoch}`}>
         <ProfileView />
       </View>
-      <TabBar active={tab} onSelect={setTab} theme={theme} />
+      <TabBar active={tab} onSelect={setTab} theme={theme} showPublish={showPublish} />
     </View>
   )
 }

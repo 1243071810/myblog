@@ -9,11 +9,12 @@ export interface CurrentUser {
 }
 
 export async function login(username: string, password: string) {
-  const d = await api<{ token: string }>('/auth/login', {
+  const d = await api<{ token: string; is_owner?: boolean }>('/auth/login', {
     method: 'POST',
     data: { username, password },
   })
   Taro.setStorageSync('token', d.token)
+  Taro.setStorageSync('is_owner', !!d.is_owner)
   return d
 }
 
@@ -21,27 +22,31 @@ export async function login(username: string, password: string) {
 // 首次登录自动建号（随机中文名），返回 created=true。
 export async function wechatLogin() {
   const { code } = await Taro.login()
-  const d = await api<{ token: string; id: number; username: string; created: boolean }>('/auth/wechat', {
+  const d = await api<{ token: string; id: number; username: string; created: boolean; is_owner?: boolean }>('/auth/wechat', {
     method: 'POST',
     data: { code },
   })
   Taro.setStorageSync('token', d.token) // 新 token（首次登录带新用户名）
+  Taro.setStorageSync('is_owner', !!d.is_owner)
   return d
 }
 
 // 改名：返回新 token（JWT 里带用户名），存回本地
 export async function rename(username: string) {
-  const d = await api<{ token: string; username: string }>('/auth/me', {
+  const d = await api<{ token: string; username: string; is_owner?: boolean }>('/auth/me', {
     method: 'PUT',
     data: { username },
   })
   Taro.setStorageSync('token', d.token)
+  Taro.setStorageSync('is_owner', !!d.is_owner)
   return d
 }
 
-// 读当前账号（has_password 用来区分「首次设密」和「改密要验旧」）
+// 读当前账号（has_password 用来区分「首次设密」和「改密要验旧」；is_owner 顺带刷新本地标记）
 export async function fetchMe() {
-  return api<{ id: number; username: string; has_password: boolean }>('/auth/me')
+  const d = await api<{ id: number; username: string; has_password: boolean; is_owner?: boolean }>('/auth/me')
+  Taro.setStorageSync('is_owner', !!d.is_owner)
+  return d
 }
 
 // 设置/重置密码：微信登录的号设完密码，网页端就能用「用户名 + 密码」登录。
@@ -55,6 +60,18 @@ export async function setPassword(password: string, oldPassword?: string) {
 
 export function logout() {
   Taro.removeStorageSync('token')
+  Taro.removeStorageSync('is_owner')
+}
+
+// 是否站主（本地标记，登录/改名/fetchMe 时由后端响应写入）。
+// 旧版本登录态没有这个标记 → 见 hasOwnerFlag()，主壳启动时会补拉一次。
+export function isOwnerSync(): boolean {
+  return Taro.getStorageSync('is_owner') === true
+}
+
+// 本地有没有写过 is_owner（storage 缺键返回 ''；写过 false 返回 false）
+export function hasOwnerFlag(): boolean {
+  return Taro.getStorageSync('is_owner') !== ''
 }
 
 // 从 token 里解出当前用户（登录后各页面直接读，不用再查接口）

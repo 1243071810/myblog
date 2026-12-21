@@ -35,15 +35,19 @@ export default function TabBar({
   active,
   onSelect,
   theme,
+  showPublish,
 }: {
   active: TabKey
   onSelect: (t: TabKey) => void
   theme: 'dark' | 'light'
+  // 发布入口可见性：review 模式全藏；full 模式仅站主可见（见 src/config/release.ts）
+  showPublish?: boolean
 }) {
   const light = theme === 'light'
+  const tabs = showPublish ? TABS : TABS.filter((t) => !t.center)
   return (
     <View className={`tab-bar ${light ? 'theme-light' : ''}`}>
-      {TABS.map((t) => {
+      {tabs.map((t) => {
         const on = active === t.key
         const src = t.icon ? (light ? (on ? t.iconLightOn : t.iconLight) : on ? t.iconOn : t.icon) : ''
         return (

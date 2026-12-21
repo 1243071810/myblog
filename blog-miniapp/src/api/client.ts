@@ -3,9 +3,9 @@
 // 差异只有底层：小程序没有 fetch，用 Taro.request。
 import Taro from '@tarojs/taro'
 
-// 接口地址：手机预览用电脑的局域网 IP（换网络/换电脑改这一行）
-// 正式发布前换成 HTTPS + 备案域名（见 ROADMAP 部署清单）
-const BASE_URL = 'http://192.168.250.113:3000/api'
+// 接口地址：构建时由 API_BASE 环境变量注入（config/index.ts defineConstants）——
+// 开发/体验版默认局域网 IP；正式发布构建传 API_BASE=https://备案域名/api（见 docs/LAUNCH.md B5）
+const BASE_URL = process.env.API_BASE || 'http://192.168.250.113:3000/api'
 
 // 首页自检行显示用
 export function apiHost(): string {
