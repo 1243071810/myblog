@@ -3,7 +3,7 @@
 // 够渲染博客正文；表格等复杂语法按原样文字显示。
 
 export interface MdBlock {
-  type: 'p' | 'h2' | 'h3' | 'pre' | 'li' | 'callout'
+  type: 'p' | 'h2' | 'h3' | 'pre' | 'li' | 'callout' | 'quote'
   text?: string // 标题/段落/列表的富文本；pre 时是语言名
   code?: string // pre 的代码内容
   // 提示块（:::tip / :::warn / :::bug）：内容再解析成子块，渲染时套三色容器
@@ -68,8 +68,14 @@ export function parseMarkdown(src: string): MdBlock[] {
       continue
     }
     if (line.startsWith('> ')) {
-      blocks.push({ type: 'p', text: line.slice(2) })
+      // 连续引用行合并成一个 quote 块（内部可含列表/段落，和 web blockquote 同构）
+      const buf: string[] = [line.slice(2)]
       i++
+      while (i < lines.length && lines[i].startsWith('> ')) {
+        buf.push(lines[i].slice(2))
+        i++
+      }
+      blocks.push({ type: 'quote', children: parseMarkdown(buf.join('\n')) })
       continue
     }
     blocks.push({ type: 'p', text: line })

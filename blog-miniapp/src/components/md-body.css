@@ -1,40 +1,57 @@
 /* 【样式】Markdown 正文块（值随主题变量翻转）
    排版参数必须写在 * Text 上——微信 text 组件有自己的默认行高，父级 View 的 line-height 不生效 */
 .p {
-  margin: 18px 0;
+  margin: 14px 0;
 }
 .p-txt {
-  font-size: 32px;
-  line-height: 1.85;
+  font-size: 27px;
+  line-height: 1.9;
   color: var(--text);
 }
 .h2 {
-  margin: 40px 0 16px;
+  margin: 28px 0 12px;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--line);
 }
 .h2-txt {
-  font-size: 38px;
+  font-size: 32px;
   font-weight: 700;
   line-height: 1.5;
   color: var(--text);
 }
 .h3 {
-  margin: 28px 0 12px;
+  margin: 22px 0 10px;
 }
 .h3-txt {
-  font-size: 33px;
+  font-size: 29px;
   font-weight: 700;
   line-height: 1.5;
   color: var(--text);
 }
 .li {
-  margin: 12px 0;
+  margin: 10px 0;
 }
 .li-txt {
-  font-size: 30px;
+  font-size: 26px;
   line-height: 1.8;
   color: var(--text);
+}
+/* 引用块：对齐 web 的 blockquote（左竖线 + 斜体 + 灰字） */
+.quote {
+  margin: 18px 0;
+  padding: 6px 18px;
+  border-left: 4px solid var(--muted);
+}
+.quote .p {
+  margin: 8px 0;
+}
+.quote .p-txt {
+  color: var(--muted);
+  font-style: italic;
+}
+.quote .li-txt {
+  color: var(--muted);
+  font-style: italic;
 }
 .li-dot {
   color: var(--green);

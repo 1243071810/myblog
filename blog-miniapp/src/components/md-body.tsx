@@ -138,6 +138,13 @@ function renderBlocks(blocks: MdBlock[], idMap: Map<MdBlock, string>) {
         </View>
       )
     }
+    if (b.type === 'quote') {
+      return (
+        <View key={i} className="quote">
+          {renderBlocks(b.children ?? [], idMap)}
+        </View>
+      )
+    }
     if (b.type === 'li') {
       return (
         <View key={i} className="li">
