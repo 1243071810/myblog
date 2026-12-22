@@ -3,11 +3,17 @@
 // 够渲染博客正文；表格等复杂语法按原样文字显示。
 
 export interface MdBlock {
-  type: 'p' | 'h2' | 'h3' | 'pre' | 'li' | 'callout' | 'quote'
+  type: 'p' | 'h2' | 'h3' | 'pre' | 'li' | 'callout' | 'quote' | 'table' | 'ol' | 'img' | 'hr'
   text?: string // 标题/段落/列表的富文本；pre 时是语言名
   code?: string // pre 的代码内容
   // 提示块（:::tip / :::warn / :::bug）：内容再解析成子块，渲染时套三色容器
   calloutType?: 'tip' | 'warn' | 'bug'
+  // 表格：| 表头 | 表头 | + 分隔行 + 数据行；单元格文本仍走行内渲染
+  table?: { head: string[]; rows: string[][] }
+  // 有序列表：连续 1. 2. 行合并
+  ol?: string[]
+  // 图片：![alt](url)
+  img?: { src: string; alt: string }
   children?: MdBlock[]
 }
 
@@ -62,9 +68,46 @@ export function parseMarkdown(src: string): MdBlock[] {
       i++
       continue
     }
+    // 水平分隔线：整行 --- / *** / ___
+    if (/^([-*_])\1{2,}$/.test(line.trim())) {
+      blocks.push({ type: 'hr' })
+      i++
+      continue
+    }
+    // 图片：独立一行的 ![alt](url)
+    const imgM = line.trim().match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/)
+    if (imgM) {
+      blocks.push({ type: 'img', img: { src: imgM[2], alt: imgM[1] } })
+      i++
+      continue
+    }
+    // 有序列表：连续 1. 2. 3. 行合并成一个 ol 块
+    if (/^\d+\. /.test(line)) {
+      const items: string[] = [line.replace(/^\d+\. /, '')]
+      i++
+      while (i < lines.length && /^\d+\. /.test(lines[i])) {
+        items.push(lines[i].replace(/^\d+\. /, ''))
+        i++
+      }
+      blocks.push({ type: 'ol', ol: items })
+      continue
+    }
     if (/^[-*] /.test(line)) {
       blocks.push({ type: 'li', text: line.slice(2) })
       i++
+      continue
+    }
+    // 表格：| 表头 | 表头 | + 分隔行 |---|---| + 若干数据行
+    if (/^\|.*\|$/.test(line.trim()) && i + 1 < lines.length && /^\|[\s:|-]+\|$/.test(lines[i + 1].trim())) {
+      const cells = (s: string) => s.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim())
+      const head = cells(line)
+      const rows: string[][] = []
+      i += 2 // 跳过表头和分隔行
+      while (i < lines.length && /^\|.*\|$/.test(lines[i].trim())) {
+        rows.push(cells(lines[i]))
+        i++
+      }
+      blocks.push({ type: 'table', table: { head, rows } })
       continue
     }
     if (line.startsWith('> ')) {

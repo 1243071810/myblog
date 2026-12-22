@@ -145,6 +145,77 @@
   font-weight: 700;
   color: var(--text);
 }
+/* 行内代码：对齐 web 的粉底等宽（.article :not(pre) > code） */
+.md-code {
+  font-family: monospace;
+  font-size: 24px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(255, 123, 114, 0.12);
+  color: var(--pink);
+}
+.md-em {
+  font-style: italic;
+}
+.md-del {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+/* 表格：对齐 web（外框圆角 + 表头 card2 底 + 行分隔线，无竖线） */
+.md-table {
+  margin: 20px 0;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.md-tr {
+  display: flex;
+  border-bottom: 2px solid var(--line);
+}
+.md-tr-last {
+  border-bottom: none;
+}
+.md-thead {
+  background: var(--card2);
+}
+.md-th,
+.md-td {
+  flex: 1;
+  min-width: 0;
+  padding: 14px 20px;
+  word-break: break-word;
+}
+.md-th {
+  font-family: monospace;
+  font-size: 22px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.md-td {
+  font-size: 24px;
+  line-height: 1.7;
+  color: var(--text);
+}
+.md-td .md-code {
+  font-size: 22px;
+}
+
+/* 有序列表序号 */
+.li-num {
+  color: var(--green);
+}
+
+/* 图片 / 分隔线 */
+.md-img {
+  width: 100%;
+  border-radius: 10px;
+  margin: 8px 0;
+}
+.md-hr {
+  margin: 26px 0;
+  border-top: 2px solid var(--line);
+}
 
 /* 代码高亮（对齐 web 色板：keyword=粉 字符串=绿 注释=灰斜 数字=橙） */
 .c-kw { color: var(--pink); }

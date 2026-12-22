@@ -2,7 +2,7 @@
 // 代码块带 copy 按钮；链接可点（小程序 RichText 的 a 点不动，改自定义 Text → 弹窗复制）。
 import Taro from '@tarojs/taro'
 import { useMemo, type ReactNode } from 'react'
-import { View, Text } from '@tarojs/components'
+import { View, Text, Image } from '@tarojs/components'
 import { parseMarkdown, headingIds, type MdBlock } from '../lib/markdown'
 import { isReview } from '../config/release'
 import './md-body.css'
@@ -65,10 +65,10 @@ function openLink(url: string) {
   })
 }
 
-/** 行内：普通字 + **粗体** + [文字](链接)，链接可点 */
+/** 行内：普通字 + **粗体** + `行内代码` + [文字](链接) + *斜体* + ~~删除线~~ */
 function renderInline(text: string): ReactNode[] {
   const out: ReactNode[] = []
-  const re = /(\[([^\]]+)\]\(([^)]+)\))|(\*\*([^*]+)\*\*)|([^[]+)/g
+  const re = /(\[([^\]]+)\]\(([^)]+)\))|(\*\*([^*]+)\*\*)|(`([^`]+)`)|(~~([^~]+)~~)|(\*([^*]+)\*)|(_([^_]+)_)|([^[`*~_]+|[*`~_])/g
   let m: RegExpExecArray | null
   let k = 0
   while ((m = re.exec(text))) {
@@ -87,7 +87,31 @@ function renderInline(text: string): ReactNode[] {
         </Text>,
       )
     } else if (m[6]) {
-      out.push(<Text key={k++}>{m[6]}</Text>)
+      out.push(
+        <Text key={k++} className="md-code">
+          {m[7]}
+        </Text>,
+      )
+    } else if (m[8]) {
+      out.push(
+        <Text key={k++} className="md-del">
+          {m[9]}
+        </Text>,
+      )
+    } else if (m[10]) {
+      out.push(
+        <Text key={k++} className="md-em">
+          {m[11]}
+        </Text>,
+      )
+    } else if (m[12]) {
+      out.push(
+        <Text key={k++} className="md-em">
+          {m[13]}
+        </Text>,
+      )
+    } else if (m[14]) {
+      out.push(<Text key={k++}>{m[14]}</Text>)
     }
   }
   return out
@@ -144,6 +168,47 @@ function renderBlocks(blocks: MdBlock[], idMap: Map<MdBlock, string>) {
           {renderBlocks(b.children ?? [], idMap)}
         </View>
       )
+    }
+    if (b.type === 'table' && b.table) {
+      const { head, rows } = b.table
+      return (
+        <View key={i} className="md-table">
+          <View className="md-tr md-thead">
+            {head.map((c, j) => (
+              <Text key={j} className="md-th">
+                {renderInline(c)}
+              </Text>
+            ))}
+          </View>
+          {rows.map((r, ri) => (
+            <View key={ri} className={`md-tr${ri === rows.length - 1 ? ' md-tr-last' : ''}`}>
+              {r.map((c, j) => (
+                <Text key={j} className="md-td">
+                  {renderInline(c)}
+                </Text>
+              ))}
+            </View>
+          ))}
+        </View>
+      )
+    }
+    if (b.type === 'ol' && b.ol) {
+      return (
+        <View key={i}>
+          {b.ol.map((it, j) => (
+            <View key={j} className="li">
+              <Text className="li-num">{j + 1}. </Text>
+              <Text className="li-txt">{renderInline(it)}</Text>
+            </View>
+          ))}
+        </View>
+      )
+    }
+    if (b.type === 'img' && b.img) {
+      return <Image key={i} className="md-img" src={b.img.src} mode="widthFix" />
+    }
+    if (b.type === 'hr') {
+      return <View key={i} className="md-hr" />
     }
     if (b.type === 'li') {
       return (
