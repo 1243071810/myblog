@@ -12,6 +12,11 @@ const router = express.Router();
 // 分类白名单（设计稿固定四选一）：frontend / backend / ai / engineering
 const CATEGORIES = ['frontend', 'backend', 'ai', 'engineering'];
 
+// 公开列表进程内缓存：首页读多写少，5s 过期即可（发文后 5s 内可见）。
+// 只缓存公开列表；「我的」（mine）含用户数据不进缓存。上限 200 条防 key 无限膨胀。
+const listCache = new Map();
+const LIST_CACHE_TTL = 5000;
+
 // 文章列表（公开，支持分页 + 分类/标签筛选）  GET /api/posts?page=1&size=10&category=backend&tag=React
 router.get('/', optionalAuth, (req, res) => {
     const page = Math.max(1, parseInt(req.query.page) || 1);   // 页码最小 1
@@ -19,6 +24,12 @@ router.get('/', optionalAuth, (req, res) => {
     const tag = (req.query.tag || '').trim().replace(/^#/, '');
     const category = (req.query.category || '').trim();
     const mine = req.query.mine === '1' || req.query.mine === 'true'; // 「我的」筛选（需登录）
+
+    const cacheKey = `${page}|${size}|${tag}|${category}`;
+    if (!mine) {
+        const hit = listCache.get(cacheKey);
+        if (hit && hit.exp > Date.now()) return res.json(hit.body);
+    }
 
     // 有 tag 筛选就 JOIN post_tags + tags，否则只查 posts。
     // WHERE 1=1 是个方便的写法：后面所有条件都能用 AND 拼接，不用管要不要加 WHERE。
@@ -65,7 +76,12 @@ router.get('/', optionalAuth, (req, res) => {
     const tagMap = tagNamesFor('posts', 'post_id', list.map((p) => p.id));
     for (const p of list) p.tags = tagMap[p.id] ?? [];
 
-    res.json({ list, total, page, size, views_total });
+    const body = { list, total, page, size, views_total };
+    if (!mine) {
+        if (listCache.size > 200) listCache.clear();
+        listCache.set(cacheKey, { body, exp: Date.now() + LIST_CACHE_TTL });
+    }
+    res.json(body);
 });
 
 // 我的文章（含草稿，需登录）  GET /api/posts/mine
