@@ -1,27 +1,38 @@
-/* 【样式】Markdown 正文块（值随主题变量翻转） */
+/* 【样式】Markdown 正文块（值随主题变量翻转）
+   排版参数必须写在 * Text 上——微信 text 组件有自己的默认行高，父级 View 的 line-height 不生效 */
 .p {
-  margin: 12px 0;
-  font-size: 27px;
-  line-height: 1.9;
+  margin: 18px 0;
+}
+.p-txt {
+  font-size: 32px;
+  line-height: 1.85;
   color: var(--text);
 }
 .h2 {
-  margin: 26px 0 12px;
+  margin: 40px 0 16px;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--line);
-  font-size: 32px;
+}
+.h2-txt {
+  font-size: 38px;
   font-weight: 700;
+  line-height: 1.5;
   color: var(--text);
 }
 .h3 {
-  margin: 20px 0 10px;
-  font-size: 29px;
+  margin: 28px 0 12px;
+}
+.h3-txt {
+  font-size: 33px;
   font-weight: 700;
+  line-height: 1.5;
   color: var(--text);
 }
 .li {
-  margin: 9px 0;
-  font-size: 26px;
+  margin: 12px 0;
+}
+.li-txt {
+  font-size: 30px;
   line-height: 1.8;
   color: var(--text);
 }

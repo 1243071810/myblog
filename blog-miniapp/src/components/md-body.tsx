@@ -127,14 +127,14 @@ function renderBlocks(blocks: MdBlock[], idMap: Map<MdBlock, string>) {
     if (b.type === 'h2') {
       return (
         <View key={i} id={idMap.get(b)} className="h2">
-          <Text>{renderInline(b.text ?? '')}</Text>
+          <Text className="h2-txt">{renderInline(b.text ?? '')}</Text>
         </View>
       )
     }
     if (b.type === 'h3') {
       return (
         <View key={i} id={idMap.get(b)} className="h3">
-          <Text>{renderInline(b.text ?? '')}</Text>
+          <Text className="h3-txt">{renderInline(b.text ?? '')}</Text>
         </View>
       )
     }
@@ -142,13 +142,13 @@ function renderBlocks(blocks: MdBlock[], idMap: Map<MdBlock, string>) {
       return (
         <View key={i} className="li">
           <Text className="li-dot">▸ </Text>
-          <Text>{renderInline(b.text ?? '')}</Text>
+          <Text className="li-txt">{renderInline(b.text ?? '')}</Text>
         </View>
       )
     }
     return (
       <View key={i} className="p">
-        <Text>{renderInline(b.text ?? '')}</Text>
+        <Text className="p-txt">{renderInline(b.text ?? '')}</Text>
       </View>
     )
   })
