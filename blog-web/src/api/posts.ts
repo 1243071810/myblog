@@ -22,6 +22,8 @@ export interface CreatePostInput {
   status?: 'draft' | 'published'
   category?: string | null
   tags?: string[]
+  series_id?: number | null
+  series_order?: number | null
 }
 
 export function createPost(input: CreatePostInput) {

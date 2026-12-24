@@ -9,7 +9,7 @@ import { createTil, updateTil } from '@/api/tils'
 import { usePost } from '@/hooks/use-posts'
 import AgentLead from '@/components/agent-lead'
 import { useTil } from '@/hooks/use-tils'
-import { useTags } from '@/hooks/use-catalog'
+import { useTags, useSeries } from '@/hooks/use-catalog'
 import MarkdownView from '@/components/markdown-view'
 import TagInput from '@/components/tag-input'
 import { getLlmConfig, llmDraftStream } from '@/api/llm'
@@ -74,6 +74,8 @@ export default function Write() {
   const [content, setContent] = useState('')
   const [category, setCategory] = useState<string | null>(null)
   const [tags, setTags] = useState<string[]>([])
+  const [seriesId, setSeriesId] = useState<number | null>(null) // 归属系列（可选，挂进 /series 专栏）
+  const [seriesOrder, setSeriesOrder] = useState('') // 系列内序号（可空，空则按时间排）
   const [sourceUrl, setSourceUrl] = useState('')
   const [preview, setPreview] = useState('')
   const [savedAt, setSavedAt] = useState<string | null>(null)
@@ -122,6 +124,8 @@ export default function Write() {
   const { data: postData, isPending: loadingPost } = usePost(isEdit ? postId : 0)
   const { data: tilData, isPending: loadingTil } = useTil(isTilEdit ? tilId : 0)
   const { data: tagData } = useTags()
+  const { data: seriesData } = useSeries()
+  const seriesList = seriesData?.list ?? []
 
   // 编辑模式：载入旧文回填（含分类、标签）
   useEffect(() => {
@@ -130,6 +134,8 @@ export default function Write() {
       setContent(postData.content)
       setCategory(postData.category)
       setTags(postData.tags ?? [])
+      setSeriesId(postData.series_id ?? null)
+      setSeriesOrder(postData.series_order != null ? String(postData.series_order) : '')
     }
   }, [postData])
 
@@ -139,6 +145,8 @@ export default function Write() {
       setTitle(tilData.title)
       setContent(tilData.content)
       setTags(tilData.tags ?? [])
+      setSeriesId(null)
+      setSeriesOrder('')
       setSourceUrl(tilData.source_url ?? '')
     }
   }, [tilData])
@@ -191,7 +199,15 @@ export default function Write() {
         navigate('/til')
         return
       }
-      const input = { title: title.trim(), content, status, tags, category }
+      const input = {
+        title: title.trim(),
+        content,
+        status,
+        tags,
+        category,
+        series_id: seriesId,
+        series_order: seriesOrder.trim() ? Number(seriesOrder) : null,
+      }
       if (isEdit) {
         await updatePost(postId, input)
         if (status === 'published') {
@@ -326,6 +342,48 @@ export default function Write() {
           {isTil ? '⚡ TIL · 建议 280 字以内，写长了就该写成文章 · 发布即双端可见' : '分类用于筛选与归档 · 标签最多 3 个'}
         </span>
       </div>
+
+      {/* 归属系列（仅文章模式）：选了之后文章挂进 /series 对应专栏 */}
+      {!isTil && (
+        <div className="flex flex-wrap items-center gap-2.5 border-b border-line bg-card px-5 py-2 font-mono text-[11px] text-muted-foreground">
+          <span className="tracking-[0.16em]">系列</span>
+          <select
+            value={seriesId ?? ''}
+            onChange={(e) => setSeriesId(e.target.value ? Number(e.target.value) : null)}
+            className="cursor-pointer rounded-full border border-line bg-background px-2.5 py-0.5 font-mono text-[11px] text-foreground outline-none"
+          >
+            <option value="">不进系列</option>
+            {seriesList.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+          {seriesId != null && (
+            <>
+              <span className="tracking-[0.16em]">序号</span>
+              <input
+                value={seriesOrder}
+                onChange={(e) => setSeriesOrder(e.target.value)}
+                type="number"
+                placeholder="可空"
+                className="w-16 rounded-full border border-line bg-background px-2.5 py-0.5 font-mono text-[11px] text-foreground outline-none placeholder:text-muted-foreground"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setSeriesId(null)
+                  setSeriesOrder('')
+                }}
+                className="cursor-pointer text-muted-foreground hover:text-pink"
+              >
+                ✕
+              </button>
+            </>
+          )}
+          <span className="ml-auto">选了系列后，文章会出现在 /series 对应专栏的目录里 · 序号空则按时间排</span>
+        </div>
+      )}
 
       {/* Agent 稿的选题卡导语（存库字段，不在正文里）——编辑/预览同见，和详情页同款紫卡 */}
       {postData?.agent_topic && (
