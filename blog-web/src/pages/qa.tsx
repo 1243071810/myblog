@@ -1,10 +1,13 @@
 // 【页面】题库：面试卡速查。题集列表（按分类）→ 选中后展示导语 + 可展开的面试卡
 //（Q + 一句话答 + 项目例子 + 常见追问）。数据来自 /api/qa，追加批次跑 blog-api/seed-qa.mjs。
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { fetchQaSets, fetchQaSet } from '@/api/qa'
 
 export default function Qa() {
+  const [sp] = useSearchParams()
+  const setFromUrl = Number(sp.get('set')) || null
   const { data: setsData, isPending } = useQuery({
     queryKey: ['qa-sets'],
     queryFn: fetchQaSets,
@@ -14,8 +17,8 @@ export default function Qa() {
   const [activeId, setActiveId] = useState<number | null>(null)
   const [openId, setOpenId] = useState<number | null>(null)
 
-  // 没选过就默认第一套
-  const currentId = activeId ?? sets[0]?.id ?? null
+  // 优先级：手选 > URL 深链（/qa?set=5）> 第一套
+  const currentId = activeId ?? setFromUrl ?? sets[0]?.id ?? null
   const { data: detail } = useQuery({
     queryKey: ['qa-set', currentId],
     queryFn: () => fetchQaSet(currentId!),

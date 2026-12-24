@@ -1,10 +1,23 @@
-// 【页面】系列专栏：系列大卡（进度格 + 系列内目录 + 连载中/已完结徽章）。用在：路由 /series。
+// 【页面】系列专栏：快速锚点索引 + 系列大卡（进度格 + 系列内目录 + 题库入口）。用在：路由 /series。
 import { Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { useSeries } from '@/hooks/use-catalog'
+import { fetchQaSets } from '@/api/qa'
 
 export default function Series() {
   const { data, isPending, isError, error } = useSeries()
   const list = data?.list ?? []
+  // 题库题集：分类 == 系列名 → 卡上挂「题库」入口
+  const { data: qaData } = useQuery({
+    queryKey: ['qa-sets'],
+    queryFn: fetchQaSets,
+    staleTime: 5 * 60 * 1000,
+  })
+  const qaByCategory = new Map((qaData?.list ?? []).map((q) => [q.category || '', q]))
+
+  const jump = (id: number) => {
+    document.getElementById(`series-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   return (
     <div className="mx-auto max-w-[1240px] px-6">
@@ -14,6 +27,26 @@ export default function Series() {
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">成套更新，按顺序读体验最佳。写完一篇点亮一格。</p>
       </div>
+
+      {/* 快速锚点：21 个系列点名直达 */}
+      {list.length > 3 && (
+        <div className="mt-5 rounded-xl border border-line bg-card px-4 py-3">
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">jump to</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {list.map((s, i) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => jump(s.id)}
+                className="cursor-pointer rounded-full border border-line px-3 py-1 text-[12px] text-muted-foreground transition-colors hover:border-purple hover:text-purple"
+              >
+                <span className="mr-1 font-mono text-[10px] opacity-60">{String(i + 1).padStart(2, '0')}</span>
+                {s.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {isPending && (
         <>
@@ -44,7 +77,8 @@ export default function Series() {
         return (
           <div
             key={s.id}
-            className="my-[18px] overflow-hidden rounded-xl border border-line bg-card transition-colors hover:border-blue/50"
+            id={`series-${s.id}`}
+            className="my-[18px] scroll-mt-20 overflow-hidden rounded-xl border border-line bg-card transition-colors hover:border-blue/50"
           >
             {/* 卡头：编号 + 简介 + 进度格 + 状态 */}
             <div className="flex gap-[18px] border-b border-line px-6 pt-[22px] pb-[18px]">
@@ -54,6 +88,14 @@ export default function Series() {
               <div className="flex-1">
                 <h2 className="mb-1.5 text-[21px] font-bold">{s.name}</h2>
                 <p className="max-w-[640px] text-[13.5px] leading-[1.8] text-muted-foreground">{s.description}</p>
+                {qaByCategory.get(s.name) && (
+                  <Link
+                    to={`/qa?set=${qaByCategory.get(s.name)!.id}`}
+                    className="mt-2 inline-flex items-center gap-1 rounded-full border border-purple/40 bg-purple/10 px-2.5 py-0.5 font-mono text-[11px] text-purple transition-colors hover:bg-purple hover:text-white"
+                  >
+                    题库 · {qaByCategory.get(s.name)!.item_count ?? '?'} 题 →
+                  </Link>
+                )}
                 {(s.lessons?.length ?? 0) > 0 && (
                   <p className="mt-1 font-mono text-[11px] text-muted-foreground">
                     课节进度 {s.done_count ?? 0} / {s.lessons!.length}
