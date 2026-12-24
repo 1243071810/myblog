@@ -1,10 +1,10 @@
 // 【组件】选题卡导语紫卡：详情页 / 编辑台共用（同一套样式，避免各处漂移）。
 // 数据来自 agent_topic（Agent 成文稿）或正文 :::card（AI 起草稿走 markdown 渲染，不用本组件）。
 export interface LeadTopic {
-  angle?: string
-  scenarios?: string
-  payoff?: string
-  audience?: string
+  angle?: string | null
+  scenarios?: string | null
+  payoff?: string | null
+  audience?: string | null
   keywords?: string[]
 }
 
