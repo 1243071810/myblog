@@ -132,8 +132,14 @@ export default function Write() {
   for (const p of currentSeries?.posts ?? []) {
     if (p.series_order != null && p.id !== postId) orderOccupied.set(p.series_order, p.title)
   }
+  // 空位提示用系列课节名（第 n 篇 ≈ 第 n 节课），写什么一目了然
+  const lessonBySlot = new Map<number, string>()
+  ;(currentSeries?.lessons ?? [])
+    .slice()
+    .sort((a, b) => a.sort - b.sort)
+    .forEach((l, i) => lessonBySlot.set(i + 1, l.title))
   const orderSlots =
-    Math.max(currentSeries?.planned ?? 0, ...orderOccupied.keys(), Number(seriesOrder) || 0, 0) + 1
+    Math.max(currentSeries?.planned ?? 0, ...orderOccupied.keys(), ...lessonBySlot.keys(), Number(seriesOrder) || 0, 0) + 1
 
   // 编辑模式：载入旧文回填（含分类、标签）
   useEffect(() => {
@@ -378,7 +384,7 @@ export default function Write() {
                 <option value="">自动（按时间排）</option>
                 {Array.from({ length: orderSlots }, (_, n) => n + 1).map((n) => (
                   <option key={n} value={String(n)}>
-                    第 {n} 篇 · {orderOccupied.get(n) ?? '空位'}
+                    第 {n} 篇 · {orderOccupied.get(n) ?? lessonBySlot.get(n) ?? '空位'}
                   </option>
                 ))}
               </select>
