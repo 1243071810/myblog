@@ -15,7 +15,7 @@ export default function Qa() {
   })
   const sets = setsData?.list ?? []
   const [activeId, setActiveId] = useState<number | null>(null)
-  const [openId, setOpenId] = useState<number | null>(null)
+  const [openIds, setOpenIds] = useState<Set<number>>(new Set())
 
   // 优先级：手选 > URL 深链（/qa?set=5）> 第一套
   const currentId = activeId ?? setFromUrl ?? sets[0]?.id ?? null
@@ -27,12 +27,28 @@ export default function Qa() {
   })
 
   const categories = [...new Set(sets.map((s) => s.category || '未分类'))]
+  const allOpen = detail != null && detail.items.length > 0 && detail.items.every((it) => openIds.has(it.id))
+
+  const toggle = (id: number) => {
+    setOpenIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
 
   return (
     <div className="mx-auto max-w-[880px] px-6 py-12">
+      {/* 头部 */}
       <div>
         <p className="font-mono text-sm text-muted-foreground">$ cat qa/*.md</p>
-        <h1 className="mt-2 text-3xl font-extrabold tracking-tight">题库</h1>
+        <div className="mt-2 flex items-center gap-3">
+          <h1 className="text-3xl font-extrabold tracking-tight">题库</h1>
+          <span className="rounded-full border border-purple/40 bg-purple/10 px-2.5 py-0.5 font-mono text-[11px] text-purple">
+            {sets.reduce((n, s) => n + (s.item_count ?? 0), 0)} 题
+          </span>
+        </div>
         <p className="mt-1.5 text-[13px] text-muted-foreground">
           面试卡速查：Q + 一句话答 + 项目例子 + 常见追问。点题目展开，再点收起。
         </p>
@@ -50,7 +66,10 @@ export default function Qa() {
               <button
                 key={c}
                 type="button"
-                onClick={() => setActiveId(inCat[0].id)}
+                onClick={() => {
+                  setActiveId(inCat[0].id)
+                  setOpenIds(new Set())
+                }}
                 className={`cursor-pointer rounded-full border px-3 py-1 font-mono text-[12px] transition-colors ${
                   active
                     ? 'border-purple bg-purple/10 text-purple'
@@ -65,25 +84,37 @@ export default function Qa() {
       )}
 
       {/* 题集切换 */}
-      <div className="mt-5 flex flex-wrap gap-2">
-        {sets.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            onClick={() => {
-              setActiveId(s.id)
-              setOpenId(null)
-            }}
-            className={`cursor-pointer rounded-md border px-3.5 py-2 text-left text-[13px] transition-colors ${
-              s.id === currentId
-                ? 'border-green bg-green/10 text-foreground'
-                : 'border-line bg-card text-muted-foreground hover:border-green hover:text-foreground'
-            }`}
-          >
-            {s.title}
-            <span className="ml-2 font-mono text-[11px] opacity-70">{s.item_count ?? '?'} 题</span>
-          </button>
-        ))}
+      <div className="mt-5 grid grid-cols-1 gap-2.5 min-[560px]:grid-cols-2">
+        {sets.map((s) => {
+          const on = s.id === currentId
+          return (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => {
+                setActiveId(s.id)
+                setOpenIds(new Set())
+              }}
+              className={`cursor-pointer rounded-xl border px-4 py-3 text-left transition-colors ${
+                on
+                  ? 'border-green bg-green/8 shadow-[0_0_0_1px_var(--green)]'
+                  : 'border-line bg-card hover:border-green/60'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className={`text-[14px] font-semibold ${on ? 'text-foreground' : 'text-muted-foreground'}`}>
+                  {s.title}
+                </span>
+                <span className={`shrink-0 font-mono text-[11px] ${on ? 'text-green' : 'text-muted-foreground/70'}`}>
+                  {s.item_count ?? '?'} 题
+                </span>
+              </div>
+              {s.category && (
+                <p className="mt-1 font-mono text-[11px] text-muted-foreground/70">#{s.category}</p>
+              )}
+            </button>
+          )
+        })}
       </div>
 
       {/* 导语 + 面试卡 */}
@@ -91,50 +122,91 @@ export default function Qa() {
         <>
           {detail.intro && (
             <div className="mt-8 rounded-xl border-l-[3px] border-purple bg-purple/8 px-4 py-3.5">
-              <p className="text-[14.5px] leading-relaxed text-foreground">{detail.intro}</p>
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-purple">导读</p>
+              <p className="mt-1.5 text-[14.5px] leading-relaxed text-foreground">{detail.intro}</p>
               <p className="mt-2 font-mono text-[11px] text-muted-foreground">
                 分类：{detail.category || '未分类'} · {detail.items.length} 题
               </p>
             </div>
           )}
 
-          <div className="mt-6 flex flex-col gap-3">
+          {/* 工具行：计数 + 全部展开/收起 */}
+          <div className="mt-6 flex items-center justify-between">
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+              questions · {detail.items.length}
+            </p>
+            <button
+              type="button"
+              onClick={() =>
+                setOpenIds(allOpen ? new Set() : new Set(detail.items.map((it) => it.id)))
+              }
+              className="cursor-pointer rounded-full border border-line px-3 py-1 font-mono text-[11px] text-muted-foreground transition-colors hover:border-purple hover:text-purple"
+            >
+              {allOpen ? '全部收起' : '全部展开'}
+            </button>
+          </div>
+
+          <div className="mt-3 flex flex-col gap-2.5">
             {detail.items.map((it, i) => {
-              const open = openId === it.id
+              const open = openIds.has(it.id)
               return (
-                <div key={it.id} className="rounded-xl border border-line bg-card">
+                <div
+                  key={it.id}
+                  className={`overflow-hidden rounded-xl border bg-card transition-colors ${
+                    open ? 'border-purple/50' : 'border-line hover:border-purple/40'
+                  }`}
+                >
                   <button
                     type="button"
-                    onClick={() => setOpenId(open ? null : it.id)}
-                    className="flex w-full cursor-pointer items-start gap-3 px-4 py-3.5 text-left"
+                    onClick={() => toggle(it.id)}
+                    className="flex w-full cursor-pointer items-start gap-3.5 px-4 py-3.5 text-left"
                   >
-                    <span className="mt-[2px] font-mono text-[12px] text-purple">
+                    <span
+                      className={`mt-[1px] flex h-6 w-6 shrink-0 items-center justify-center rounded-md font-mono text-[11px] transition-colors ${
+                        open ? 'bg-purple text-white' : 'bg-purple/10 text-purple'
+                      }`}
+                    >
                       {String(i + 1).padStart(2, '0')}
                     </span>
                     <span className="flex-1 text-[15px] font-semibold leading-relaxed">{it.question}</span>
-                    <span className="mt-[2px] font-mono text-[11px] text-muted-foreground">{open ? '−' : '+'}</span>
+                    <span
+                      className={`mt-1 font-mono text-[13px] text-muted-foreground transition-transform ${
+                        open ? 'rotate-180' : ''
+                      }`}
+                    >
+                      ▾
+                    </span>
                   </button>
                   {open && (
-                    <div className="border-t border-line px-4 py-3.5">
+                    <div className="border-t border-line px-4 py-4">
                       {it.answer && (
-                        <p className="text-[13.5px] leading-[1.9] text-foreground">
-                          <span className="mr-1.5 font-mono text-[11px] text-green">一句话答：</span>
-                          {it.answer}
-                        </p>
+                        <div>
+                          <span className="inline-block rounded border border-green/40 bg-green/10 px-1.5 py-0.5 font-mono text-[10px] tracking-wide text-green">
+                            一句话答
+                          </span>
+                          <p className="mt-1.5 text-[13.5px] leading-[1.95] text-foreground">{it.answer}</p>
+                        </div>
                       )}
                       {it.example && (
-                        <p className="mt-2.5 text-[13px] leading-[1.85] text-muted-foreground">
-                          <span className="mr-1.5 font-mono text-[11px] text-orange">项目例子：</span>
-                          {it.example}
-                        </p>
+                        <div className="mt-3.5">
+                          <span className="inline-block rounded border border-orange/40 bg-orange/10 px-1.5 py-0.5 font-mono text-[10px] tracking-wide text-orange">
+                            项目例子
+                          </span>
+                          <p className="mt-1.5 rounded-md bg-card2 px-3 py-2 text-[13px] leading-[1.85] text-muted-foreground">
+                            {it.example}
+                          </p>
+                        </div>
                       )}
                       {it.followups.length > 0 && (
-                        <div className="mt-2.5">
-                          <span className="font-mono text-[11px] text-purple">常见追问：</span>
-                          <ul className="mt-1 flex flex-col gap-1">
+                        <div className="mt-3.5">
+                          <span className="inline-block rounded border border-purple/40 bg-purple/10 px-1.5 py-0.5 font-mono text-[10px] tracking-wide text-purple">
+                            常见追问
+                          </span>
+                          <ul className="mt-1.5 flex flex-col gap-1">
                             {it.followups.map((f, j) => (
-                              <li key={j} className="text-[13px] leading-[1.8] text-muted-foreground">
-                                · {f}
+                              <li key={j} className="flex gap-2 text-[13px] leading-[1.8] text-muted-foreground">
+                                <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-purple/60" />
+                                {f}
                               </li>
                             ))}
                           </ul>
