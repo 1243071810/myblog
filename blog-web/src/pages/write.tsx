@@ -126,6 +126,14 @@ export default function Write() {
   const { data: tagData } = useTags()
   const { data: seriesData } = useSeries()
   const seriesList = seriesData?.list ?? []
+  // 序号槽位：选中系列后可下拉选择（标注空位/被谁占用，不含当前编辑这篇）
+  const currentSeries = seriesList.find((s) => s.id === seriesId)
+  const orderOccupied = new Map<number, string>()
+  for (const p of currentSeries?.posts ?? []) {
+    if (p.series_order != null && p.id !== postId) orderOccupied.set(p.series_order, p.title)
+  }
+  const orderSlots =
+    Math.max(currentSeries?.planned ?? 0, ...orderOccupied.keys(), Number(seriesOrder) || 0, 0) + 1
 
   // 编辑模式：载入旧文回填（含分类、标签）
   useEffect(() => {
@@ -362,13 +370,18 @@ export default function Write() {
           {seriesId != null && (
             <>
               <span className="tracking-[0.16em]">序号</span>
-              <input
+              <select
                 value={seriesOrder}
                 onChange={(e) => setSeriesOrder(e.target.value)}
-                type="number"
-                placeholder="可空"
-                className="w-16 rounded-full border border-line bg-background px-2.5 py-0.5 font-mono text-[11px] text-foreground outline-none placeholder:text-muted-foreground"
-              />
+                className="cursor-pointer rounded-full border border-line bg-background px-2.5 py-0.5 font-mono text-[11px] text-foreground outline-none"
+              >
+                <option value="">自动（按时间排）</option>
+                {Array.from({ length: orderSlots }, (_, n) => n + 1).map((n) => (
+                  <option key={n} value={String(n)}>
+                    第 {n} 篇 · {orderOccupied.get(n) ?? '空位'}
+                  </option>
+                ))}
+              </select>
               <button
                 type="button"
                 onClick={() => {
@@ -381,7 +394,7 @@ export default function Write() {
               </button>
             </>
           )}
-          <span className="ml-auto">选了系列后，文章会出现在 /series 对应专栏的目录里 · 序号空则按时间排</span>
+          <span className="ml-auto">选了系列后，文章会出现在 /series 对应专栏的目录里 · 序号选「自动」则按时间排</span>
         </div>
       )}
 
