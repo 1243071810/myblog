@@ -7,6 +7,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { createPost, updatePost } from '@/api/posts'
 import { createTil, updateTil } from '@/api/tils'
 import { usePost } from '@/hooks/use-posts'
+import AgentLead from '@/components/agent-lead'
 import { useTil } from '@/hooks/use-tils'
 import { useTags } from '@/hooks/use-catalog'
 import MarkdownView from '@/components/markdown-view'
@@ -324,6 +325,13 @@ export default function Write() {
           {isTil ? '⚡ TIL · 建议 280 字以内，写长了就该写成文章 · 发布即双端可见' : '分类用于筛选与归档 · 标签最多 3 个'}
         </span>
       </div>
+
+      {/* Agent 稿的选题卡导语（存库字段，不在正文里）——编辑/预览同见，和详情页同款紫卡 */}
+      {postData?.agent_topic && (
+        <div className="px-6 pt-5">
+          <AgentLead topic={postData.agent_topic} />
+        </div>
+      )}
 
       {/* 双栏：编辑 / 预览 */}
       <div className="grid min-h-0 flex-1 grid-cols-1 min-[880px]:grid-cols-2">
