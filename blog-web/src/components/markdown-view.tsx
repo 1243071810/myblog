@@ -73,7 +73,7 @@ function CodeBlock({ node, children, ...props }: React.ComponentProps<'pre'> & {
   )
 }
 
-// 提示块：正文里用 :::tip / :::warn / :::bug 包住一段 Markdown
+// 提示块：正文里用 :::tip / :::warn / :::bug 包住一段 Markdown；:::card 是选题卡导语（同详情页 agent_lead 紫卡样式）
 const CALLOUTS: Record<string, { label: string; cls: string }> = {
   tip: {
     label: '💡 TIP',
@@ -122,7 +122,7 @@ interface Part {
 
 function splitCallouts(markdown: string): Part[] {
   const parts: Part[] = []
-  const re = /^:::(tip|warn|bug)\s*\n([\s\S]*?)\n:::\s*$/gm
+  const re = /^:::(tip|warn|bug|card)\s*\n([\s\S]*?)\n:::\s*$/gm
   let last = 0
   let m: RegExpExecArray | null
   while ((m = re.exec(markdown))) {
@@ -150,6 +150,52 @@ export default function MarkdownView({ content }: { content: string }) {
             >
               {part.body}
             </ReactMarkdown>
+          )
+        }
+        if (part.type === 'card') {
+          // 选题卡导语：和 post-detail 的 agent_lead 同款紫卡（angle 加粗 + 橙/绿标签 + 写给行）
+          const lines = part.body
+            .split('\n')
+            .map((l) => l.trim())
+            .filter(Boolean)
+          return (
+            <div key={i} className="mb-6 rounded-xl border-l-[3px] border-purple bg-purple/8 px-4 py-3.5">
+              {lines.map((line, j) => {
+                const m = line.match(/^(用在哪|读完能|写给)：([\s\S]*)$/)
+                if (m) {
+                  if (m[1] === '写给') {
+                    return (
+                      <p key={j} className="mt-2 font-mono text-[11px] text-muted-foreground">
+                        写给：{m[2]}
+                      </p>
+                    )
+                  }
+                  return (
+                    <p
+                      key={j}
+                      className={`${m[1] === '读完能' ? 'mt-1' : 'mt-2'} text-[13px] leading-[1.85] text-muted-foreground`}
+                    >
+                      <span className={`font-mono text-[11px] ${m[1] === '用在哪' ? 'text-orange' : 'text-green'}`}>
+                        {m[1]}：
+                      </span>
+                      {m[2]}
+                    </p>
+                  )
+                }
+                return (
+                  <p
+                    key={j}
+                    className={
+                      j === 0
+                        ? 'text-[14.5px] font-semibold leading-relaxed text-foreground'
+                        : 'mt-2 text-[13px] leading-[1.85] text-muted-foreground'
+                    }
+                  >
+                    {line}
+                  </p>
+                )
+              })}
+            </div>
           )
         }
         const style = CALLOUTS[part.type ?? 'tip']

@@ -117,17 +117,46 @@ function renderInline(text: string): ReactNode[] {
   return out
 }
 
-// 提示块三色（和 web 版 markdown-view 的 CALLOUTS 同款）
+// 提示块三色（和 web 版 markdown-view 的 CALLOUTS 同款）；card=选题卡导语紫卡
 const CALLOUTS: Record<string, { label: string; cls: string }> = {
   tip: { label: '💡 TIP', cls: 'callout-tip' },
   warn: { label: '⚠ WARNING', cls: 'callout-warn' },
   bug: { label: '🐞 BUG', cls: 'callout-bug' },
+  card: { label: '', cls: 'callout-card' },
 }
 
 function renderBlocks(blocks: MdBlock[], idMap: Map<MdBlock, string>) {
   return blocks.map((b, i) => {
     if (b.type === 'callout') {
       const meta = CALLOUTS[b.calloutType ?? 'tip']
+      if (b.calloutType === 'card') {
+        // 选题卡导语：angle 加粗 + 用在哪/读完能/写给（对齐 web agent_lead 紫卡）
+        const lines = (b.children ?? [])
+          .map((c) => (c.text ?? '').trim())
+          .filter(Boolean)
+        return (
+          <View key={i} className={`callout ${meta.cls}`}>
+            {lines.map((line, j) => {
+              const m = line.match(/^(用在哪|读完能|写给)：([\s\S]*)$/)
+              if (m) {
+                const lblCls = m[1] === '用在哪' ? 'card-lbl-orange' : m[1] === '读完能' ? 'card-lbl-green' : 'card-lbl-muted'
+                const lineCls = m[1] === '写给' ? 'card-write' : 'card-line'
+                return (
+                  <Text key={j} className={lineCls}>
+                    <Text className={lblCls}>{m[1]}：</Text>
+                    {m[2]}
+                  </Text>
+                )
+              }
+              return (
+                <Text key={j} className={j === 0 ? 'card-angle' : 'card-line'}>
+                  {line}
+                </Text>
+              )
+            })}
+          </View>
+        )
+      }
       return (
         <View key={i} className={`callout ${meta.cls}`}>
           <Text className="callout-label">{meta.label}</Text>

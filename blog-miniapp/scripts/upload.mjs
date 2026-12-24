@@ -42,14 +42,25 @@ const project = new ci.Project({
 })
 
 console.log(`[upload] 上传 v${version}（${mode}）：${desc}`)
-const result = await ci.upload({
-  project,
-  version,
-  desc,
-  setting: { es6: true, minifyWXML: true, minifyWXSS: true, minifyJS: true },
-  onProgressUpdate: (t) => {
-    if (t._msg) console.log(`  ${t._msg}`)
-  },
-})
+// 保活：miniprogram-ci 的上传 promise 在 Node 24 下偶发"事件循环排空提前退出"（unsettled await），
+// 用定时器吊住进程；再加 120s 超时兜底，避免无限卡死。
+const keepalive = setInterval(() => {}, 1000)
+let result
+try {
+  result = await Promise.race([
+    ci.upload({
+      project,
+      version,
+      desc,
+      setting: { es6: true, minifyWXML: true, minifyWXSS: true, minifyJS: true },
+      onProgressUpdate: (t) => {
+        if (t && t._msg) console.log(`  ${t._msg}`)
+      },
+    }),
+    new Promise((_, reject) => setTimeout(() => reject(new Error('上传超时（120s）')), 120_000)),
+  ])
+} finally {
+  clearInterval(keepalive)
+}
 console.log('[upload] 完成:', JSON.stringify(result))
 console.log('[upload] 下一步：mp 后台「管理 → 版本管理」把开发版本设为体验版，或直接提交审核')

@@ -129,6 +129,49 @@
 .callout-bug .callout-label {
   color: var(--pink);
 }
+/* 选题卡导语紫卡（对齐 web post-detail 的 agent_lead） */
+.callout-card {
+  border-color: rgba(163, 113, 247, 0.45);
+  border-left-width: 6px;
+  background: rgba(163, 113, 247, 0.08);
+  padding: 22px 26px;
+}
+.card-angle {
+  display: block;
+  font-size: 29px;
+  font-weight: 700;
+  line-height: 1.7;
+  color: var(--text);
+}
+.card-line {
+  display: block;
+  font-size: 26px;
+  line-height: 1.8;
+  color: var(--muted);
+  margin-top: 10px;
+}
+.card-write {
+  display: block;
+  font-family: monospace;
+  font-size: 22px;
+  color: var(--muted);
+  margin-top: 12px;
+}
+.card-lbl-orange {
+  color: var(--orange);
+  font-family: monospace;
+  font-size: 22px;
+}
+.card-lbl-green {
+  color: var(--green);
+  font-family: monospace;
+  font-size: 22px;
+}
+.card-lbl-muted {
+  color: var(--muted);
+  font-family: monospace;
+  font-size: 22px;
+}
 /* 提示块里的段落紧凑一点 */
 .callout .p {
   margin: 8px 0;

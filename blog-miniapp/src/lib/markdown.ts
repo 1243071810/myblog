@@ -7,7 +7,7 @@ export interface MdBlock {
   text?: string // 标题/段落/列表的富文本；pre 时是语言名
   code?: string // pre 的代码内容
   // 提示块（:::tip / :::warn / :::bug）：内容再解析成子块，渲染时套三色容器
-  calloutType?: 'tip' | 'warn' | 'bug'
+  calloutType?: 'tip' | 'warn' | 'bug' | 'card'
   // 表格：| 表头 | 表头 | + 分隔行 + 数据行；单元格文本仍走行内渲染
   table?: { head: string[]; rows: string[][] }
   // 有序列表：连续 1. 2. 行合并
@@ -28,8 +28,8 @@ export function parseMarkdown(src: string): MdBlock[] {
       i++
       continue
     }
-    // 提示块：:::tip / :::warn / :::bug 开头，::: 单独一行结束（和 web 版同方言）
-    const callout = line.match(/^:::(tip|warn|bug)\s*$/)
+    // 提示块：:::tip / :::warn / :::bug / :::card 开头，::: 单独一行结束（和 web 版同方言；card=选题卡导语）
+    const callout = line.match(/^:::(tip|warn|bug|card)\s*$/)
     if (callout) {
       const buf: string[] = []
       i++
