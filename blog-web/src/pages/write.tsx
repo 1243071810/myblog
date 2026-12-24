@@ -75,7 +75,8 @@ export default function Write() {
   const [category, setCategory] = useState<string | null>(null)
   const [tags, setTags] = useState<string[]>([])
   const [seriesId, setSeriesId] = useState<number | null>(null) // 归属系列（可选，挂进 /series 专栏）
-  const [seriesOrder, setSeriesOrder] = useState('') // 系列内序号（可空，空则按时间排）
+  const [seriesOrder, setSeriesOrder] = useState('') // 系列内槽位（可空，空则按时间排）
+  const [seriesRole, setSeriesRole] = useState<'main' | 'extra'>('main') // 主篇（一槽一篇）/ 扩展篇（同槽可挂多篇）
   const [sourceUrl, setSourceUrl] = useState('')
   const [preview, setPreview] = useState('')
   const [savedAt, setSavedAt] = useState<string | null>(null)
@@ -126,11 +127,14 @@ export default function Write() {
   const { data: tagData } = useTags()
   const { data: seriesData } = useSeries()
   const seriesList = seriesData?.list ?? []
-  // 序号槽位：选中系列后可下拉选择（标注空位/被谁占用，不含当前编辑这篇）
+  // 序号槽位：选中系列后可下拉选择。一槽一篇主篇（被占禁选），扩展篇可挂到任意槽
   const currentSeries = seriesList.find((s) => s.id === seriesId)
-  const orderOccupied = new Map<number, string>()
+  const slotMain = new Map<number, string>() // 槽位 → 主篇标题
+  const slotExtras = new Map<number, number>() // 槽位 → 扩展篇数
   for (const p of currentSeries?.posts ?? []) {
-    if (p.series_order != null && p.id !== postId) orderOccupied.set(p.series_order, p.title)
+    if (p.series_order == null || p.id === postId) continue
+    if ((p.series_role ?? 'main') === 'main') slotMain.set(p.series_order, p.title)
+    else slotExtras.set(p.series_order, (slotExtras.get(p.series_order) ?? 0) + 1)
   }
   // 空位提示用系列课节名（第 n 篇 ≈ 第 n 节课），写什么一目了然
   const lessonBySlot = new Map<number, string>()
@@ -139,7 +143,14 @@ export default function Write() {
     .sort((a, b) => a.sort - b.sort)
     .forEach((l, i) => lessonBySlot.set(i + 1, l.title))
   const orderSlots =
-    Math.max(currentSeries?.planned ?? 0, ...orderOccupied.keys(), ...lessonBySlot.keys(), Number(seriesOrder) || 0, 0) + 1
+    Math.max(
+      currentSeries?.planned ?? 0,
+      ...slotMain.keys(),
+      ...slotExtras.keys(),
+      ...lessonBySlot.keys(),
+      Number(seriesOrder) || 0,
+      0,
+    ) + 1
 
   // 编辑模式：载入旧文回填（含分类、标签）
   useEffect(() => {
@@ -150,6 +161,7 @@ export default function Write() {
       setTags(postData.tags ?? [])
       setSeriesId(postData.series_id ?? null)
       setSeriesOrder(postData.series_order != null ? String(postData.series_order) : '')
+      setSeriesRole(postData.series_role === 'extra' ? 'extra' : 'main')
     }
   }, [postData])
 
@@ -221,6 +233,7 @@ export default function Write() {
         category,
         series_id: seriesId,
         series_order: seriesOrder.trim() ? Number(seriesOrder) : null,
+        series_role: seriesRole,
       }
       if (isEdit) {
         await updatePost(postId, input)
@@ -375,6 +388,22 @@ export default function Write() {
           </select>
           {seriesId != null && (
             <>
+              <span className="tracking-[0.16em]">身份</span>
+              {(['main', 'extra'] as const).map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => setSeriesRole(r)}
+                  className={`cursor-pointer rounded-full border px-2.5 py-0.5 font-mono text-[11px] transition-colors ${
+                    seriesRole === r
+                      ? 'border-green bg-green/12 text-green'
+                      : 'border-line text-muted-foreground hover:border-green hover:text-green'
+                  }`}
+                  title={r === 'main' ? '课后主篇：一个槽位只允许一篇' : '扩展篇：同槽可挂多篇，跟随主篇'}
+                >
+                  {r === 'main' ? '主篇' : '扩展篇'}
+                </button>
+              ))}
               <span className="tracking-[0.16em]">序号</span>
               <select
                 value={seriesOrder}
@@ -382,11 +411,21 @@ export default function Write() {
                 className="cursor-pointer rounded-full border border-line bg-background px-2.5 py-0.5 font-mono text-[11px] text-foreground outline-none"
               >
                 <option value="">自动（按时间排）</option>
-                {Array.from({ length: orderSlots }, (_, n) => n + 1).map((n) => (
-                  <option key={n} value={String(n)}>
-                    第 {n} 篇 · {orderOccupied.get(n) ?? lessonBySlot.get(n) ?? '空位'}
-                  </option>
-                ))}
+                {Array.from({ length: orderSlots }, (_, n) => n + 1).map((n) => {
+                  const mainTitle = slotMain.get(n)
+                  const extras = slotExtras.get(n) ?? 0
+                  // 主篇模式：已有主篇的槽位禁选（一槽一篇）；扩展篇：任意槽可挂
+                  const blocked = seriesRole === 'main' && mainTitle != null
+                  const label =
+                    mainTitle != null
+                      ? `第 ${n} 篇 · ${seriesRole === 'extra' ? `扩展到《${mainTitle}》下` : `主篇《${mainTitle}》已占`}${extras ? ` · 已有扩展 ${extras} 篇` : ''}`
+                      : `第 ${n} 篇 · ${lessonBySlot.get(n) ?? '空位'}${extras ? ` · 已有扩展 ${extras} 篇` : ''}`
+                  return (
+                    <option key={n} value={String(n)} disabled={blocked}>
+                      {label}
+                    </option>
+                  )
+                })}
               </select>
               <button
                 type="button"
@@ -400,7 +439,7 @@ export default function Write() {
               </button>
             </>
           )}
-          <span className="ml-auto">选了系列后，文章会出现在 /series 对应专栏的目录里 · 序号选「自动」则按时间排</span>
+          <span className="ml-auto">一槽一篇主篇 · 扩展篇同槽跟随主篇 · 序号选「自动」按时间排</span>
         </div>
       )}
 

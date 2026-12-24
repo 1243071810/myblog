@@ -24,6 +24,7 @@ export interface CreatePostInput {
   tags?: string[]
   series_id?: number | null
   series_order?: number | null
+  series_role?: 'main' | 'extra' | null
 }
 
 export function createPost(input: CreatePostInput) {

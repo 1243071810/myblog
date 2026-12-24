@@ -150,23 +150,31 @@ export default function Series() {
               </div>
             </div>
 
-            {/* 系列内目录 */}
+            {/* 系列内目录：主篇正常排，扩展篇缩进 + 徽章跟随（同槽多篇） */}
             <div>
-              {s.posts.map((p) => (
-                <Link
-                  key={p.id}
-                  to={`/posts/${p.id}`}
-                  className="flex items-center gap-3.5 border-b border-line px-6 py-[11px] pl-16 text-sm transition-colors last:border-b-0 hover:bg-card2 hover:text-blue"
-                >
-                  <span className="w-[68px] shrink-0 font-mono text-[11px] text-muted-foreground">
-                    {p.created_at.slice(5, 10)}
-                  </span>
-                  <span className="flex-1">{p.title}</span>
-                  <span className="font-mono text-[10.5px] text-muted-foreground">
-                    {p.reading_minutes != null ? `${p.reading_minutes} min` : ''}
-                  </span>
-                </Link>
-              ))}
+              {s.posts.map((p) => {
+                const isExtra = p.series_role === 'extra'
+                return (
+                  <Link
+                    key={p.id}
+                    to={`/posts/${p.id}`}
+                    className={`flex items-center gap-3.5 border-b border-line px-6 py-[11px] text-sm transition-colors last:border-b-0 hover:bg-card2 hover:text-blue ${isExtra ? 'pl-24' : 'pl-16'}`}
+                  >
+                    <span className="w-[68px] shrink-0 font-mono text-[11px] text-muted-foreground">
+                      {p.created_at.slice(5, 10)}
+                    </span>
+                    {isExtra && (
+                      <span className="shrink-0 rounded border border-purple/40 bg-purple/10 px-1.5 font-mono text-[10px] text-purple">
+                        扩展
+                      </span>
+                    )}
+                    <span className="flex-1">{p.title}</span>
+                    <span className="font-mono text-[10.5px] text-muted-foreground">
+                      {p.reading_minutes != null ? `${p.reading_minutes} min` : ''}
+                    </span>
+                  </Link>
+                )
+              })}
               {s.posts.length === 0 && (
                 <div className="px-6 py-4 pl-16 text-sm text-muted-foreground">这个系列还没有文章</div>
               )}

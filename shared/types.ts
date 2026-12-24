@@ -23,6 +23,8 @@ export interface Post extends PostListItem {
   status: string
   series_id: number | null
   series_order: number | null
+  /** 系列内角色：main=课后主篇（一槽一篇）/ extra=扩展篇（同槽可挂多篇） */
+  series_role?: 'main' | 'extra' | null
   /** 我赞过/藏过（未登录恒 false） */
   liked: boolean
   favorited: boolean
@@ -93,6 +95,8 @@ export interface SeriesPost {
   reading_minutes: number | null
   created_at: string
   series_order: number | null
+  /** 系列内角色：main=课后主篇（一槽一篇）/ extra=扩展篇 */
+  series_role?: 'main' | 'extra' | null
 }
 
 export interface Series {

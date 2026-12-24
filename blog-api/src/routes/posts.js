@@ -267,7 +267,7 @@ router.get('/:id', optionalAuth, (req, res) => {
 
 // 发布文章（需登录 + 站主白名单）
 router.post('/', auth, ownerOnly, (req, res) => {
-    const { title, content, summary, reading_minutes, status, tags, category, series_id, series_order } = req.body || {};
+    const { title, content, summary, reading_minutes, status, tags, category, series_id, series_order, series_role } = req.body || {};
     if (!title || !content) return res.status(400).json({ message: '标题和内容不能为空' });
     // 分类只认白名单里的四个；传了别的 → 400 提醒，不静默丢弃
     if (category != null && !CATEGORIES.includes(category)) {
@@ -278,8 +278,8 @@ router.post('/', auth, ownerOnly, (req, res) => {
     const minutes = reading_minutes ?? Math.max(1, Math.ceil(content.length / 400));
     // status 只认 'draft'，传了别的（包括不传）一律按已发布处理
     const postStatus = status === 'draft' ? 'draft' : 'published';
-    const result = db.prepare('INSERT INTO posts (title, content, summary, reading_minutes, status, category, author_id, series_id, series_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(title, content, summary ?? null, minutes, postStatus, category ?? null, req.user.id, series_id ?? null, series_order ?? null);
+    const result = db.prepare("INSERT INTO posts (title, content, summary, reading_minutes, status, category, author_id, series_id, series_order, series_role) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, 'main'))")
+        .run(title, content, summary ?? null, minutes, postStatus, category ?? null, req.user.id, series_id ?? null, series_order ?? null, series_role ?? null);
     const id = Number(result.lastInsertRowid);
 
     setPostTags(id, normalizeTags(tags, 3));   // 标签 ≤ 3（设计稿约定）
@@ -304,17 +304,18 @@ router.put('/:id', auth, ownerOnly, (req, res) => {
         return res.status(400).json({ message: '分类只能是 frontend / backend / ai / engineering' });
     }
     // 解构时给默认值 = "请求里没传这个字段就沿用数据库里的旧值"（只改标题时正文不动）
-    const { title = post.title, content = post.content, summary = post.summary, reading_minutes, status, tags, category, series_id, series_order } = req.body || {};
+    const { title = post.title, content = post.content, summary = post.summary, reading_minutes, status, tags, category, series_id, series_order, series_role } = req.body || {};
     const minutes = reading_minutes ?? Math.max(1, Math.ceil(content.length / 400));
     // status 只在明确传了 draft/published 时才改，防止乱传值把状态搞坏
     const postStatus = status === 'draft' || status === 'published' ? status : post.status;
     // series_id/series_order/category 同理：没传就沿用旧值（undefined 时取旧值；显式传 null 可清空）
     const sid = series_id === undefined ? post.series_id : series_id;
     const sorder = series_order === undefined ? post.series_order : series_order;
+    const srole = series_role === undefined ? post.series_role : series_role;
     const cat = category === undefined ? post.category : category;
     // ai_questions 一并清空：文章改了，旧的出题缓存就过时了（下次点出题重新生成）
-    db.prepare("UPDATE posts SET title = ?, content = ?, summary = ?, reading_minutes = ?, status = ?, category = ?, series_id = ?, series_order = ?, ai_questions = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
-        .run(title, content, summary ?? null, minutes, postStatus, cat ?? null, sid ?? null, sorder ?? null, post.id);
+    db.prepare("UPDATE posts SET title = ?, content = ?, summary = ?, reading_minutes = ?, status = ?, category = ?, series_id = ?, series_order = ?, series_role = ?, ai_questions = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
+        .run(title, content, summary ?? null, minutes, postStatus, cat ?? null, sid ?? null, sorder ?? null, srole ?? 'main', post.id);
 
     if (tags !== undefined) setPostTags(post.id, normalizeTags(tags, 3));
     // 搜索索引跟着状态走：发布了才进索引，改回草稿就撤出来

@@ -12,10 +12,10 @@ const router = express.Router();
 
 // 系列内的文章（已发布），按系列顺序排。series_order 为空的按发表时间兜底。
 const POSTS_SQL = `
-    SELECT p.id, p.title, p.reading_minutes, p.created_at, p.series_order
+    SELECT p.id, p.title, p.reading_minutes, p.created_at, p.series_order, p.series_role
     FROM posts p
     WHERE p.series_id = ? AND p.status = 'published'
-    ORDER BY (p.series_order IS NULL), p.series_order, p.created_at
+    ORDER BY (p.series_order IS NULL), p.series_order, (p.series_role = 'main') DESC, p.created_at
 `;
 
 // 给一组系列配好文章 + 算进度（n / planned 的进度格）

@@ -203,6 +203,10 @@ if (!postCols.includes('series_id')) {
 if (!postCols.includes('series_order')) {
     db.exec('ALTER TABLE posts ADD COLUMN series_order INTEGER');
 }
+if (!postCols.includes('series_role')) {
+    // 系列内角色：main=课后主篇（一槽一篇）/ extra=扩展篇（同槽可挂多篇）
+    db.exec("ALTER TABLE posts ADD COLUMN series_role TEXT DEFAULT 'main'");
+}
 if (!postCols.includes('category')) {
     // 分类是"筛选与归档"的粗粒度维度（frontend/backend/ai/engineering 四选一），和细粒度的 tags 并存
     db.exec('ALTER TABLE posts ADD COLUMN category TEXT');
