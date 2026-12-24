@@ -13,6 +13,7 @@ import { AI_ENTRY_ENABLED } from '../../config/release'
 import type { Post } from '../../api/types'
 import { parseMarkdown, extractHeadings } from '../../lib/markdown'
 import MdBody from '../../components/md-body'
+import AgentLead from '../../components/agent-lead'
 import { useTheme } from '../../lib/theme'
 import NavBar from '../../components/nav-bar'
 import './index.css'
@@ -287,28 +288,8 @@ export default function Detail() {
           {post && (
             <View>
 
-          {/* Agent 导语随正文滚，不钉在头 */}
-          {post.agent_topic && (
-            <View className="agent-lead">
-              {post.agent_topic.angle ? (
-                <Text className="lead-angle">{post.agent_topic.angle}</Text>
-              ) : null}
-              {post.agent_topic.scenarios ? (
-                <Text className="lead-line">用在哪：{post.agent_topic.scenarios}</Text>
-              ) : null}
-              {post.agent_topic.payoff ? (
-                <Text className="lead-line">读完能：{post.agent_topic.payoff}</Text>
-              ) : null}
-              {(post.agent_topic.audience || post.agent_topic.keywords?.length) && (
-                <Text className="lead-meta">
-                  写给：{post.agent_topic.audience || '开发者'}
-                  {post.agent_topic.keywords?.length
-                    ? ` · ${post.agent_topic.keywords.map((k) => `#${k}`).join(' ')}`
-                    : ''}
-                </Text>
-              )}
-            </View>
-          )}
+          {/* Agent 导语随正文滚，不钉在头（共用 AgentLead 组件） */}
+          {post.agent_topic && <AgentLead topic={post.agent_topic} />}
 
           {/* Markdown 正文 → rich-text（idPrefix 与大纲锚点一致） */}
           <MdBody content={post.content || ''} idPrefix="article" />

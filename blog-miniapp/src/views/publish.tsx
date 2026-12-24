@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Taro from '@tarojs/taro'
 import { View, Text, Input, Textarea, Switch } from '@tarojs/components'
 import MdBody from '../components/md-body'
+import AgentLead, { type LeadTopic } from '../components/agent-lead'
 import { createPost, fetchPost, updatePost } from '../api/posts'
 import { createTil, fetchTil, updateTil } from '../api/tils'
 import { fetchTags } from '../api/tags'
@@ -18,6 +19,7 @@ export default function Publish() {
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
   const [preview, setPreview] = useState(false) // 正文编辑/预览切换（MdBody 渲染）
+  const [lead, setLead] = useState<LeadTopic | null>(null) // Agent 稿的选题卡导语（库字段，编辑时载入）
   const [category, setCategory] = useState<string | null>(null)
   const [tagText, setTagText] = useState('')
   const [tags, setTags] = useState<string[]>([])
@@ -51,11 +53,13 @@ export default function Publish() {
           setCategory(p.category)
           setTags(p.tags ?? [])
           setPublishNow(p.status !== 'draft')
+          setLead(p.agent_topic ?? null)
         } else {
           const t = await fetchTil(e.id)
           setTitle(t.title)
           setContent(t.content)
           setTags(t.tags ?? [])
+          setLead(null)
         }
         Taro.showToast({ title: '已载入，可修改', icon: 'none' })
       } catch (err) {
@@ -217,6 +221,9 @@ export default function Publish() {
             onInput={(e) => setTitle(e.detail.value)}
           />
         </View>
+
+        {/* Agent 稿的选题卡导语（库字段不在正文里）——编辑时显示，和详情页同款紫卡 */}
+        {lead && <AgentLead topic={lead} />}
 
         <View className="field">
           <View className="label-row">
