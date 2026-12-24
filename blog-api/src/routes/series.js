@@ -56,10 +56,10 @@ function decorate(seriesRows) {
 }
 
 // 全部系列  GET /api/series
-// 有技能的系列按权重从高到低（学习路径优先），没挂技能的排后面（纯专栏）
+// 按 id 升序 = 课程学习顺序（导入时即按课程序，2026-12-24 用户拍板；之前按技能权重排会乱）
 router.get('/', (req, res) => {
-    const rows = db.prepare('SELECT * FROM series').all();
-    const list = decorate(rows).sort((a, b) => (b.max_weight || 0) - (a.max_weight || 0) || a.id - b.id);
+    const rows = db.prepare('SELECT * FROM series ORDER BY id').all();
+    const list = decorate(rows);
     res.json({ list });
 });
 
