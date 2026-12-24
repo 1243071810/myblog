@@ -1,8 +1,33 @@
-// 【页面】系列专栏：快速锚点索引 + 系列大卡（进度格 + 系列内目录 + 题库入口）。用在：路由 /series。
+// 【页面】系列专栏：快速锚点索引 + 系列大卡（课节树挂文章：主篇/扩展篇 + 题库入口）。用在：路由 /series。
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useSeries } from '@/hooks/use-catalog'
 import { fetchQaSets } from '@/api/qa'
+import type { SeriesPost } from '@/api/types'
+
+/** 系列内文章行：主篇正常排，扩展篇缩进 + 徽章 */
+function PostRow({ p }: { p: SeriesPost }) {
+  const isExtra = p.series_role === 'extra'
+  return (
+    <Link
+      to={`/posts/${p.id}`}
+      className={`flex items-center gap-3 rounded-md px-2 py-[7px] text-sm transition-colors hover:bg-card2 hover:text-blue ${isExtra ? 'ml-10' : 'ml-6'}`}
+    >
+      <span className="w-[52px] shrink-0 font-mono text-[11px] text-muted-foreground">
+        {p.created_at.slice(5, 10)}
+      </span>
+      {isExtra && (
+        <span className="shrink-0 rounded border border-purple/40 bg-purple/10 px-1.5 font-mono text-[10px] text-purple">
+          扩展
+        </span>
+      )}
+      <span className="flex-1">{p.title}</span>
+      <span className="font-mono text-[10.5px] text-muted-foreground">
+        {p.reading_minutes != null ? `${p.reading_minutes} min` : ''}
+      </span>
+    </Link>
+  )
+}
 
 export default function Series() {
   const { data, isPending, isError, error } = useSeries()
@@ -74,6 +99,23 @@ export default function Series() {
 
       {list.map((s, i) => {
         const done = s.count >= s.planned
+        // 课节树挂文章：第 n 篇 ↔ 第 n 节课；主篇在前、扩展篇跟随；超出课节/未编排的归 extraPosts
+        const lessons = (s.lessons ?? []).slice().sort((a, b) => a.sort - b.sort)
+        const postsBySlot = new Map<number, SeriesPost[]>()
+        const extraPosts: SeriesPost[] = []
+        for (const p of s.posts) {
+          const n = p.series_order
+          if (n != null && n >= 1 && n <= lessons.length) {
+            const arr = postsBySlot.get(n) ?? []
+            arr.push(p)
+            postsBySlot.set(n, arr)
+          } else {
+            extraPosts.push(p)
+          }
+        }
+        for (const arr of postsBySlot.values()) {
+          arr.sort((a, b) => ((a.series_role ?? 'main') === 'main' ? 0 : 1) - ((b.series_role ?? 'main') === 'main' ? 0 : 1))
+        }
         return (
           <div
             key={s.id}
@@ -100,18 +142,6 @@ export default function Series() {
                   <p className="mt-1 font-mono text-[11px] text-muted-foreground">
                     课节进度 {s.done_count ?? 0} / {s.lessons!.length}
                   </p>
-                )}
-                {(s.lessons?.length ?? 0) > 0 && (
-                  <ul className="mt-2 max-w-[640px] space-y-1">
-                    {s.lessons!.slice(0, 8).map((l) => (
-                      <li key={l.id} className="text-[12px] text-muted-foreground">
-                        {l.status === 'done' ? '✓' : '○'} {l.title}
-                      </li>
-                    ))}
-                    {s.lessons!.length > 8 && (
-                      <li className="text-[11px] text-muted-foreground">… 共 {s.lessons!.length} 节</li>
-                    )}
-                  </ul>
                 )}
                 {(s.skills?.length ?? 0) > 0 && (
                   <p className="mt-1 font-mono text-[11px] text-purple">
@@ -150,33 +180,43 @@ export default function Series() {
               </div>
             </div>
 
-            {/* 系列内目录：主篇正常排，扩展篇缩进 + 徽章跟随（同槽多篇） */}
+            {/* 课节树：文章长在对应课节下（主篇 + 扩展篇缩进跟随）；无课节的纯专栏直接列文章 */}
             <div>
-              {s.posts.map((p) => {
-                const isExtra = p.series_role === 'extra'
-                return (
-                  <Link
-                    key={p.id}
-                    to={`/posts/${p.id}`}
-                    className={`flex items-center gap-3.5 border-b border-line px-6 py-[11px] text-sm transition-colors last:border-b-0 hover:bg-card2 hover:text-blue ${isExtra ? 'pl-24' : 'pl-16'}`}
-                  >
-                    <span className="w-[68px] shrink-0 font-mono text-[11px] text-muted-foreground">
-                      {p.created_at.slice(5, 10)}
-                    </span>
-                    {isExtra && (
-                      <span className="shrink-0 rounded border border-purple/40 bg-purple/10 px-1.5 font-mono text-[10px] text-purple">
-                        扩展
-                      </span>
-                    )}
-                    <span className="flex-1">{p.title}</span>
-                    <span className="font-mono text-[10.5px] text-muted-foreground">
-                      {p.reading_minutes != null ? `${p.reading_minutes} min` : ''}
-                    </span>
-                  </Link>
-                )
-              })}
+              {lessons.length > 0 ? (
+                <ul>
+                  {lessons.map((l, n) => {
+                    const slot = n + 1
+                    const attached = postsBySlot.get(slot) ?? []
+                    return (
+                      <li key={l.id} className="border-b border-line px-6 py-[9px] last:border-b-0">
+                        <div className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
+                          <span className="w-[52px] shrink-0 font-mono text-[11px]">
+                            {l.status === 'done' ? '✓' : '○'}
+                          </span>
+                          <span>{l.title}</span>
+                        </div>
+                        {attached.map((p) => (
+                          <PostRow key={p.id} p={p} />
+                        ))}
+                      </li>
+                    )
+                  })}
+                </ul>
+              ) : (
+                s.posts.map((p) => <PostRow key={p.id} p={p} />)
+              )}
+              {extraPosts.length > 0 && (
+                <div className="border-t border-dashed border-line px-6 py-2">
+                  <p className="mb-1 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                    未编排 / 附加
+                  </p>
+                  {extraPosts.map((p) => (
+                    <PostRow key={p.id} p={p} />
+                  ))}
+                </div>
+              )}
               {s.posts.length === 0 && (
-                <div className="px-6 py-4 pl-16 text-sm text-muted-foreground">这个系列还没有文章</div>
+                <div className="px-6 py-4 text-sm text-muted-foreground">这个系列还没有文章</div>
               )}
             </div>
 
