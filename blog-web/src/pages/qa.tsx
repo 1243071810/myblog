@@ -14,11 +14,15 @@ export default function Qa() {
     staleTime: 5 * 60 * 1000,
   })
   const sets = setsData?.list ?? []
+  const [activeCat, setActiveCat] = useState<string | null>(null) // 分类过滤（null = 跟随深链/默认）
   const [activeId, setActiveId] = useState<number | null>(null)
   const [openIds, setOpenIds] = useState<Set<number>>(new Set())
 
-  // 优先级：手选 > URL 深链（/qa?set=5）> 第一套
-  const currentId = activeId ?? setFromUrl ?? sets[0]?.id ?? null
+  // 深链定位：/qa?set=5 → 先落到该题集的分类，再选中它（从系列页跳进来直达）
+  const linkedSet = setFromUrl != null ? sets.find((s) => s.id === setFromUrl) : undefined
+  const cat = activeCat ?? linkedSet?.category ?? (sets.length ? sets[0].category || '未分类' : null)
+  const visibleSets = sets.filter((s) => (s.category || '未分类') === cat)
+  const currentId = activeId ?? (linkedSet && (linkedSet.category || '未分类') === cat ? linkedSet.id : visibleSets[0]?.id) ?? null
   const { data: detail } = useQuery({
     queryKey: ['qa-set', currentId],
     queryFn: () => fetchQaSet(currentId!),
@@ -56,36 +60,33 @@ export default function Qa() {
 
       {isPending && <p className="mt-8 font-mono text-sm text-muted-foreground">加载中…</p>}
 
-      {/* 分类筛选 */}
+      {/* 分类过滤：选中后只显示该分类的题集 */}
       {categories.length > 1 && (
         <div className="mt-6 flex flex-wrap gap-2">
-          {categories.map((c) => {
-            const inCat = sets.filter((s) => (s.category || '未分类') === c)
-            const active = inCat.some((s) => s.id === currentId)
-            return (
-              <button
-                key={c}
-                type="button"
-                onClick={() => {
-                  setActiveId(inCat[0].id)
-                  setOpenIds(new Set())
-                }}
-                className={`cursor-pointer rounded-full border px-3 py-1 font-mono text-[12px] transition-colors ${
-                  active
-                    ? 'border-purple bg-purple/10 text-purple'
-                    : 'border-line text-muted-foreground hover:border-purple hover:text-purple'
-                }`}
-              >
-                {c}
-              </button>
-            )
-          })}
+          {categories.map((c) => (
+            <button
+              key={c}
+              type="button"
+              onClick={() => {
+                setActiveCat(c)
+                setActiveId(null)
+                setOpenIds(new Set())
+              }}
+              className={`cursor-pointer rounded-full border px-3 py-1 font-mono text-[12px] transition-colors ${
+                c === cat
+                  ? 'border-purple bg-purple/10 text-purple'
+                  : 'border-line text-muted-foreground hover:border-purple hover:text-purple'
+              }`}
+            >
+              {c}
+            </button>
+          ))}
         </div>
       )}
 
-      {/* 题集切换 */}
+      {/* 当前分类下的题集切换 */}
       <div className="mt-5 grid grid-cols-1 gap-2.5 min-[560px]:grid-cols-2">
-        {sets.map((s) => {
+        {visibleSets.map((s) => {
           const on = s.id === currentId
           return (
             <button
