@@ -99,6 +99,7 @@ export default function Write() {
     try {
       await llmDraftStream(cfg, mode, hint, {
         onTitle: (t) => setTitle(t),
+        onTags: (ts) => setTags(ts.slice(0, isTil ? 2 : 3)),
         onContent: (d) => {
           if (!started) {
             started = true

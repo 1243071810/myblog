@@ -79,6 +79,8 @@ export async function llmChat(cfg: LlmConfig, messages: LlmMessage[], maxTokens 
 export interface DraftCbs {
   onTitle: (title: string) => void
   onContent: (delta: string) => void
+  /** 第二行 TAGS: 解析出来的标签（可选；文章 2~3 个，TIL 1~2 个） */
+  onTags?: (tags: string[]) => void
 }
 
 function draftPrompt(mode: 'post' | 'til'): string {
@@ -90,7 +92,8 @@ function draftPrompt(mode: 'post' | 'til'): string {
         '- title：≤20 字，具体有信息量，不要「学习笔记」这类空话',
         '- content：≤280 字，可含一小段代码（``` 围栏）',
         '- 言简意赅，口吻自然，不要客套',
-        '输出格式（严格遵守）：第一行输出 TITLE: <标题>，空一行后输出正文，不要任何解释',
+        '- tags：从内容提炼 1~2 个技术关键词（不带 #）',
+        '输出格式（严格遵守）：第一行 TITLE: <标题>；第二行 TAGS: <标签1, 标签2>；空一行后输出正文。不要任何解释',
       ].join('\n')
     : [
         '你是技术博客写作助手。根据用户的提示生成一篇技术短文草稿（Markdown）。',
@@ -120,7 +123,8 @@ function draftPrompt(mode: 'post' | 'til'): string {
         '  10) 「## 自测」2~3 个问句',
         '- 每个小节标题必须是 "## " 开头，正文段落之间空一行',
         '- 行动建议写「你的日常/你的项目」，不要写死某个仓库路径',
-        '输出格式（严格遵守）：第一行输出 TITLE: <标题>，空一行后输出正文，不要任何解释',
+        '- tags：从内容提炼 2~3 个技术关键词（不带 #），和标题/内容强相关',
+        '输出格式（严格遵守）：第一行 TITLE: <标题>；第二行 TAGS: <标签1, 标签2, 标签3>；空一行后输出正文。不要任何解释',
       ].join('\n')
 }
 
@@ -136,17 +140,37 @@ export async function llmDraftStream(
     { role: 'user', content: `以下是我的提示词（标题和正文的草稿输入）：\n${hint}` },
   ]
   let acc = ''
-  let phase: 'title-wait' | 'content' = 'title-wait'
+  let phase: 'head-wait' | 'content' = 'head-wait'
+  // 头部协议：TITLE: <标题> \n TAGS: <标签逗号分隔> \n\n 正文……
+  const applyHead = (head: string) => {
+    let got = false
+    for (const line of head.split('\n')) {
+      const t = line.match(/^TITLE[:：]\s*(.+)$/i)
+      if (t) {
+        cb.onTitle(t[1].trim())
+        got = true
+        continue
+      }
+      const g = line.match(/^TAGS[:：]\s*(.+)$/i)
+      if (g) {
+        const tags = g[1]
+          .split(/[,，、/|\s]+/)
+          .map((s) => s.trim().replace(/^#/, ''))
+          .filter(Boolean)
+        if (tags.length && cb.onTags) cb.onTags(tags)
+        got = true
+      }
+    }
+    return got
+  }
   for await (const delta of llmChatStream(messages, cfg, signal)) {
     acc += delta
-    if (phase === 'title-wait') {
-      const nl = acc.indexOf('\n')
-      if (nl === -1) continue // 首行还没结束（标题很短，不会卡感）
-      const first = acc.slice(0, nl).trim()
-      let rest = acc.slice(nl + 1).replace(/^\r?\n/, '')
-      const m = first.match(/^TITLE[:：]\s*(.+)$/i)
-      if (m) cb.onTitle(m[1].trim())
-      else rest = acc // 没按协议出标题 → 整段当正文
+    if (phase === 'head-wait') {
+      const sep = acc.indexOf('\n\n')
+      if (sep === -1 && acc.length < 600) continue // 头部还没结束（标题+标签很短）
+      const head = sep === -1 ? acc : acc.slice(0, sep)
+      let rest = sep === -1 ? '' : acc.slice(sep + 2)
+      if (!applyHead(head)) rest = acc // 没按协议出头部 → 整段当正文
       acc = ''
       phase = 'content'
       if (rest) cb.onContent(rest)
@@ -159,9 +183,8 @@ export async function llmDraftStream(
   }
   // 流结束的尾巴
   if (acc) {
-    const m = phase === 'title-wait' ? acc.match(/^TITLE[:：]\s*(.+)$/i) : null
-    if (m) cb.onTitle(m[1].trim())
-    else cb.onContent(acc)
+    if (phase === 'head-wait' && applyHead(acc)) return
+    cb.onContent(acc)
   }
 }
 
