@@ -122,7 +122,7 @@ interface Part {
 
 function splitCallouts(markdown: string): Part[] {
   const parts: Part[] = []
-  const re = /^:::(tip|warn|bug|card)\s*\n([\s\S]*?)\n:::\s*$/gm
+  const re = /^:::\s*(tip|warn|bug|card)\s*\n([\s\S]*?)\n:::\s*$/gm
   let last = 0
   let m: RegExpExecArray | null
   while ((m = re.exec(markdown))) {

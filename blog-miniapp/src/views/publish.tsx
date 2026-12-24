@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Taro from '@tarojs/taro'
 import { View, Text, Input, Textarea, Switch } from '@tarojs/components'
+import MdBody from '../components/md-body'
 import { createPost, fetchPost, updatePost } from '../api/posts'
 import { createTil, fetchTil, updateTil } from '../api/tils'
 import { fetchTags } from '../api/tags'
@@ -16,6 +17,7 @@ export default function Publish() {
   const [mode, setMode] = useState<'post' | 'til'>('post')
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
+  const [preview, setPreview] = useState(false) // 正文编辑/预览切换（MdBody 渲染）
   const [category, setCategory] = useState<string | null>(null)
   const [tagText, setTagText] = useState('')
   const [tags, setTags] = useState<string[]>([])
@@ -219,6 +221,9 @@ export default function Publish() {
         <View className="field">
           <View className="label-row">
             <Text className="label">content · markdown</Text>
+            <Text className="preview-toggle" onClick={() => setPreview((v) => !v)}>
+              {preview ? '✎ 继续编辑' : '👁 预览'}
+            </Text>
             <Text
               className={`ai-draft ${aiBusy ? 'busy' : ''}`}
               onClick={() => !aiBusy && aiDraft()}
@@ -226,6 +231,11 @@ export default function Publish() {
               {aiBusy ? '✦ 起草中…' : '✦ AI 起草'}
             </Text>
           </View>
+          {preview ? (
+            <View className="md-preview">
+              <MdBody content={content || '（空）'} />
+            </View>
+          ) : (
           <Textarea
             className="textarea"
             value={content}
@@ -234,6 +244,7 @@ export default function Publish() {
             maxlength={-1}
             onInput={(e) => setContent(e.detail.value)}
           />
+          )}
         </View>
 
         {/* 分类（仅长文） */}

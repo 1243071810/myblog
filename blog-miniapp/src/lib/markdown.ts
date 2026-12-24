@@ -29,7 +29,7 @@ export function parseMarkdown(src: string): MdBlock[] {
       continue
     }
     // 提示块：:::tip / :::warn / :::bug / :::card 开头，::: 单独一行结束（和 web 版同方言；card=选题卡导语）
-    const callout = line.match(/^:::(tip|warn|bug|card)\s*$/)
+    const callout = line.match(/^:::\s*(tip|warn|bug|card)\s*$/)
     if (callout) {
       const buf: string[] = []
       i++
