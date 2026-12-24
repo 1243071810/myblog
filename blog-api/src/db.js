@@ -127,6 +127,25 @@ db.exec(`
     detail     TEXT,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP
   );
+  -- 题库：qa_sets 一批题一个集合（标题+导语+分类），qa_items 单张面试卡
+  CREATE TABLE IF NOT EXISTS qa_sets (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    title       TEXT NOT NULL,
+    intro       TEXT,
+    category    TEXT,
+    sort        INTEGER DEFAULT 0,
+    created_at  TEXT DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE TABLE IF NOT EXISTS qa_items (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    set_id      INTEGER NOT NULL,
+    question    TEXT NOT NULL,
+    answer      TEXT,
+    example     TEXT,
+    followups   TEXT,
+    sort        INTEGER DEFAULT 0,
+    created_at  TEXT DEFAULT CURRENT_TIMESTAMP
+  );
   CREATE TABLE IF NOT EXISTS search_cache (
     q          TEXT NOT NULL,
     provider   TEXT NOT NULL,

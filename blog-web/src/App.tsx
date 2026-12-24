@@ -21,6 +21,7 @@ import GrowthSkill from '@/pages/growth'
 import Practice from '@/pages/practice'
 import About from '@/pages/about'
 import Settings from '@/pages/settings'
+import Qa from '@/pages/qa'
 
 export default function App() {
   return (
@@ -35,6 +36,7 @@ export default function App() {
             <Route path="/til" element={<Til />} />
             <Route path="/series" element={<Series />} />
             <Route path="/projects" element={<Projects />} />
+            <Route path="/qa" element={<Qa />} />
             <Route path="/search" element={<Search />} />
             <Route path="/growth/:id" element={<GrowthSkill />} />
             <Route

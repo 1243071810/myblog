@@ -10,6 +10,7 @@ const searchRouter = require('./routes/search');
 const aiRouter = require('./routes/ai');
 const profileRouter = require('./routes/profile');
 const agentRouter = require('./routes/agent');
+const qaRouter = require('./routes/qa');
 const { startScheduler } = require('./agent/scheduler');
 
 // 载入 .env（LLM_API_KEY 等）。文件不存在就跳过——变量也可以由外部环境注入。
@@ -28,6 +29,7 @@ app.use('/api/search', searchRouter);
 app.use('/api/ai', aiRouter);
 app.use('/api/profile', profileRouter);
 app.use('/api/agent', agentRouter);
+app.use('/api/qa', qaRouter);
 
 app.use((req, res) => res.status(404).json({ message: '接口不存在' }));
 app.use((err, req, res, next) => {       // 统一错误处理：4 个参数

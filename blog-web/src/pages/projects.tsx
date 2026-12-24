@@ -1,4 +1,5 @@
-// 【页面】项目集：项目卡（图标 + 状态徽章 + 技术标签 + 链接 + 星标）。用在：路由 /projects。
+// 【页面】项目集：项目卡（图标 + 状态徽章 + 技术标签 + 链接 + 星标）+ 题库入口。用在：路由 /projects。
+import { Link } from 'react-router-dom'
 import { useProjects } from '@/hooks/use-catalog'
 import { tagClass } from '@/lib/tag-colors'
 
@@ -25,6 +26,24 @@ export default function Projects() {
           $ ls ./projects <b className="font-bold text-foreground">· {data?.list.length ?? '…'} 个项目</b>
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">自己写的、自己在用的。每个项目都对应一个系列或一批笔记。</p>
+      </div>
+
+      {/* 题库入口：面试卡速查（数据在 /api/qa，按分类分批） */}
+      <div className="pt-6">
+        <Link
+          to="/qa"
+          className="block rounded-xl border border-purple/40 bg-purple/5 p-[18px_22px] transition-colors hover:border-purple"
+        >
+          <div className="flex items-center gap-2">
+            <h3 className="font-bold">题库 · 面试卡速查</h3>
+            <span className="rounded-full border border-purple/40 bg-purple/10 px-2.5 py-0.5 font-mono text-[11px] text-purple">
+              qa
+            </span>
+          </div>
+          <p className="mt-2 text-[13px] text-muted-foreground">
+            按分类整理的面试题：Q + 一句话答 + 项目例子 + 常见追问。考前速查，点题展开。
+          </p>
+        </Link>
       </div>
 
       {isPending && (
