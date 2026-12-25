@@ -314,7 +314,8 @@ export default function PostDetail() {
 
               <MarkdownView content={data.content} />
 
-              {/* 读完可以问：默认按标题/小节即时出题；想要更贴文的点渐变按钮让 AI 出题 */}
+              {/* 读完可以问：默认按标题/小节即时出题；想要更贴文的点渐变按钮让 AI 出题（AI 入口，游客隐藏） */}
+              {user && (
               <div className="mt-10 rounded-xl border border-dashed border-purple/40 bg-purple/5 p-[18px_22px]">
                 <div className="mb-3 font-mono text-[12px] text-purple">
                   <span className="text-green">// </span>✦ 读完可以问
@@ -380,6 +381,7 @@ export default function PostDetail() {
                   </div>
                 )}
               </div>
+              )}
 
               <div className="mt-14 border-t border-line pt-6">
                 <div className="rounded-[10px] border border-line bg-card p-3.5 px-[18px] text-[13px] text-muted-foreground">

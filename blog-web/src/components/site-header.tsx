@@ -332,6 +332,7 @@ export default function SiteHeader() {
               $ login
             </Link>
           )}
+          {user && (
           <button
             type="button"
             onClick={() => openAi()}
@@ -340,6 +341,7 @@ export default function SiteHeader() {
           >
             ✦ AI
           </button>
+          )}
           <ThemeToggle />
         </div>
       </nav>

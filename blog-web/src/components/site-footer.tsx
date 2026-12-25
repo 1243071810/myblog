@@ -8,6 +8,16 @@ export default function SiteFooter() {
       <div className="mx-auto flex max-w-[1240px] flex-wrap justify-between gap-2.5 px-6 font-mono text-xs text-muted-foreground">
         <span>© 2026 {site.name}&apos;s notes · MIT License</span>
         <span>Built with Express 5 + SQLite</span>
+        <span>
+          <a
+            href="https://beian.miit.gov.cn"
+            target="_blank"
+            rel="noreferrer"
+            className="transition-colors hover:text-blue"
+          >
+            苏ICP备2026107371号-1
+          </a>
+        </span>
       </div>
     </footer>
   )
