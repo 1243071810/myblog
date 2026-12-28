@@ -1,17 +1,20 @@
 // 【页面】题库：面试卡速查。题集列表（按分类）→ 选中后展示导语 + 可展开的面试卡
 //（Q + 一句话答 + 项目例子 + 常见追问）。数据来自 /api/qa，追加批次跑 blog-api/seed-qa.mjs。
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { fetchQaSets, fetchQaSet } from '@/api/qa'
+import { useAuth } from '@/contexts/auth'
 
 export default function Qa() {
+  const { user, owner } = useAuth()
   const [sp] = useSearchParams()
   const setFromUrl = Number(sp.get('set')) || null
   const { data: setsData, isPending } = useQuery({
     queryKey: ['qa-sets'],
     queryFn: fetchQaSets,
     staleTime: 5 * 60 * 1000,
+    enabled: owner, // 题库是站主私有备考库，非站主不请求
   })
   const sets = setsData?.list ?? []
   const [activeCat, setActiveCat] = useState<string | null>(null) // 分类过滤（null = 跟随深链/默认）
@@ -26,7 +29,7 @@ export default function Qa() {
   const { data: detail } = useQuery({
     queryKey: ['qa-set', currentId],
     queryFn: () => fetchQaSet(currentId!),
-    enabled: currentId != null,
+    enabled: owner && currentId != null,
     staleTime: 5 * 60 * 1000,
   })
 
@@ -65,6 +68,27 @@ export default function Qa() {
       else next.add(id)
       return next
     })
+  }
+
+  // 题库是站主私有备考库（放工作台里的那种）：非站主只见一扇门
+  if (!owner) {
+    return (
+      <div className="mx-auto max-w-[560px] px-6 py-24 text-center">
+        <p className="font-mono text-sm text-muted-foreground">$ cat qa/*.md</p>
+        <h1 className="mt-3 text-2xl font-extrabold">题库仅白名单用户可见</h1>
+        <p className="mt-3 text-sm text-muted-foreground">
+          {user ? '当前账号不在白名单内。' : '登录白名单账号后才能查看。'}
+        </p>
+        {!user && (
+          <Link
+            to="/login"
+            className="mt-5 inline-flex rounded-full border border-purple/40 bg-purple/10 px-4 py-1.5 font-mono text-sm text-purple transition-colors hover:bg-purple hover:text-white"
+          >
+            去登录 →
+          </Link>
+        )}
+      </div>
+    )
   }
 
   return (

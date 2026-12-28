@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useSeries } from '@/hooks/use-catalog'
 import { fetchQaSets } from '@/api/qa'
+import { useAuth } from '@/contexts/auth'
 import type { SeriesPost } from '@/api/types'
 
 /** 系列内文章行：主篇正常排，扩展篇缩进 + 徽章 */
@@ -31,6 +32,7 @@ function PostRow({ p }: { p: SeriesPost }) {
 }
 
 export default function Series() {
+  const { owner } = useAuth()
   const { data, isPending, isError, error } = useSeries()
   const list = data?.list ?? []
   // 题库题集：分类 == 系列名 → 卡上挂「题库」入口
@@ -157,7 +159,7 @@ export default function Series() {
               <div className="flex-1">
                 <h2 className="mb-1.5 text-[21px] font-bold">{s.name}</h2>
                 <p className="max-w-[640px] text-[13.5px] leading-[1.8] text-muted-foreground">{s.description}</p>
-                {qaByCategory.get(s.name) && (
+                {owner && qaByCategory.get(s.name) && (
                   <Link
                     to={`/qa?set=${qaByCategory.get(s.name)!.id}`}
                     className="mt-2 inline-flex items-center gap-1 rounded-full border border-purple/40 bg-purple/10 px-2.5 py-0.5 font-mono text-[11px] text-purple transition-colors hover:bg-purple hover:text-white"

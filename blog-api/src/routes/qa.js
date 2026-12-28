@@ -1,5 +1,5 @@
 // 【路由】题库接口：GET / 题集列表（含题数）、GET /:id 题集详情（面试卡列表）、
-// POST / 建题集、POST /:id/items 加题、DELETE /:id 删题集（写接口走站主白名单）。
+// POST / 建题集、POST /:id/items 加题、DELETE /:id 删题集（全部走站主白名单——题库是站主私有备考库）。
 // 面试卡字段：question / answer（一句话答）/ example（项目例子）/ followups（追问，换行分隔）。
 const express = require('express');
 const { db } = require('../db');
@@ -15,8 +15,8 @@ function shapeItem(row) {
     return { ...row, followups: (row.followups || '').split('\n').map((s) => s.trim()).filter(Boolean) };
 }
 
-// 题集列表（公开）：按 sort、id 排，带题数
-router.get('/', (req, res) => {
+// 题集列表（站主）：按 sort、id 排，带题数
+router.get('/', auth, ownerOnly, (req, res) => {
     const list = db.prepare(`
         SELECT s.*, (SELECT COUNT(*) FROM qa_items i WHERE i.set_id = s.id) AS item_count
         FROM qa_sets s ORDER BY s.sort ASC, s.id ASC
@@ -24,8 +24,8 @@ router.get('/', (req, res) => {
     res.json({ list });
 });
 
-// 题集详情（公开）：导语 + 全部面试卡
-router.get('/:id', (req, res) => {
+// 题集详情（站主）：导语 + 全部面试卡
+router.get('/:id', auth, ownerOnly, (req, res) => {
     const set = db.prepare('SELECT * FROM qa_sets WHERE id = ?').get(req.params.id);
     if (!set) return res.status(404).json({ message: '题集不存在' });
     const items = db.prepare('SELECT * FROM qa_items WHERE set_id = ? ORDER BY sort ASC, id ASC')
