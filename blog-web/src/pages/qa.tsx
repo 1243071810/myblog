@@ -1,6 +1,6 @@
 // 【页面】题库：面试卡速查。题集列表（按分类）→ 选中后展示导语 + 可展开的面试卡
 //（Q + 一句话答 + 项目例子 + 常见追问）。数据来自 /api/qa，追加批次跑 blog-api/seed-qa.mjs。
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { fetchQaSets, fetchQaSet } from '@/api/qa'
@@ -32,6 +32,31 @@ export default function Qa() {
 
   const categories = [...new Set(sets.map((s) => s.category || '未分类'))]
   const allOpen = detail != null && detail.items.length > 0 && detail.items.every((it) => openIds.has(it.id))
+  const [activeQ, setActiveQ] = useState<number | null>(null) // 题目 scroll-spy：侧栏跟随高亮
+
+  // 题目目录：点题直达 + 展开；滚动时高亮当前题（观察每张题卡）
+  useEffect(() => {
+    if (!detail) return
+    const els = detail.items.map((it) => document.getElementById(`qa-${it.id}`)).filter((el): el is HTMLElement => !!el)
+    if (!els.length) return
+    const io = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((e) => e.isIntersecting)
+        if (!visible.length) return
+        const top = visible.sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]
+        setActiveQ(Number(top.target.id.replace('qa-', '')))
+      },
+      { rootMargin: '-15% 0px -70% 0px' },
+    )
+    els.forEach((el) => io.observe(el))
+    return () => io.disconnect()
+  }, [detail])
+
+  const jumpToQuestion = (id: number) => {
+    setOpenIds((prev) => new Set(prev).add(id)) // 顺手展开，落地就能读
+    setActiveQ(id)
+    document.getElementById(`qa-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   const toggle = (id: number) => {
     setOpenIds((prev) => {
@@ -43,7 +68,7 @@ export default function Qa() {
   }
 
   return (
-    <div className="mx-auto max-w-[880px] px-6 py-12">
+    <div className="mx-auto max-w-[1120px] px-6 py-12">
       {/* 头部 */}
       <div>
         <p className="font-mono text-sm text-muted-foreground">$ cat qa/*.md</p>
@@ -60,9 +85,12 @@ export default function Qa() {
 
       {isPending && <p className="mt-8 font-mono text-sm text-muted-foreground">加载中…</p>}
 
-      {/* 分类过滤：选中后只显示该分类的题集 */}
+      {/* 内容 + 题集目录双栏：桌面端右侧粘性目录切换；窄屏沿用分类 chips + 题集卡片 */}
+      <div className="mt-6 grid grid-cols-1 gap-10 min-[900px]:grid-cols-[minmax(0,1fr)_230px]">
+        <div className="min-w-0">
+      {/* 分类过滤：选中后只显示该分类的题集（窄屏；桌面端由侧栏分组承担） */}
       {categories.length > 1 && (
-        <div className="mt-6 flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 min-[900px]:hidden">
           {categories.map((c) => (
             <button
               key={c}
@@ -84,8 +112,8 @@ export default function Qa() {
         </div>
       )}
 
-      {/* 当前分类下的题集切换 */}
-      <div className="mt-5 grid grid-cols-1 gap-2.5 min-[560px]:grid-cols-2">
+      {/* 当前分类下的题集切换（窄屏；桌面端由侧栏承担） */}
+      <div className="mt-5 grid grid-cols-1 gap-2.5 min-[560px]:grid-cols-2 min-[900px]:hidden">
         {visibleSets.map((s) => {
           const on = s.id === currentId
           return (
@@ -153,7 +181,8 @@ export default function Qa() {
               return (
                 <div
                   key={it.id}
-                  className={`overflow-hidden rounded-xl border bg-card transition-colors ${
+                  id={`qa-${it.id}`}
+                  className={`scroll-mt-24 overflow-hidden rounded-xl border bg-card transition-colors ${
                     open ? 'border-purple/50' : 'border-line hover:border-purple/40'
                   }`}
                 >
@@ -221,6 +250,79 @@ export default function Qa() {
           </div>
         </>
       )}
+        </div>
+
+        {/* 桌面端：右侧粘性目录——上半题集切换、下半当前题集的逐题目录（点题展开+直达） */}
+        <aside className="hidden min-[900px]:block">
+          <div className="sticky top-24 max-h-[calc(100vh-120px)] overflow-y-auto pr-1">
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">sets · {sets.length}</p>
+            {categories.map((c) => {
+              const group = sets.filter((s) => (s.category || '未分类') === c)
+              return (
+                <div key={c} className="mt-3">
+                  <p className="mb-1 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground/60">{c}</p>
+                  <ul>
+                    {group.map((s) => {
+                      const on = s.id === currentId
+                      return (
+                        <li key={s.id}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveCat(c)
+                              setActiveId(s.id)
+                              setOpenIds(new Set())
+                              setActiveQ(null)
+                            }}
+                            className={`flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-[7px] text-left text-[12.5px] transition-colors ${
+                              on
+                                ? 'bg-purple/10 font-medium text-purple'
+                                : 'text-muted-foreground hover:bg-card2 hover:text-purple'
+                            }`}
+                          >
+                            <span className="min-w-0 truncate">{s.title}</span>
+                            <span className="ml-auto shrink-0 font-mono text-[10px] opacity-60">{s.item_count ?? '?'}</span>
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              )
+            })}
+
+            {/* 逐题目录：当前题集的题目，点击展开并滚到题卡 */}
+            {detail && detail.items.length > 0 && (
+              <div className="mt-5">
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                  questions · {detail.items.length}
+                </p>
+                <ul className="mt-1.5">
+                  {detail.items.map((it, i) => {
+                    const on = activeQ === it.id
+                    return (
+                      <li key={it.id}>
+                        <button
+                          type="button"
+                          onClick={() => jumpToQuestion(it.id)}
+                          className={`flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-[5px] text-left text-[12px] transition-colors ${
+                            on
+                              ? 'bg-purple/10 font-medium text-purple'
+                              : 'text-muted-foreground hover:bg-card2 hover:text-purple'
+                          }`}
+                        >
+                          <span className="shrink-0 font-mono text-[10px] opacity-60">{String(i + 1).padStart(2, '0')}</span>
+                          <span className="min-w-0 truncate">{it.question}</span>
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            )}
+          </div>
+        </aside>
+      </div>
     </div>
   )
 }
