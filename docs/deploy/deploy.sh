@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# 【脚本】一键上线：后端上传重启 + 前端构建替换 + 自动验收（把 DEPLOY.md 的日常更新流程固化）。
+# 用法（本机 git-bash，仓库根目录）：
+#   SERVER=root@服务器公网IP bash docs/deploy/deploy.sh              # 前后端全上
+#   SERVER=root@服务器公网IP bash docs/deploy/deploy.sh --skip-web   # 只上后端
+#   SERVER=root@服务器公网IP bash docs/deploy/deploy.sh --skip-api   # 只上前端
+# 公网验收地址从 docs/deploy/params.local 读真值（该文件不进 git），没有就只做内网验收。
+set -euo pipefail
+
+SERVER="${SERVER:?用法：SERVER=root@服务器公网IP bash docs/deploy/deploy.sh [选项]}"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+SKIP_API=0
+SKIP_WEB=0
+for arg in "$@"; do
+  case "$arg" in
+    --skip-api) SKIP_API=1 ;;
+    --skip-web) SKIP_WEB=1 ;;
+    *) echo "未知参数: $arg（可用：--skip-api / --skip-web）"; exit 1 ;;
+  esac
+done
+
+# ── 后端：upload.sh（自带 .env/node_modules/*.db 保护）→ 重启 → 内网健康检查 ──
+if [ "$SKIP_API" = 0 ]; then
+  echo "── 后端：上传 + 重启 ──"
+  SERVER="$SERVER" bash "$ROOT/docs/deploy/upload.sh"
+  ssh -n "$SERVER" 'pm2 restart blog-api && sleep 2 && curl -sf http://localhost:3000/api/health && echo " <- 内网健康检查 OK"'
+fi
+
+# ── 前端：构建 → 原子替换（先传 .new 再换名，不断服）──
+if [ "$SKIP_WEB" = 0 ]; then
+  echo "── 前端：构建 + 部署 ──"
+  (cd "$ROOT/blog-web" && npm run build)
+  scp -r "$ROOT/blog-web/dist" "$SERVER:/opt/myblog/blog-web-dist.new"
+  ssh -n "$SERVER" 'rm -rf /opt/myblog/blog-web-dist.old && mv /opt/myblog/blog-web-dist /opt/myblog/blog-web-dist.old && mv /opt/myblog/blog-web-dist.new /opt/myblog/blog-web-dist && echo "前端切换完成"'
+fi
+
+# ── 自动验收：内网接口 + 公网首页/接口（公网地址从 params.local 读）──
+echo "── 验收 ──"
+LOCAL_PARAMS="$ROOT/docs/deploy/params.local"
+API_URL=""
+if [ -f "$LOCAL_PARAMS" ]; then
+  API_URL="$(grep -m1 '^API_URL=' "$LOCAL_PARAMS" | cut -d= -f2- || true)"
+fi
+ssh -n "$SERVER" 'curl -s http://localhost:3000/api/health'
+echo " <- 内网 /api/health"
+if [ -n "$API_URL" ]; then
+  curl -s -o /dev/null -w "公网首页 /      -> %{http_code}\n" "${API_URL%/api}/"
+  curl -s -o /dev/null -w "公网接口 /health -> %{http_code}\n" "$API_URL/health"
+else
+  echo "（未找到 docs/deploy/params.local，跳过公网验收）"
+fi
+echo "全部完成。"

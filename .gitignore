@@ -13,7 +13,6 @@ dist
 docs/deploy/params.local
 docs/deploy/COMMANDS.md
 docs/deploy/env.prod.local
-docs/deploy/deploy.sh
 
 # 小程序代码上传密钥（微信私钥，永不进 git）
 blog-miniapp/private.key
