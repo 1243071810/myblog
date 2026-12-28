@@ -1,4 +1,5 @@
 // 【页面】系列专栏：快速锚点索引 + 系列大卡（课节树挂文章：主篇/扩展篇 + 题库入口）。用在：路由 /series。
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useSeries } from '@/hooks/use-catalog'
@@ -40,9 +41,32 @@ export default function Series() {
   })
   const qaByCategory = new Map((qaData?.list ?? []).map((q) => [q.category || '', q]))
 
+  const [activeId, setActiveId] = useState<number | null>(null) // scroll-spy：当前滚到的系列
+  const [tocOpen, setTocOpen] = useState(false) // 移动端目录弹层
+
   const jump = (id: number) => {
+    setActiveId(id)
+    setTocOpen(false)
     document.getElementById(`series-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
+
+  // scroll-spy：观察每个系列卡，滚进视口上部带的那个就是"当前"，侧栏跟着高亮
+  useEffect(() => {
+    if (!list.length) return
+    const els = list.map((s) => document.getElementById(`series-${s.id}`)).filter((el): el is HTMLElement => !!el)
+    if (!els.length) return
+    const io = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((e) => e.isIntersecting)
+        if (!visible.length) return
+        const top = visible.sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]
+        setActiveId(Number(top.target.id.replace('series-', '')))
+      },
+      { rootMargin: '-15% 0px -70% 0px' },
+    )
+    els.forEach((el) => io.observe(el))
+    return () => io.disconnect()
+  }, [data])
 
   return (
     <div className="mx-auto max-w-[1240px] px-6">
@@ -53,9 +77,9 @@ export default function Series() {
         <p className="mt-2 text-sm text-muted-foreground">成套更新，按顺序读体验最佳。写完一篇点亮一格。</p>
       </div>
 
-      {/* 快速锚点：21 个系列点名直达 */}
+      {/* 快速锚点：窄屏保留（点名直达）；桌面端由右侧 sticky 目录取代 */}
       {list.length > 3 && (
-        <div className="mt-5 rounded-xl border border-line bg-card px-4 py-3">
+        <div className="mt-5 rounded-xl border border-line bg-card px-4 py-3 min-[920px]:hidden">
           <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">jump to</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {list.map((s, i) => (
@@ -73,6 +97,9 @@ export default function Series() {
         </div>
       )}
 
+      {/* 内容 + 目录双栏：桌面端右侧粘性目录，窄屏单栏 */}
+      <div className="grid grid-cols-1 gap-10 min-[920px]:grid-cols-[1fr_230px]">
+        <div className="min-w-0">
       {isPending && (
         <>
           {[0, 1].map((i) => (
@@ -244,6 +271,72 @@ export default function Series() {
           </div>
         )
       })}
+        </div>
+
+        {/* 桌面端：右侧粘性目录——滚到哪个系列高亮哪个（scroll-spy），点击直达 */}
+        <aside className="hidden min-[920px]:block">
+          <div className="sticky top-24">
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">index</p>
+            <ul className="mt-2 max-h-[72vh] overflow-y-auto pr-1">
+              {list.map((s, i) => (
+                <li key={s.id}>
+                  <button
+                    type="button"
+                    onClick={() => jump(s.id)}
+                    className={`flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-[7px] text-left text-[12.5px] transition-colors ${
+                      activeId === s.id
+                        ? 'bg-purple/10 font-medium text-purple'
+                        : 'text-muted-foreground hover:bg-card2 hover:text-purple'
+                    }`}
+                  >
+                    <span className="font-mono text-[10px] opacity-60">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="truncate">{s.name}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </aside>
+      </div>
+
+      {/* 移动端：右下角悬浮「目录」按钮 + 底部弹层（桌面端由侧栏负责） */}
+      {list.length > 3 && (
+        <>
+          <button
+            type="button"
+            onClick={() => setTocOpen(true)}
+            className="fixed right-5 bottom-6 z-40 cursor-pointer rounded-full border border-line bg-card px-4 py-2.5 font-mono text-xs shadow-lg min-[920px]:hidden"
+          >
+            目录
+          </button>
+          {tocOpen && (
+            <div className="fixed inset-0 z-50 bg-black/40 min-[920px]:hidden" onClick={() => setTocOpen(false)}>
+              <div
+                className="absolute inset-x-0 bottom-0 max-h-[72vh] overflow-y-auto rounded-t-2xl border-t border-line bg-card p-4 pb-8"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">jump to</p>
+                <ul className="mt-2">
+                  {list.map((s, i) => (
+                    <li key={s.id}>
+                      <button
+                        type="button"
+                        onClick={() => jump(s.id)}
+                        className={`w-full cursor-pointer rounded-md px-2.5 py-2.5 text-left text-[13px] transition-colors ${
+                          activeId === s.id ? 'bg-purple/10 text-purple' : 'text-muted-foreground'
+                        }`}
+                      >
+                        <span className="mr-2 font-mono text-[10px] opacity-60">{String(i + 1).padStart(2, '0')}</span>
+                        {s.name}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
+        </>
+      )}
     </div>
   )
 }

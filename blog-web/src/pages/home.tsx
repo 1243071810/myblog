@@ -16,7 +16,7 @@ import Sidebar from '@/components/sidebar'
 import { CATEGORIES } from '@/lib/categories'
 import { tagClass } from '@/lib/tag-colors'
 
-const PAGE_SIZE = 5
+const PAGE_SIZE = 10
 
 function SkeletonCard() {
   return (
