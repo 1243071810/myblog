@@ -73,6 +73,7 @@ RELEASE_MODE=full API_BASE=https://你的域名/api npm run build:weapp
 | 手动备份 | `cd /opt/myblog/blog-api && node scripts/backup.mjs /opt/backups` |
 | 恢复备份 | 停服 → 用备份文件覆盖 `blog.db` → `pm2 restart blog-api` |
 | 证书续期检查 | `certbot renew --dry-run`（cron 已自动续） |
+| 同步生产 .env | `SERVER=root@IP bash docs/deploy/env-sync.sh pull`（拉回本地备份）/ `push`（推送+重启，带差异确认） |
 
 ## 可视化管理正式服数据（本地 GUI 改库）
 
@@ -191,6 +192,7 @@ UPDATE posts SET summary='新摘要' WHERE id=3;
 - **做法 1 顺序不能反**：必须"停服 → 下载 → 改 → 上传 → 起服"，不是"下载 → 改 → 停服 → 上传"
 - `blog.db` 与 `agent-checkpoints.db` 是两个库，按需分别处理
 - 改坏了的回滚：`ls /opt/backups/` 找改之前的快照，停服 → 覆盖 → 起服
+- **`.env` 变更后跑 `env-sync.sh pull`**：`docs/deploy/env.prod.local` 是生产密钥的本地孤本备份（gitignore），服务器改过配置就拉回来一份，出事 30 秒恢复
 
 ---
 
