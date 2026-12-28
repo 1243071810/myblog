@@ -1,4 +1,8 @@
 // 【入口】启动服务：解析 JSON 请求体、挂载 /api 路由、统一 404 与错误处理。启动：npm run dev
+// 载入 .env 必须在所有 require 之前：中间件在模块加载瞬间读 env（如 JWT_SECRET 的模块级 const），
+// 顺序反了会拿到兜底值，生产密钥形同虚设。文件不存在就跳过——变量也可以由外部环境注入。
+try { process.loadEnvFile(); } catch { /* 没有 .env 就用环境变量/默认值 */ }
+
 const express = require('express');
 const authRouter = require('./routes/auth');
 const postsRouter = require('./routes/posts');
@@ -12,9 +16,6 @@ const profileRouter = require('./routes/profile');
 const agentRouter = require('./routes/agent');
 const qaRouter = require('./routes/qa');
 const { startScheduler } = require('./agent/scheduler');
-
-// 载入 .env（LLM_API_KEY 等）。文件不存在就跳过——变量也可以由外部环境注入。
-try { process.loadEnvFile(); } catch { /* 没有 .env 就用环境变量/默认值 */ }
 
 const app = express();
 app.use(express.json());                 // 解析 JSON 请求体，否则 req.body 是 undefined
