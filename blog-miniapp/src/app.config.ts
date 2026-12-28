@@ -14,6 +14,7 @@ export default defineAppConfig({
     'pages/privacy/index',
     'pages/growth/index',
     'pages/growth/practice',
+    'pages/qa/index',
   ],
   window: {
     navigationBarTitleText: "~/xxx's notes",

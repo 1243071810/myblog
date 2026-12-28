@@ -20,9 +20,10 @@ export default function Main() {
   const [user, setUser] = useState(currentUser())
   const [pfEpoch, setPfEpoch] = useState(0) // me 视图重挂载计数（登录/退出后滚动回顶）
 
-  // 发布/工作台入口：review 模式全关；full 模式仅站主（is_owner 本地标记）
+  // 发布/工作台入口：review 模式全关；full 模式仅站主（is_owner 本地标记）。
+  // 注意：事件/回调里不能用这里的 workbenchAllowed 常量——它们只在首屏注册一次，
+  // 捕获的是登录当时的值，登录/登出后判断就过期了，必须现算 isFull() && isOwnerSync()。
   const showPublish = canUsePublish(isOwnerSync())
-  const workbenchAllowed = isFull() && isOwnerSync()
 
   // 标题跟登录用户走：home 标签登录后是 ~/用户名（和 web 顶栏一致），未登录回落站名
   const TITLES: Record<TabKey, string> = {
@@ -47,7 +48,7 @@ export default function Main() {
       setPfEpoch((e) => e + 1)
       setTab((t) => {
         if (t === 'publish' && !canUsePublish(isOwnerSync())) return 'home'
-        if (t === 'agent' && !workbenchAllowed) return 'home'
+        if (t === 'agent' && !(isFull() && isOwnerSync())) return 'home'
         return t
       })
     }
@@ -80,7 +81,7 @@ export default function Main() {
       const k = typeof p === 'string' ? p : (p as { key?: string })?.key
       if (k === 'home' || k === 'agent' || k === 'publish' || k === 'profile') {
         if (k === 'publish' && !canUsePublish(isOwnerSync())) return
-        if (k === 'agent' && !workbenchAllowed) return
+        if (k === 'agent' && !(isFull() && isOwnerSync())) return
         setTab(k as TabKey)
         if (k === 'agent') {
           // 原样转发 { sec, filter }，避免只传 sec 字符串丢掉 filter
@@ -103,7 +104,7 @@ export default function Main() {
     const tabKey = p.tab
     if (tabKey === 'agent' || tabKey === 'publish' || tabKey === 'profile' || tabKey === 'home') {
       if (tabKey === 'publish' && !canUsePublish(isOwnerSync())) return
-      if (tabKey === 'agent' && !workbenchAllowed) return
+      if (tabKey === 'agent' && !(isFull() && isOwnerSync())) return
       setTab(tabKey)
       if (tabKey === 'agent' && p.sec) {
         Taro.eventCenter.trigger('agent-sec', p.filter ? { sec: p.sec, filter: p.filter } : p.sec)

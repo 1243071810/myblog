@@ -289,7 +289,14 @@ export default function AgentBoard() {
       <View id="agent-top" />
       {!user ? (
         <View>
-          <Text className="empty">未登录 · 先到「我的」登录</Text>
+          {/* 未登录：不摆空白——给登录引导；题库是站主私有，不在这儿引流 */}
+          <View className="login-cta">
+            <Text className="login-cta-t">未登录</Text>
+            <Text className="login-cta-d">工作台是站主的定制面板，登录站主账号后可见。</Text>
+            <View className="login-cta-btn" onClick={() => Taro.eventCenter.trigger('switch-tab', 'profile')}>
+              去登录 ›
+            </View>
+          </View>
         </View>
       ) : (
         <View>
@@ -407,6 +414,12 @@ export default function AgentBoard() {
               )}
             </View>
           )}
+
+          {/* 面试题库入口：web /qa 的小程序版（面试卡速查），点开栈页 */}
+          <View className="qa-entry" onClick={() => Taro.navigateTo({ url: '/pages/qa/index' })}>
+            <Text className="qa-entry-t">✦ qa · 面试卡速查</Text>
+            <Text className="qa-entry-go">进入 ›</Text>
+          </View>
 
           {/* tab：复盘 / 选题 / 待审，一屏一件事 */}
           <View className="tab-row">

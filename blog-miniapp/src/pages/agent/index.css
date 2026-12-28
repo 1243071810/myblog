@@ -355,3 +355,56 @@
   color: var(--text);
   line-height: 1.5;
 }
+
+/* 面试题库入口（→ /pages/qa） */
+.qa-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 20px 0 4px;
+  border: 1px dashed rgba(139, 92, 246, 0.5);
+  background: rgba(139, 92, 246, 0.08);
+  border-radius: 14px;
+  padding: 18px 24px;
+}
+.qa-entry-t {
+  font-family: monospace;
+  font-size: 24px;
+  color: var(--purple);
+}
+.qa-entry-go {
+  font-family: monospace;
+  font-size: 21px;
+  color: var(--muted);
+}
+
+/* 未登录引导卡（工作台空态） */
+.login-cta {
+  margin: 28px 0 8px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 16px;
+  padding: 28px 26px;
+}
+.login-cta-t {
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--text);
+}
+.login-cta-d {
+  display: block;
+  margin-top: 12px;
+  font-size: 23px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.login-cta-btn {
+  display: inline-flex;
+  margin-top: 22px;
+  background: var(--green);
+  color: #fff;
+  border-radius: 99px;
+  padding: 14px 36px;
+  font-family: monospace;
+  font-size: 23px;
+}
