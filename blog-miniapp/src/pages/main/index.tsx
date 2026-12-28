@@ -47,8 +47,8 @@ export default function Main() {
       setUser(currentUser())
       setPfEpoch((e) => e + 1)
       setTab((t) => {
-        if (t === 'publish' && !canUsePublish(isOwnerSync())) return 'home'
-        if (t === 'agent' && !(isFull() && isOwnerSync())) return 'home'
+        if (t === 'publish' && !(canUsePublish(isOwnerSync()) && currentUser())) return 'home'
+        if (t === 'agent' && !(isFull() && isOwnerSync() && currentUser())) return 'home'
         return t
       })
     }
@@ -80,6 +80,10 @@ export default function Main() {
     const onSwitch = (p: unknown) => {
       const k = typeof p === 'string' ? p : (p as { key?: string })?.key
       if (k === 'home' || k === 'agent' || k === 'publish' || k === 'profile') {
+        if ((k === 'agent' || k === 'publish') && !currentUser()) {
+          Taro.showToast({ title: '请先登录', icon: 'none' })
+          return
+        }
         if (k === 'publish' && !canUsePublish(isOwnerSync())) {
           Taro.showToast({ title: '发布仅白名单用户可用', icon: 'none' })
           return
@@ -109,6 +113,10 @@ export default function Main() {
     const p = Taro.getCurrentInstance()?.router?.params ?? {}
     const tabKey = p.tab
     if (tabKey === 'agent' || tabKey === 'publish' || tabKey === 'profile' || tabKey === 'home') {
+      if ((tabKey === 'agent' || tabKey === 'publish') && !currentUser()) {
+        Taro.showToast({ title: '请先登录', icon: 'none' })
+        return
+      }
       if (tabKey === 'publish' && !canUsePublish(isOwnerSync())) {
         Taro.showToast({ title: '发布仅白名单用户可用', icon: 'none' })
         return

@@ -409,9 +409,8 @@
   font-size: 23px;
 }
 
-/* 未登录空态：居中占满可视区，不留大段空白 */
+/* 未登录空态：紧贴内容（通常一闪即回首页，不留大段空白） */
 .login-wrap {
-  min-height: 70vh;
   display: flex;
   flex-direction: column;
   justify-content: center;

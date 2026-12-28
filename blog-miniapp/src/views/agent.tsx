@@ -97,6 +97,13 @@ export default function AgentBoard() {
     return () => Taro.eventCenter.off('user-updated', onUser)
   }, [])
 
+  // 未登录不该占着工作台：自动送回首页，不给「空一块面积」的机会
+  useEffect(() => {
+    if (user) return
+    const t = setTimeout(() => Taro.eventCenter.trigger('switch-tab', 'home'), 50)
+    return () => clearTimeout(t)
+  }, [user])
+
   // 数据跟着登录态走（user?.id 变了才重拉）：工作台视图是常驻挂载的，
   // 只在挂载瞬间判 user 的话——启动时未登录 → 登录后工作台永远不拉数据、卡在空转
   useEffect(() => {
