@@ -31,6 +31,8 @@ app.use('/api/profile', profileRouter);
 app.use('/api/agent', agentRouter);
 app.use('/api/qa', qaRouter);
 
+app.get('/api/health', (req, res) => res.json({ ok: true })); // 探活：监控、部署验收用，不查库秒回
+
 app.use((req, res) => res.status(404).json({ message: '接口不存在' }));
 app.use((err, req, res, next) => {       // 统一错误处理：4 个参数
     if (err.type === 'entity.parse.failed') {       // 请求体不是合法 JSON，是调用方的锅
