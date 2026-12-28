@@ -108,7 +108,9 @@ export default function Hero() {
           </span>
         </h1>
 
-        <p className="mt-[18px] max-w-[480px] text-base text-muted-foreground">{site.intro}</p>
+        <p className="mt-[18px] max-w-[480px] text-base text-muted-foreground">
+          {user && !site.filled ? '完善个人资料后，这里会显示你的自述。' : site.intro}
+        </p>
 
         <div className="mt-7 flex gap-3">
           <a

@@ -5,6 +5,7 @@ import Heatmap from './heatmap'
 import { useSite } from '@/hooks/use-site'
 import { useTilHeatmap, useTils } from '@/hooks/use-tils'
 import { useSeries } from '@/hooks/use-catalog'
+import { useAuth } from '@/contexts/auth'
 import { streakOf } from '@/components/heatmap'
 
 function BoxTitle({ children }: { children: string }) {
@@ -17,6 +18,7 @@ function BoxTitle({ children }: { children: string }) {
 }
 
 export default function Sidebar() {
+  const { user } = useAuth()
   const site = useSite()
   const { data: heat } = useTilHeatmap()
   const { data: tilData } = useTils(1, 3)
@@ -25,9 +27,26 @@ export default function Sidebar() {
   const days = heat?.days ?? {}
   const tils = tilData?.list ?? []
   const series = seriesData?.list ?? []
+  // 资料没保存过：名片/热力图不冒充内容，换成完善引导（保存后自动出现）
+  const unconfigured = !!user && !site.filled
 
   return (
     <aside className="flex flex-col gap-[18px]">
+      {unconfigured ? (
+        <div className="rounded-xl border border-dashed border-purple/40 bg-purple/5 p-[22px]">
+          <b className="block text-[15px]">完善资料后展示</b>
+          <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
+            名片和创作足迹会在你保存个人资料后出现在这里。
+          </p>
+          <Link
+            to="/settings"
+            className="mt-3 inline-flex rounded-md border border-purple px-2.5 py-1 font-mono text-xs text-purple transition-colors hover:bg-purple hover:text-white"
+          >
+            去完善 →
+          </Link>
+        </div>
+      ) : (
+        <>
       {/* 个人名片 */}
       <div className="rounded-xl border border-line bg-card p-[22px]">
         <div className="flex items-center gap-3.5">
@@ -62,6 +81,8 @@ export default function Sidebar() {
           note={`本年 ${Object.values(days).reduce((a, b) => a + b, 0)} 条记录`}
         />
       </div>
+        </>
+      )}
 
       {/* latest til */}
       <div className="rounded-xl border border-line bg-card p-[22px]">
