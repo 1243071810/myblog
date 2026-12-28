@@ -69,7 +69,7 @@ RELEASE_MODE=full API_BASE=https://你的域名/api npm run build:weapp
 |---|---|
 | 重启服务 | `pm2 restart blog-api` |
 | 看日志 | `pm2 logs blog-api` |
-| 更新代码 | 本机重跑 upload.sh → 服务器 `pm2 restart blog-api` |
+| 更新代码 | 本机重跑 upload.sh（.env / node_modules 自动保留）→ 服务器 `cd /opt/myblog/blog-api && npm ci --omit=dev && pm2 restart blog-api`（package.json 未变可跳过 npm ci） |
 | 手动备份 | `cd /opt/myblog/blog-api && node scripts/backup.mjs /opt/backups` |
 | 恢复备份 | 停服 → 用备份文件覆盖 `blog.db` → `pm2 restart blog-api` |
 | 证书续期检查 | `certbot renew --dry-run`（cron 已自动续） |
