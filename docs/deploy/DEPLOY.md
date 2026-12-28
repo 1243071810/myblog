@@ -69,6 +69,7 @@ API_BASE=https://你的域名/api npm run build:weapp:full
 
 | 事项 | 命令 |
 |---|---|
+| **一键上线（前后端+验收）** | `SERVER=root@IP bash docs/deploy/deploy.sh`（本地脚本不进 git；`--skip-web` / `--skip-api` 可单上一边） |
 | 重启服务 | `pm2 restart blog-api` |
 | 看日志 | `pm2 logs blog-api` |
 | 更新代码 | 本机重跑 upload.sh（.env / node_modules 自动保留）→ 服务器 `cd /opt/myblog/blog-api && npm ci --omit=dev && pm2 restart blog-api`（package.json 未变可跳过 npm ci） |
