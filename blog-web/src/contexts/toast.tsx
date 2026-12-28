@@ -1,7 +1,7 @@
 // 【Context】全局操作反馈 —— Element UI Message（this.$message）风格：
 //   顶部居中浮出消息条，带彩色图标，几秒自动消失，不打断操作（非阻塞）。
 //   用法：const { show } = useToast(); show('已删除', 'success'); show('请求失败', 'error')
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 
 type MessageType = 'success' | 'error'
 
@@ -35,6 +35,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       setMessages((list) => list.filter((m) => m.id !== id))
     }, type === 'error' ? 3000 : 2000)
   }, [])
+
+  // token 失效自动登出时给一条可见反馈（client.ts 在 401 时广播 auth:expired）
+  useEffect(() => {
+    const onExpired = () => show('登录已过期，请重新登录', 'error')
+    window.addEventListener('auth:expired', onExpired)
+    return () => window.removeEventListener('auth:expired', onExpired)
+  }, [show])
 
   return (
     <ToastContext.Provider value={{ show }}>

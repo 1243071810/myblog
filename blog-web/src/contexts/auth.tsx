@@ -42,6 +42,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   })
   const [owner, setOwner] = useState<boolean>(() => getOwnerFlag())
 
+  // token 失效自动登出：client.ts 遇到 401 清 token 后广播 auth:expired，这里把界面状态切回未登录
+  useEffect(() => {
+    const onExpired = () => {
+      setUser(null)
+      setOwner(false)
+    }
+    window.addEventListener('auth:expired', onExpired)
+    return () => window.removeEventListener('auth:expired', onExpired)
+  }, [])
+
   // 启动对账：本地 owner 标记可能过期（服务端白名单变更），登录态存在时向服务端刷新一次
   useEffect(() => {
     if (!user) return

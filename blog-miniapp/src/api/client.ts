@@ -22,6 +22,9 @@ export class ApiError extends Error {
   }
 }
 
+// 登录失效提示的冷却时间戳：并行请求同时 401 时只弹一次
+let lastExpiredToast = 0
+
 export async function api<T>(path: string, init?: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; data?: unknown }): Promise<T> {
   const token = Taro.getStorageSync('token')
   let res
@@ -43,6 +46,17 @@ export async function api<T>(path: string, init?: { method?: 'GET' | 'POST' | 'P
 
   const body = res.data as { message?: string } | T
   if (res.statusCode < 200 || res.statusCode >= 300) {
+    // 登录失效（401）：清掉本地登录态并广播，界面自动切回未登录——普通用户不需要"退出重登"。
+    // 登录接口自身的 401（密码错误等）不算失效；5 秒冷却防并行请求连环弹窗。
+    if (res.statusCode === 401 && token && !path.startsWith('/auth/login') && !path.startsWith('/auth/wechat')) {
+      Taro.removeStorageSync('token')
+      Taro.removeStorageSync('is_owner')
+      Taro.eventCenter.trigger('user-updated')
+      if (Date.now() - lastExpiredToast > 5000) {
+        lastExpiredToast = Date.now()
+        Taro.showToast({ title: '登录已过期，请重新登录', icon: 'none' })
+      }
+    }
     const message = (body as { message?: string })?.message ?? `请求失败（${res.statusCode}）`
     throw new ApiError(res.statusCode, message)
   }
