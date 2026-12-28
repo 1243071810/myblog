@@ -95,8 +95,10 @@ export default function Main() {
     return () => Taro.eventCenter.off('switch-tab', onSwitch)
   }, [])
 
-  // 深链 ?tab=agent&sec=xxx 落地（比 eventCenter 稳）
-  Taro.useDidShow(() => {
+  // 深链 ?tab=agent&sec=xxx 落地（比 eventCenter 稳）。
+  // 只能放 useLoad（首次加载吃一次）：放 useDidShow 的话，router.params 里残留的
+  // ?tab=xxx 会在每次从详情页返回时被重新套用，tab 被莫名拽回启动时那个。
+  Taro.useLoad(() => {
     const p = Taro.getCurrentInstance()?.router?.params ?? {}
     const tabKey = p.tab
     if (tabKey === 'agent' || tabKey === 'publish' || tabKey === 'profile' || tabKey === 'home') {

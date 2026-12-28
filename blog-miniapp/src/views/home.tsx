@@ -64,8 +64,9 @@ export default function Home() {
     setOpenTil((prev) => (prev && prev.id === id ? { ...prev, liked, likes } : prev))
   }, [])
   const [topH, setTopH] = useState(220) // 顶部块高度（px，JS 量）——列表区的 top 靠它，不赌 flex
+  const showHub = !!user && canUsePublish(isOwnerSync()) // 工作台卡片显隐会改顶部高度，量测要跟着变
 
-  // 量顶部块高度（搜索+筛选的高度随标签行/类型变化，变一次量一次）
+  // 量顶部块高度（搜索+筛选的高度随标签行/类型/工作台卡显隐变化，变一次量一次）
   useEffect(() => {
     setTimeout(() => {
       Taro.createSelectorQuery()
@@ -76,7 +77,7 @@ export default function Home() {
         })
         .exec()
     }, 50)
-  }, [tagsOpen, type])
+  }, [tagsOpen, type, showHub])
 
   const loadPosts = async (p: number, cat: string | null, m: boolean, tagStr: string | null) => {
     setLoading(true)
@@ -283,7 +284,7 @@ export default function Home() {
         </View>
 
         {/* 工作台大菜单：个人定制（选题/待审/复盘），一键进工作台——仅 full 模式 + 站主可见 */}
-        {user && canUsePublish(isOwnerSync()) && (
+        {showHub && (
           <View
             className={`creator-hub ${hubFlash ? 'flash' : ''}`}
             onClick={() => Taro.eventCenter.trigger('switch-tab', 'agent')}
