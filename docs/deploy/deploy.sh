@@ -1,14 +1,22 @@
 #!/usr/bin/env bash
 # 【脚本】一键上线：后端上传重启 + 前端构建替换 + 自动验收（把 DEPLOY.md 的日常更新流程固化）。
 # 用法（本机 git-bash，仓库根目录）：
-#   SERVER=root@服务器公网IP bash docs/deploy/deploy.sh              # 前后端全上
-#   SERVER=root@服务器公网IP bash docs/deploy/deploy.sh --skip-web   # 只上后端
-#   SERVER=root@服务器公网IP bash docs/deploy/deploy.sh --skip-api   # 只上前端
-# 公网验收地址从 docs/deploy/params.local 读真值（该文件不进 git），没有就只做内网验收。
+#   bash docs/deploy/deploy.sh              # 前后端全上
+#   bash docs/deploy/deploy.sh --skip-web   # 只上后端
+#   bash docs/deploy/deploy.sh --skip-api   # 只上前端
+# 真值全部从 docs/deploy/params.local 读（该文件不进 git）：SSH_LOGIN → 服务器，API_URL → 公网验收。
+# 也允许环境变量覆盖：SERVER=root@x.x.x.x bash docs/deploy/deploy.sh。
 set -euo pipefail
 
-SERVER="${SERVER:?用法：SERVER=root@服务器公网IP bash docs/deploy/deploy.sh [选项]}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+LOCAL_PARAMS="$ROOT/docs/deploy/params.local"
+if [ -f "$LOCAL_PARAMS" ]; then
+  # SERVER 只在没传环境变量时才从 params.local 取；grep 没匹配到会空，留给出错提示兜底
+  [ -n "${SERVER:-}" ] || SERVER="$(grep -m1 '^SSH_LOGIN=' "$LOCAL_PARAMS" | cut -d= -f2- || true)"
+  API_URL="$(grep -m1 '^API_URL=' "$LOCAL_PARAMS" | cut -d= -f2- || true)"
+fi
+SERVER="${SERVER:?用法：bash docs/deploy/deploy.sh（docs/deploy/params.local 里要有 SSH_LOGIN），或 SERVER=root@IP 显式指定}"
+echo "服务器：$SERVER"
 SKIP_API=0
 SKIP_WEB=0
 for arg in "$@"; do
@@ -34,13 +42,8 @@ if [ "$SKIP_WEB" = 0 ]; then
   ssh -n "$SERVER" 'rm -rf /opt/myblog/blog-web-dist.old && mv /opt/myblog/blog-web-dist /opt/myblog/blog-web-dist.old && mv /opt/myblog/blog-web-dist.new /opt/myblog/blog-web-dist && echo "前端切换完成"'
 fi
 
-# ── 自动验收：内网接口 + 公网首页/接口（公网地址从 params.local 读）──
+# ── 自动验收：内网接口 + 公网首页/接口（公网地址已从 params.local 读入 API_URL）──
 echo "── 验收 ──"
-LOCAL_PARAMS="$ROOT/docs/deploy/params.local"
-API_URL=""
-if [ -f "$LOCAL_PARAMS" ]; then
-  API_URL="$(grep -m1 '^API_URL=' "$LOCAL_PARAMS" | cut -d= -f2- || true)"
-fi
 ssh -n "$SERVER" 'curl -s http://localhost:3000/api/health'
 echo " <- 内网 /api/health"
 if [ -n "$API_URL" ]; then
