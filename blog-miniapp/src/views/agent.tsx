@@ -35,7 +35,7 @@ function noteBrief(itemId: string, action: string) {
 
 export default function AgentBoard() {
   const theme = useTheme()
-  const [user] = useState(currentUser())
+  const [user, setUser] = useState(currentUser())
   const [topics, setTopics] = useState<AgentTopic[]>([])
   const [picked, setPicked] = useState<AgentTopic[]>([])
   const [lib, setLib] = useState<AgentTopic[]>([])
@@ -89,21 +89,40 @@ export default function AgentBoard() {
     }
   }
 
+  // 登录态跟着全局事件走：登录/退出/401 自动登出都会广播 user-updated——
+  // 不同步的话，登出后这里还在渲染登录时的骨架，一屏空白
   useEffect(() => {
-    if (user) {
-      load()
-      // 服务端可能正在出卡（别的设备/刚才进程）：对齐状态
-      api<{ generating: boolean }>('/agent/topics/status')
-        .then((d) => {
-          if (d.generating) {
-            setGenBusy(true)
-            setTopicsBusy(true)
-          }
-        })
-        .catch(() => {})
-    } else setLoaded(true)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const onUser = () => setUser(currentUser())
+    Taro.eventCenter.on('user-updated', onUser)
+    return () => Taro.eventCenter.off('user-updated', onUser)
   }, [])
+
+  // 数据跟着登录态走（user?.id 变了才重拉）：工作台视图是常驻挂载的，
+  // 只在挂载瞬间判 user 的话——启动时未登录 → 登录后工作台永远不拉数据、卡在空转
+  useEffect(() => {
+    if (!user) {
+      // 登出清数据，防止换号/下次登录看到上一个账号的残留
+      setTopics([])
+      setPicked([])
+      setLib([])
+      setDrafts([])
+      setBrief(null)
+      setLoaded(true)
+      return
+    }
+    setLoaded(false)
+    load()
+    // 服务端可能正在出卡（别的设备/刚才进程）：对齐状态
+    api<{ generating: boolean }>('/agent/topics/status')
+      .then((d) => {
+        if (d.generating) {
+          setGenBusy(true)
+          setTopicsBusy(true)
+        }
+      })
+      .catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id])
 
   // 出卡进行中：跨页面回进来仍显示「出卡中」
   useEffect(() => {
@@ -288,8 +307,8 @@ export default function AgentBoard() {
       <View className="agent-inner">
       <View id="agent-top" />
       {!user ? (
-        <View>
-          {/* 未登录：不摆空白——给登录引导；题库是站主私有，不在这儿引流 */}
+        <View className="login-wrap">
+          {/* 未登录：居中引导，不摆空白；题库是白名单私有，不在这儿引流 */}
           <View className="login-cta">
             <Text className="login-cta-t">未登录</Text>
             <Text className="login-cta-d">工作台是站主的定制面板，登录站主账号后可见。</Text>

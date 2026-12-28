@@ -194,17 +194,17 @@ export default function Qa() {
         </View>
       )}
 
-      {/* 悬浮操作：滚过一屏亮出——目录（分类+逐题）与回顶部 */}
-      {showTop && (
-        <View className="fab">
-          <View className="fab-btn" onClick={() => setTocOpen(true)}>
-            目录
-          </View>
+      {/* 悬浮操作：目录常驻（进页就能看见），回顶部滚过一屏才亮 */}
+      <View className="fab">
+        <View className="fab-btn" onClick={() => setTocOpen(true)}>
+          目录
+        </View>
+        {showTop && (
           <View className="fab-btn" onClick={() => Taro.pageScrollTo({ scrollTop: 0, duration: 300 })}>
             ↑ 顶
           </View>
-        </View>
-      )}
+        )}
+      </View>
 
       {/* 目录弹层：分类过滤 + 逐题序号目录（点题展开并直达） */}
       {tocOpen && (

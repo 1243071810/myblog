@@ -80,8 +80,14 @@ export default function Main() {
     const onSwitch = (p: unknown) => {
       const k = typeof p === 'string' ? p : (p as { key?: string })?.key
       if (k === 'home' || k === 'agent' || k === 'publish' || k === 'profile') {
-        if (k === 'publish' && !canUsePublish(isOwnerSync())) return
-        if (k === 'agent' && !(isFull() && isOwnerSync())) return
+        if (k === 'publish' && !canUsePublish(isOwnerSync())) {
+          Taro.showToast({ title: '发布仅白名单用户可用', icon: 'none' })
+          return
+        }
+        if (k === 'agent' && !(isFull() && isOwnerSync())) {
+          Taro.showToast({ title: '工作台仅白名单用户可用', icon: 'none' })
+          return
+        }
         setTab(k as TabKey)
         if (k === 'agent') {
           // 原样转发 { sec, filter }，避免只传 sec 字符串丢掉 filter
@@ -103,8 +109,14 @@ export default function Main() {
     const p = Taro.getCurrentInstance()?.router?.params ?? {}
     const tabKey = p.tab
     if (tabKey === 'agent' || tabKey === 'publish' || tabKey === 'profile' || tabKey === 'home') {
-      if (tabKey === 'publish' && !canUsePublish(isOwnerSync())) return
-      if (tabKey === 'agent' && !(isFull() && isOwnerSync())) return
+      if (tabKey === 'publish' && !canUsePublish(isOwnerSync())) {
+        Taro.showToast({ title: '发布仅白名单用户可用', icon: 'none' })
+        return
+      }
+      if (tabKey === 'agent' && !(isFull() && isOwnerSync())) {
+        Taro.showToast({ title: '工作台仅白名单用户可用', icon: 'none' })
+        return
+      }
       setTab(tabKey)
       if (tabKey === 'agent' && p.sec) {
         Taro.eventCenter.trigger('agent-sec', p.filter ? { sec: p.sec, filter: p.filter } : p.sec)

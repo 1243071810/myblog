@@ -408,3 +408,11 @@
   font-family: monospace;
   font-size: 23px;
 }
+
+/* 未登录空态：居中占满可视区，不留大段空白 */
+.login-wrap {
+  min-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
