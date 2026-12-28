@@ -98,7 +98,7 @@ export default function Series() {
       )}
 
       {/* 内容 + 目录双栏：桌面端右侧粘性目录，窄屏单栏 */}
-      <div className="grid grid-cols-1 gap-10 min-[920px]:grid-cols-[1fr_230px]">
+      <div className="grid grid-cols-1 gap-10 min-[920px]:grid-cols-[minmax(0,1fr)_230px]">
         <div className="min-w-0">
       {isPending && (
         <>
@@ -290,7 +290,7 @@ export default function Series() {
                     }`}
                   >
                     <span className="font-mono text-[10px] opacity-60">{String(i + 1).padStart(2, '0')}</span>
-                    <span className="truncate">{s.name}</span>
+                    <span className="min-w-0 truncate">{s.name}</span>
                   </button>
                 </li>
               ))}

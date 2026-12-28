@@ -15,16 +15,17 @@ export default function PostCard({ post, pinned = false }: PostCardProps) {
   return (
     <Link
       to={`/posts/${post.id}`}
-      className="relative mb-4 block rounded-xl border border-line bg-card p-[22px] transition-[border-color,transform] hover:translate-x-1 hover:border-blue"
+      className="relative mb-4 block rounded-xl border border-line bg-card p-4 transition-[border-color,transform] hover:translate-x-1 hover:border-blue sm:p-[22px]"
     >
-      {pinned && <span className="absolute right-5 top-[18px] font-mono text-[11px] text-orange">📌 pinned</span>}
+      {pinned && <span className="absolute right-4 top-4 font-mono text-[11px] text-orange sm:right-5 sm:top-[18px]">📌 pinned</span>}
 
-      <div className="flex flex-wrap gap-4 font-mono text-xs text-muted-foreground">
+      {/* 置顶角标占右上角，meta 行让出右侧空间防重叠（窄屏 meta 换行时更明显） */}
+      <div className={`flex flex-wrap gap-4 font-mono text-xs text-muted-foreground ${pinned ? 'pr-[86px]' : ''}`}>
         <span>{post.created_at.slice(0, 10)}</span>
         {post.reading_minutes != null && <span>⏱ {post.reading_minutes} min</span>}
       </div>
 
-      <h3 className="my-2 text-[19px] leading-[1.45] font-bold transition-colors hover:text-blue">
+      <h3 className="my-2 text-[17px] leading-[1.45] font-bold transition-colors hover:text-blue sm:text-[19px]">
         {post.title}
       </h3>
 

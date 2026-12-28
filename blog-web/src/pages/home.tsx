@@ -72,9 +72,9 @@ export default function Home() {
       {/* 工作台大菜单：登录后待办数字 + 简报入口，一键进 /my 对应栏（仅站主可见） */}
       {owner && <CreatorHub />}
 
-      <div className="grid grid-cols-1 gap-10 pb-20 min-[920px]:grid-cols-[1fr_310px]" id="posts">
+      <div className="grid grid-cols-1 gap-10 pb-20 min-[920px]:grid-cols-[minmax(0,1fr)_310px]" id="posts">
         <section>
-          <div className="mb-[18px] flex justify-between font-mono text-sm text-muted-foreground">
+          <div className="mb-[18px] flex flex-wrap items-center justify-between gap-2 font-mono text-sm text-muted-foreground">
             <b className="text-foreground">$ ls -lt ./posts</b>
             <span>共 {data?.total ?? '…'} 篇</span>
           </div>
