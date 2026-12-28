@@ -60,7 +60,9 @@ curl https://你的域名/api/posts    # 文章列表正常
 小程序后台（mp.weixin.qq.com → 开发管理 → 开发设置 → 服务器域名）request 合法域名填 `https://你的域名`，然后构建正式包：
 
 ```bash
-RELEASE_MODE=full API_BASE=https://你的域名/api npm run build:weapp
+# full 完整版（体验版/站主自用；RELEASE_MODE 走 npm 参数，不能用环境变量前缀，见 blog-miniapp/scripts/build.mjs）
+API_BASE=https://你的域名/api npm run build:weapp:full
+# review 提审版（给微信审核，发布/AI/工作台全藏）：npm run build:weapp
 ```
 
 ## 日常运维速查
