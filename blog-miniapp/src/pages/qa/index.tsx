@@ -1,8 +1,9 @@
-// 【页面】题库（栈页）：面试卡速查，和 web /qa 同一套交互——分类过滤 → 题集切换 → 导读 →
+// 【页面】题库（栈页）：面试卡速查，内容交互与 web /qa 一致——分类过滤 → 题集切换 → 导读 →
 // 可展开面试卡（Q + 一句话答 + 项目例子 + 常见追问）+ 全部展开/收起。深链 ?set= 直达题集。
-import { useEffect, useState } from 'react'
+// 导航用右下角「目录」浮窗：内容同 web 端侧栏（题集分组 + 逐题），scroll-spy 高亮当前题，点题直达。
+import { useEffect, useRef, useState } from 'react'
 import Taro from '@tarojs/taro'
-import { View, Text, ScrollView } from '@tarojs/components'
+import { View, Text } from '@tarojs/components'
 import NavBar from '../../components/nav-bar'
 import { fetchQaSets, fetchQaSet, type QaSet, type QaSetDetail } from '../../api/qa'
 import { useTheme } from '../../lib/theme'
@@ -16,8 +17,10 @@ export default function Qa() {
   const [activeId, setActiveId] = useState<number | null>(null)
   const [detail, setDetail] = useState<QaSetDetail | null>(null)
   const [openIds, setOpenIds] = useState<Set<number>>(new Set())
-  const [tocOpen, setTocOpen] = useState(false) // 目录弹层
+  const [tocOpen, setTocOpen] = useState(false) // 目录下拉展开
   const [showTop, setShowTop] = useState(false) // 回顶部按钮显隐
+  const [activeQ, setActiveQ] = useState(0) // scroll-spy：当前题下标
+  const topsRef = useRef<number[]>([]) // 各题卡的页面绝对 top（卡片开合/切集后重测）
 
   // 首次拉题集列表；深链 ?set= 定位到指定题集（从工作台/系列卡跳入）
   useEffect(() => {
@@ -41,6 +44,7 @@ export default function Qa() {
     if (activeId == null) return
     setDetail(null)
     setOpenIds(new Set())
+    setActiveQ(0)
     fetchQaSet(activeId)
       .then(setDetail)
       .catch((e) => Taro.showToast({ title: (e as Error)?.message || '加载失败', icon: 'none' }))
@@ -49,9 +53,41 @@ export default function Qa() {
   const categories = [...new Set(sets.map((s) => s.category || '未分类'))]
   const visibleSets = sets.filter((s) => (s.category || '未分类') === cat)
   const allOpen = detail != null && detail.items.length > 0 && detail.items.every((it) => openIds.has(it.id))
+  const current = detail?.items[activeQ]
 
-  // 滚过一屏后亮出「回顶部 / 目录」悬浮按钮
-  Taro.usePageScroll(({ scrollTop }) => setShowTop(scrollTop > 400))
+  // 题卡位置重测：详情到达 / 卡片开合 / 目录开合都会改变高度
+  useEffect(() => {
+    const t = setTimeout(() => {
+      Taro.createSelectorQuery()
+        .selectAll('.qa-card')
+        .boundingClientRect((rects) => {
+          if (!Array.isArray(rects) || !rects.length) {
+            topsRef.current = []
+            return
+          }
+          Taro.createSelectorQuery()
+            .selectViewport()
+            .scrollOffset((res) => {
+              const st = (res && (res as { scrollTop?: number }).scrollTop) || 0
+              topsRef.current = rects.map((r) => (r as { top: number }).top + st)
+            })
+            .exec()
+        })
+        .exec()
+    }, 80)
+    return () => clearTimeout(t)
+  }, [detail, openIds, tocOpen])
+
+  // 滚动：亮回顶部按钮 + scroll-spy 跟随当前题（下标没变不重渲染）
+  Taro.usePageScroll(({ scrollTop }) => {
+    setShowTop(scrollTop > 400)
+    const tops = topsRef.current
+    if (!tops.length) return
+    const y = scrollTop + 140
+    let idx = 0
+    for (let i = 0; i < tops.length; i++) if (tops[i] <= y) idx = i
+    setActiveQ(idx)
+  })
 
   const toggle = (id: number) => {
     setOpenIds((prev) => {
@@ -62,7 +98,7 @@ export default function Qa() {
     })
   }
 
-  // 目录点题：展开题卡 → 关弹层 → 平滑滚到题卡
+  // 目录点题：展开题卡 → 收起目录 → 平滑滚到题卡
   const jumpToQuestion = (id: number) => {
     setOpenIds((prev) => new Set(prev).add(id))
     setTocOpen(false)
@@ -75,7 +111,7 @@ export default function Qa() {
 
       {/* 头部 */}
       <View className="head">
-        <Text className="head-cmd">$ cat qa/*.md</Text>
+        <Text className="head-cmd">$ cat qa/*.md · build 1228.7</Text>
         <View className="head-title-row">
           <Text className="head-title">题库</Text>
           <Text className="head-count">{sets.reduce((n, s) => n + (s.item_count ?? 0), 0)} 题</Text>
@@ -85,45 +121,6 @@ export default function Qa() {
 
       {!loaded && <Text className="empty">加载中…</Text>}
       {loaded && sets.length === 0 && <Text className="empty">题库还空着</Text>}
-
-      {/* 分类过滤：只显示该分类的题集 */}
-      {categories.length > 1 && (
-        <ScrollView scrollX className="cat-scroll" enhanced showScrollbar={false}>
-          <View className="cat-row">
-            {categories.map((c) => (
-              <Text
-                key={c}
-                className={`cat ${c === cat ? 'on' : ''}`}
-                onClick={() => {
-                  setCat(c)
-                  const first = sets.find((s) => (s.category || '未分类') === c)
-                  setActiveId(first ? first.id : null)
-                }}
-              >
-                {c}
-              </Text>
-            ))}
-          </View>
-        </ScrollView>
-      )}
-
-      {/* 题集切换：横滑 chips，当前题集高亮 */}
-      {visibleSets.length > 1 && (
-        <ScrollView scrollX className="set-scroll" enhanced showScrollbar={false}>
-          <View className="set-row">
-            {visibleSets.map((s) => (
-              <Text
-                key={s.id}
-                className={`set-chip ${s.id === activeId ? 'on' : ''}`}
-                onClick={() => setActiveId(s.id)}
-              >
-                {s.title}
-                <Text className="set-num">{s.item_count ?? '?'} 题</Text>
-              </Text>
-            ))}
-          </View>
-        </ScrollView>
-      )}
 
       {/* 导读 */}
       {detail?.intro && (
@@ -155,7 +152,7 @@ export default function Qa() {
           {detail.items.map((it, i) => {
             const open = openIds.has(it.id)
             return (
-              <View key={it.id} id={`qa-${it.id}`} className={`card ${open ? 'open' : ''}`}>
+              <View key={it.id} id={`qa-${it.id}`} className={`qa-card card ${open ? 'open' : ''}`}>
                 <View className="card-head" onClick={() => toggle(it.id)}>
                   <Text className={`card-no ${open ? 'on' : ''}`}>{String(i + 1).padStart(2, '0')}</Text>
                   <Text className="card-q">{it.question}</Text>
@@ -194,7 +191,62 @@ export default function Qa() {
         </View>
       )}
 
-      {/* 悬浮操作：目录常驻（进页就能看见），回顶部滚过一屏才亮 */}
+      {/* 目录浮窗：内容同 web 端侧栏（题集分组 + 逐题），点题展开并直达 */}
+      {tocOpen && (
+        <View className="toc-mask" onClick={() => setTocOpen(false)}>
+          <View className="toc-modal" onClick={(e) => e.stopPropagation()}>
+            <View className="toc-modal-head">
+              <Text className="toc-sec">目录</Text>
+              <Text className="toc-modal-close" onClick={() => setTocOpen(false)}>
+                ✕
+              </Text>
+            </View>
+
+            <Text className="toc-sec">sets · {sets.length}</Text>
+            {categories.map((c) => (
+              <View key={c}>
+                <Text className="toc-cat-label">{c}</Text>
+                {sets
+                  .filter((s) => (s.category || '未分类') === c)
+                  .map((s) => (
+                    <View
+                      key={s.id}
+                      className={`toc-item ${s.id === activeId ? 'on' : ''}`}
+                      onClick={() => {
+                        setCat(c)
+                        setActiveId(s.id)
+                        setOpenIds(new Set())
+                        setActiveQ(0)
+                      }}
+                    >
+                      <Text className="toc-q">{s.title}</Text>
+                      <Text className="toc-num">{s.item_count ?? '?'} 题</Text>
+                    </View>
+                  ))}
+              </View>
+            ))}
+
+            {detail && (
+              <View className="toc-list">
+                <Text className="toc-sec">questions · {detail.items.length}</Text>
+                {detail.items.map((it, i) => (
+                  <View
+                    key={it.id}
+                    className={`toc-item ${i === activeQ ? 'on' : ''}`}
+                    onClick={() => jumpToQuestion(it.id)}
+                  >
+                    <Text className="toc-no">{String(i + 1).padStart(2, '0')}</Text>
+                    <Text className="toc-q">{it.question}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
+            {!detail && <Text className="toc-sec">题目加载中…</Text>}
+          </View>
+        </View>
+      )}
+
+      {/* 悬浮操作：目录常驻，回顶部滚过一屏亮出 */}
       <View className="fab">
         <View className="fab-btn" onClick={() => setTocOpen(true)}>
           目录
@@ -205,64 +257,6 @@ export default function Qa() {
           </View>
         )}
       </View>
-
-      {/* 目录弹层：分类过滤 + 逐题序号目录（点题展开并直达） */}
-      {tocOpen && (
-        <View className="toc-mask" onClick={() => setTocOpen(false)}>
-          <View className="toc-panel" onClick={(e) => e.stopPropagation()}>
-            <View className="toc-head">
-              <Text className="toc-title">目录</Text>
-              <Text className="toc-close" onClick={() => setTocOpen(false)}>
-                ✕
-              </Text>
-            </View>
-
-            {categories.length > 1 && (
-              <View className="toc-cats">
-                {categories.map((c) => (
-                  <Text
-                    key={c}
-                    className={`toc-cat ${c === cat ? 'on' : ''}`}
-                    onClick={() => {
-                      setCat(c)
-                      const first = sets.find((s) => (s.category || '未分类') === c)
-                      setActiveId(first ? first.id : null)
-                    }}
-                  >
-                    {c}
-                  </Text>
-                ))}
-              </View>
-            )}
-
-            {visibleSets.length > 1 && (
-              <View className="toc-cats">
-                {visibleSets.map((s) => (
-                  <Text
-                    key={s.id}
-                    className={`toc-cat ${s.id === activeId ? 'on' : ''}`}
-                    onClick={() => setActiveId(s.id)}
-                  >
-                    {s.title}
-                  </Text>
-                ))}
-              </View>
-            )}
-
-            {detail && (
-              <View className="toc-list">
-                <Text className="toc-sec">questions · {detail.items.length}</Text>
-                {detail.items.map((it, i) => (
-                  <View key={it.id} className="toc-item" onClick={() => jumpToQuestion(it.id)}>
-                    <Text className="toc-no">{String(i + 1).padStart(2, '0')}</Text>
-                    <Text className="toc-q">{it.question}</Text>
-                  </View>
-                ))}
-              </View>
-            )}
-          </View>
-        </View>
-      )}
     </View>
   )
 }
