@@ -28,12 +28,12 @@ export default function Search() {
   const [openTil, setOpenTil] = useState<Til | null>(null)
   // 进页自动聚焦一次就撤：focus 常驻会在每次重渲染（点标签搜索）时把键盘弹回来挡结果
   const [autoFocus, setAutoFocus] = useState(true)
-  // 标签直达：站内真实标签（按量取前 12），点击直接搜这个词
+  // 标签直达：站内真实标签与首页同源同量（全部），点击直接搜这个词
   const [tags, setTags] = useState<string[]>([])
 
   useEffect(() => {
     fetchTags()
-      .then((d) => setTags(d.list.slice(0, 12).map((t) => t.name)))
+      .then((d) => setTags(d.list.map((t) => t.name)))
       .catch(() => {})
   }, [])
 
