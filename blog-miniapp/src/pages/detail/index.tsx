@@ -209,6 +209,9 @@ export default function Detail() {
     setTimeout(() => setScrollIntoView(id), 50)
   }
 
+  const [showTop, setShowTop] = useState(false) // 回顶部按钮显隐
+  Taro.usePageScroll(({ scrollTop }) => setShowTop(scrollTop > 400))
+
   return (
     <View className={`page ${theme}`}>
       {/* 顶部固定块：导航 + 进度条 */}
@@ -391,6 +394,13 @@ export default function Detail() {
             ✎ 演练
           </Text>
           <Text className="act" onClick={() => Taro.showToast({ title: '点右上角可分享', icon: 'none' })}>↗</Text>
+        </View>
+      )}
+
+      {/* 一键回顶部：滚过一屏亮出 */}
+      {showTop && (
+        <View className="to-top" onClick={() => Taro.pageScrollTo({ scrollTop: 0, duration: 300 })}>
+          <Text>↑</Text>
         </View>
       )}
     </View>

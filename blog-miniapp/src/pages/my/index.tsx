@@ -155,6 +155,9 @@ export default function My() {
     })
   }
 
+  const [showTop, setShowTop] = useState(false) // 回顶部按钮显隐
+  Taro.usePageScroll(({ scrollTop }) => setShowTop(scrollTop > 400))
+
   return (
     <View className={`page ${theme}`}>
       <NavBar title="~/my content" onBack={() => Taro.navigateBack()} />
@@ -334,6 +337,13 @@ export default function My() {
 
       {/* TIL 全文弹层：点「查看」弹出 */}
       <TilViewer til={viewTil} onClose={() => setViewTil(null)} />
+
+      {/* 一键回顶部：滚过一屏亮出 */}
+      {showTop && (
+        <View className="to-top" onClick={() => Taro.pageScrollTo({ scrollTop: 0, duration: 300 })}>
+          <Text>↑</Text>
+        </View>
+      )}
     </View>
   )
 }
