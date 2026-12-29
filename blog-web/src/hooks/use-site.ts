@@ -10,7 +10,8 @@ export type SiteConfig = typeof site
 export function useSite(): SiteConfig {
   const { user } = useAuth()
   const { data } = useQuery({
-    queryKey: ['profile'],
+    // key 带用户 id：切号后不命中上一个账号的缓存（否则要手动刷新才更新个人信息）
+    queryKey: ['profile', user?.id],
     queryFn: fetchProfile,
     enabled: !!user, // 未登录不请求——默认占位就是访客看到的
     staleTime: 5 * 60 * 1000,
