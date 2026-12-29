@@ -49,16 +49,16 @@
   font-size: 24px;
 }
 
-/* ── 吸顶目录条：分类 + 题集 chips 换行排布。
-   注意：不要给它负边距、内部不要放 ScrollView——两者都会让 position:sticky 失效 ── */
-.toc-bar {
+/* ── 吸顶组：导航 + 目录条一起钉在顶部（注意：不要负边距、内部别放 ScrollView，都会破坏 sticky） ── */
+.top-sticky {
   position: sticky;
   top: 0;
-  z-index: 50;
-  margin-top: 18px;
+  z-index: 100;
   background: var(--bg);
+}
+.toc-bar {
   border-bottom: 1px solid var(--line);
-  padding: 12px 0;
+  padding: 12px 0 14px;
 }
 .toc-wrap {
   position: relative; /* 弹层锚点：不依赖外层 sticky 的实现 */
@@ -66,11 +66,16 @@
 .toc-trigger {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 12px 18px;
+}
+.toc-menu {
+  flex-shrink: 0;
+  font-size: 26px;
+  color: var(--purple);
 }
 .toc-caret {
   flex-shrink: 0;

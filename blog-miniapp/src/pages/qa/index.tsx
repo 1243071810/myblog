@@ -62,25 +62,18 @@ export default function Qa() {
 
   return (
     <View className={`page ${theme}`}>
+      {/* 导航 + 目录条打包吸顶：滚多远都在 */}
+      <View className="top-sticky">
       <NavBar title="qa · 题库" onBack={() => Taro.navigateBack()} />
 
-      {/* 头部 */}
-      <View className="head">
-        <Text className="head-cmd">$ cat qa/*.md · build 1228.11</Text>
-        <View className="head-title-row">
-          <Text className="head-title">题库</Text>
-          <Text className="head-count">{sets.reduce((n, s) => n + (s.item_count ?? 0), 0)} 题</Text>
-        </View>
-        <Text className="head-desc">面试卡速查：Q + 一句话答 + 项目例子 + 常见追问。点题目展开，再点收起。</Text>
-      </View>
-
-      {/* 常驻目录条（吸顶）：一行显示当前位置，点开弹出完整目录（全部分类+题集）切换 */}
+      {/* 常驻目录条：☰ 菜单图标示意可点，一行显示当前位置，点开弹出完整目录切换 */}
       {sets.length > 0 && (
         <View className="toc-bar">
           <View className="toc-wrap">
             <View className="toc-trigger" onClick={() => setTocOpen((v) => !v)}>
-              <Text className={`toc-caret ${tocOpen ? 'open' : ''}`}>▾</Text>
+              <Text className="toc-menu">☰</Text>
               <Text className="toc-cur">{curLabel}</Text>
+              <Text className={`toc-caret ${tocOpen ? 'open' : ''}`}>▾</Text>
             </View>
             {tocOpen && (
               <View className="toc-pop">
@@ -111,6 +104,17 @@ export default function Qa() {
           </View>
         </View>
       )}
+      </View>
+
+      {/* 头部 */}
+      <View className="head">
+        <Text className="head-cmd">$ cat qa/*.md · build 1228.12</Text>
+        <View className="head-title-row">
+          <Text className="head-title">题库</Text>
+          <Text className="head-count">{sets.reduce((n, s) => n + (s.item_count ?? 0), 0)} 题</Text>
+        </View>
+        <Text className="head-desc">面试卡速查：Q + 一句话答 + 项目例子 + 常见追问。点题目展开，再点收起。</Text>
+      </View>
 
       {!loaded && <Text className="empty">加载中…</Text>}
       {loaded && sets.length === 0 && <Text className="empty">题库还空着</Text>}
