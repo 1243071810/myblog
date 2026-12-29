@@ -18,7 +18,7 @@ const qaRouter = require('./routes/qa');
 const { startScheduler } = require('./agent/scheduler');
 
 const app = express();
-app.use(express.json());                 // 解析 JSON 请求体，否则 req.body 是 undefined
+app.use(express.json({ limit: '2mb' }));    // 解析 JSON 请求体（默认 100KB 太小，长文会 413）
 
 app.use('/api/auth', authRouter);
 app.use('/api/posts', postsRouter);
@@ -38,6 +38,9 @@ app.use((req, res) => res.status(404).json({ message: '接口不存在' }));
 app.use((err, req, res, next) => {       // 统一错误处理：4 个参数
     if (err.type === 'entity.parse.failed') {       // 请求体不是合法 JSON，是调用方的锅
         return res.status(400).json({ message: 'JSON 格式不对' });
+    }
+    if (err.type === 'entity.too.large') {          // 正文超过 limit（2MB），给明确提示别丢 500
+        return res.status(413).json({ message: '内容太大了，超过 2MB' });
     }
     console.error(err);
     res.status(500).json({ message: '服务器出错了' });
