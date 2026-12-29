@@ -8,6 +8,7 @@ import { getLlmConfig } from '@/api/llm'
 import { usePost, usePosts } from '@/hooks/use-posts'
 import { useAuth } from '@/contexts/auth'
 import AgentLead from '@/components/agent-lead'
+import BackToTop from '@/components/back-to-top'
 import { useAi } from '@/contexts/ai'
 import { useAiSuggest } from '@/hooks/use-ai'
 import MarkdownView from '@/components/markdown-view'
@@ -70,7 +71,6 @@ export default function PostDetail() {
 
   const [progress, setProgress] = useState(0)
   const [activeId, setActiveId] = useState<string | null>(null)
-  const [showTop, setShowTop] = useState(false)
   // 点赞/收藏：真数据（详情接口带计数和我的标记），开关走接口
   const [inter, setInter] = useState({ likes: 0, favorites: 0, liked: false, favorited: false })
   const [shared, setShared] = useState(false)
@@ -172,7 +172,6 @@ export default function PostDetail() {
       const doc = document.documentElement
       const max = doc.scrollHeight - doc.clientHeight
       setProgress(max > 0 ? Math.min(100, Math.round((doc.scrollTop / max) * 100)) : 0)
-      setShowTop(doc.scrollTop > 600)
 
       let current: string | null = null
       document
@@ -423,16 +422,7 @@ export default function PostDetail() {
       </div>
 
       {/* 回到顶部 */}
-      <button
-        type="button"
-        title="回到顶部"
-        onClick={() => scrollTo({ top: 0, behavior: 'smooth' })}
-        className={`fixed bottom-6 right-6 z-20 grid h-[42px] w-[42px] cursor-pointer place-items-center rounded-[10px] border border-line bg-card text-base text-foreground transition-opacity duration-300 ${
-          showTop ? 'opacity-100' : 'pointer-events-none opacity-0'
-        }`}
-      >
-        ↑
-      </button>
+      <BackToTop />
 
       <ConfirmModal
         open={confirmDel}

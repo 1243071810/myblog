@@ -15,6 +15,7 @@ import Pagination from '@/components/pagination'
 import Sidebar from '@/components/sidebar'
 import { CATEGORIES } from '@/lib/categories'
 import { tagClass } from '@/lib/tag-colors'
+import BackToTop from '@/components/back-to-top'
 
 const PAGE_SIZE = 10
 
@@ -235,6 +236,8 @@ export default function Home() {
 
         <Sidebar />
       </div>
+
+      <BackToTop />
     </div>
   )
 }

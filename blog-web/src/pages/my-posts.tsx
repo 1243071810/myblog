@@ -21,6 +21,7 @@ import {
 import ConfirmModal from '@/components/confirm-modal'
 import { errText, useToast } from '@/contexts/toast'
 import { useAuth } from '@/contexts/auth'
+import BackToTop from '@/components/back-to-top'
 
 function StatusBadge({ status }: { status: string }) {
   return status === 'draft' ? (
@@ -1133,6 +1134,8 @@ export default function MyPosts() {
         onConfirm={confirmDeleteTil}
         onCancel={() => setTilTarget(null)}
       />
+
+      <BackToTop />
     </div>
   )
 }

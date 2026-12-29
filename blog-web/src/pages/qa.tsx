@@ -5,6 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { fetchQaSets, fetchQaSet } from '@/api/qa'
 import { useAuth } from '@/contexts/auth'
+import BackToTop from '@/components/back-to-top'
 
 export default function Qa() {
   const { user, owner } = useAuth()
@@ -347,6 +348,8 @@ export default function Qa() {
           </div>
         </aside>
       </div>
+
+      <BackToTop />
     </div>
   )
 }

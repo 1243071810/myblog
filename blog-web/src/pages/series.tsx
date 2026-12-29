@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useSeries } from '@/hooks/use-catalog'
 import { fetchQaSets } from '@/api/qa'
 import { useAuth } from '@/contexts/auth'
+import BackToTop from '@/components/back-to-top'
 import type { SeriesPost } from '@/api/types'
 
 /** 系列内文章行：主篇正常排，扩展篇缩进 + 徽章 */
@@ -339,6 +340,8 @@ export default function Series() {
           )}
         </>
       )}
+
+      <BackToTop />
     </div>
   )
 }

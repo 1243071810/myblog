@@ -9,6 +9,7 @@ import { useTilHeatmap, useTils } from '@/hooks/use-tils'
 import { usePosts } from '@/hooks/use-posts'
 import { useTags } from '@/hooks/use-catalog'
 import { useAuth } from '@/contexts/auth'
+import BackToTop from '@/components/back-to-top'
 
 const LAYOUTS: Array<{ key: TilLayout; label: string }> = [
   { key: 'waterfall', label: '▦ 瀑布流' },
@@ -244,6 +245,8 @@ export default function Til() {
           </div>
         </aside>
       </div>
+
+      <BackToTop />
     </div>
   )
 }
