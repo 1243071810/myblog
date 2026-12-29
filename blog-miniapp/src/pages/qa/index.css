@@ -1,4 +1,4 @@
-/* 【样式】题库页（面试卡速查）+ 顶部粘性目录条 */
+/* 【样式】题库页（面试卡速查）+ 吸顶目录条（换行 chips，不横滑） */
 .page {
   background: var(--bg);
   min-height: 100vh;
@@ -49,35 +49,66 @@
   font-size: 24px;
 }
 
-/* ── 目录浮窗：遮罩 + 居中弹窗（内容同 web 端侧栏） ── */
-.toc-mask {
-  position: fixed;
-  inset: 0;
+/* ── 吸顶目录条：分类 + 题集 chips 换行排布。
+   注意：不要给它负边距、内部不要放 ScrollView——两者都会让 position:sticky 失效 ── */
+.toc-bar {
+  position: sticky;
+  top: 0;
   z-index: 50;
-  background: rgba(0, 0, 0, 0.45);
+  margin-top: 18px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  padding: 12px 0;
+}
+.toc-wrap {
+  position: relative; /* 弹层锚点：不依赖外层 sticky 的实现 */
+}
+.toc-trigger {
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 10px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 18px;
 }
-.toc-modal {
-  width: 86%;
-  max-height: 72vh;
+.toc-caret {
+  flex-shrink: 0;
+  font-size: 20px;
+  color: var(--muted);
+  transition: transform 0.2s;
+}
+.toc-caret.open {
+  transform: rotate(180deg);
+}
+.toc-cur {
+  flex: 1;
+  font-size: 22px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.toc-pop {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin-top: 8px;
+  z-index: 60;
+  max-height: 62vh;
   overflow-y: auto;
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 20px;
-  padding: 22px 24px 28px;
+  border-radius: 14px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
+  padding: 16px 20px 22px;
 }
-.toc-modal-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
-.toc-modal-close {
-  font-size: 28px;
+.toc-sec {
+  font-family: monospace;
+  font-size: 19px;
+  letter-spacing: 2px;
   color: var(--muted);
-  padding: 4px 10px;
 }
 .toc-cat-label {
   display: block;
@@ -87,26 +118,11 @@
   letter-spacing: 1px;
   color: var(--muted);
 }
-.toc-num {
-  flex-shrink: 0;
-  font-family: monospace;
-  font-size: 18px;
-  color: var(--muted);
-}
-.toc-list {
-  margin-top: 18px;
-}
-.toc-sec {
-  font-family: monospace;
-  font-size: 19px;
-  letter-spacing: 2px;
-  color: var(--muted);
-}
 .toc-item {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 10px 8px;
+  padding: 12px 8px;
   border-bottom: 1px solid var(--line);
 }
 .toc-item:last-child {
@@ -116,12 +132,6 @@
   background: rgba(139, 92, 246, 0.1);
   border-radius: 10px;
 }
-.toc-no {
-  flex-shrink: 0;
-  font-family: monospace;
-  font-size: 19px;
-  color: var(--purple);
-}
 .toc-q {
   flex: 1;
   font-size: 22px;
@@ -130,6 +140,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.toc-num {
+  flex-shrink: 0;
+  font-family: monospace;
+  font-size: 18px;
+  color: var(--muted);
 }
 
 /* ── 导读 ── */
@@ -303,7 +319,7 @@
 .fab {
   position: fixed;
   right: 28px;
-  bottom: calc(60px + env(safe-area-inset-bottom, 0px)); /* 刘海/小黑条不挡 */
+  bottom: calc(60px + env(safe-area-inset-bottom, 0px));
   z-index: 40;
   display: flex;
   flex-direction: column;
