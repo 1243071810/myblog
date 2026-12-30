@@ -79,7 +79,7 @@ API_BASE=https://你的域名/api npm run build:weapp:full
 | 同步生产 .env | `SERVER=root@IP bash docs/deploy/env-sync.sh pull`（拉回本地备份）/ `push`（推送+重启，带差异确认） |
 | 查服务器报错 | `ssh root@IP 'bash /opt/myblog/docs/deploy/check-errors.sh'`（新增错误，看过即已读）/ 加 `all` 看最近 40 行原文 |
 | 查接口频率 | `ssh root@IP 'bash /opt/myblog/docs/deploy/top-api.sh'`（TOP 接口 + 状态码分布 + 最近 5xx） |
-| 防护状态 | fail2ban 三规则已装（sshd 爆破 / nginx-bad-request 畸形请求 / nginx-botsearch 扫描探测）：`fail2ban-client status` 查看；解封误封 `fail2ban-client unban <IP>` |
+| 防护状态 | fail2ban 四规则（sshd 爆破 / nginx-bad-request / nginx-botsearch / recidive 惯犯加刑）：`fail2ban-client status` 查看；解封误封 `fail2ban-client unban <IP>` |
 
 ### 排障速查（三本账）
 
@@ -91,7 +91,7 @@ API_BASE=https://你的域名/api npm run build:weapp:full
 
 补充要点：
 - **502 + 错误日志干净** = 多半是 pm2 重启窗口误伤（部署瞬间的请求），不是代码炸了
-- **fail2ban SSH 阈值**：1 小时内失败 5 次 → 封 24 小时（专治慢速滴灌爆破）；nginx 两规则为 10 分钟 2 次 → 封 6 小时
+- **fail2ban SSH 阈值**：1 小时内失败 5 次 → 封 24 小时（专治慢速滴灌爆破）；nginx 两规则为 10 分钟 2 次 → 封 6 小时；**recidive 惯犯加刑**：1 天内被封 3 次 → 直接封 1 周
 - **公网 400/404 噪声是扫描器背景辐射**，Nginx 拦下了就是健康，不用处理
 
 ## 可视化管理正式服数据（本地 GUI 改库）
