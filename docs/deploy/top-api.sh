@@ -14,7 +14,8 @@ N="${1:-20000}"
 SAMPLE=$(tail -n "$N" "$LOG")
 
 echo "── 接口频率 TOP 15（最近 $N 行样本）──"
-echo "$SAMPLE" | awk '{print $7}' | sed 's/?.*//' | sort | uniq -c | sort -rn | head -15
+# 只统计形如 /xxx 的真路径：畸形请求（扫描器垃圾）字段错位，URL 列会露出状态码之类的假路径
+echo "$SAMPLE" | awk '$7 ~ /^\// {print $7}' | sed 's/?.*//' | sort | uniq -c | sort -rn | head -15
 
 echo ""
 echo "── 状态码分布 ──"
