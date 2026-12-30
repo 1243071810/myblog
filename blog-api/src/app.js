@@ -47,7 +47,11 @@ app.use((err, req, res, next) => {       // 统一错误处理：4 个参数
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-    console.log(`blog后端已启动：http://localhost:${PORT}`);
-    startScheduler(); // 定时只出选题卡，不自动写稿
-});
+// 直接运行才监听端口/启动定时器；被测试 require 时只导出 app（测试自己决定监听与否）
+if (require.main === module) {
+    app.listen(PORT, () => {
+        console.log(`blog后端已启动：http://localhost:${PORT}`);
+        startScheduler(); // 定时只出选题卡，不自动写稿
+    });
+}
+module.exports = app;

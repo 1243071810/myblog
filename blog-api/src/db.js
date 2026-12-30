@@ -4,7 +4,8 @@
 const { DatabaseSync } = require('node:sqlite');
 const path = require('node:path');
 
-const db = new DatabaseSync(path.resolve(__dirname, '../blog.db'));
+// BLOG_DB_PATH 可覆盖库文件位置——测试用临时库（tests/setup-env.js 设），生产/开发默认本目录 blog.db
+const db = new DatabaseSync(process.env.BLOG_DB_PATH || path.resolve(__dirname, '../blog.db'));
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS users (
