@@ -67,9 +67,40 @@ API_BASE=https://你的域名/api npm run build:weapp:full
 
 ## 日常运维速查
 
-**平时巡检（一条命令，免输 IP）**：`bash docs/deploy/check.sh`
-子命令：`errors`（新增报错，看过即已读）· `errors all`（堆栈原文）· `api`（接口频率）· `bans`（封禁名单）
-另两条：`bash docs/deploy/env-sync.sh pull / push`（同步生产 .env）· `bash docs/deploy/deploy.sh`（一键上线）
+**平时巡检（免输 IP）**：`bash docs/deploy/check.sh` —— 子命令 `errors` / `errors all` / `api` / `bans`
+
+**复制区 ① 本地 git-bash（仓库根目录）**
+
+```bash
+bash docs/deploy/deploy.sh              # 一键上线（前后端+验收）
+bash docs/deploy/check.sh               # 一键全查（状态+报错+接口）
+bash docs/deploy/check.sh errors        # 新增报错（看过即已读）
+bash docs/deploy/check.sh errors all    # 报错完整原文
+bash docs/deploy/check.sh api           # 接口频率
+bash docs/deploy/check.sh bans          # fail2ban 封了谁
+bash docs/deploy/env-sync.sh pull       # 服务器 .env 拉回本地备份
+bash docs/deploy/env-sync.sh push       # 本地 .env 推上并重启
+ssh myblog                              # 登进服务器
+```
+
+**复制区 ② 服务器里（提示符 root@iZ...）**
+
+```bash
+bash /opt/myblog/docs/deploy/check-all.sh         # 一键全查
+bash /opt/myblog/docs/deploy/check-errors.sh      # 新增报错
+bash /opt/myblog/docs/deploy/check-errors.sh all  # 报错完整原文
+bash /opt/myblog/docs/deploy/top-api.sh           # 接口频率
+fail2ban-client status                            # 封禁总览
+fail2ban-client status sshd                       # SSH 封了谁
+fail2ban-client unban 1.2.3.4                     # 解封某个 IP
+grep 'Failed password' /var/log/auth.log | tail -20   # 谁在爆破
+grep 'Accepted' /var/log/auth.log | tail -10          # 谁成功登录过
+pm2 status                                        # 进程活着吗
+pm2 logs blog-api --lines 50                      # 最近日志
+pm2 restart blog-api                              # 重启后端
+cd /opt/myblog/blog-api && node scripts/backup.mjs /opt/backups   # 手动备份
+exit                                              # 退回本地
+```
 
 **出事了（对症状下药）**
 
@@ -77,7 +108,7 @@ API_BASE=https://你的域名/api npm run build:weapp:full
 |---|---|
 | 网站/接口打不开 | `curl https://域名/api/health` → 502/超时 跑 `check.sh` 看报错；**日志干净 = 重启窗口误伤**，过一分钟再试 |
 | 功能报错 / 500 | `check.sh errors`（要完整堆栈加 `all`） |
-| 疑似被攻击 | `check.sh bans`；再登服务器（`ssh myblog`）`grep 'Failed password' /var/log/auth.log` |
+| 疑似被攻击 | `check.sh bans` + 复制区②的爆破查询 |
 | 看流量 / 读放大 | `check.sh api` |
 
 **三句话备忘**：SSH 爆破 1h 5 次封 24h、三进宫封 1 周（recidive）· 400/404 噪声是扫描器，拦住即健康 · 三本账：登录 `auth.log` / 报错 pm2 日志 / 流量 nginx `access.log`
