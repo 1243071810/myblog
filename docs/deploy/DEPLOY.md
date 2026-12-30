@@ -81,13 +81,31 @@ API_BASE=https://你的域名/api npm run build:weapp:full
 | 查接口频率 | `ssh root@IP 'bash /opt/myblog/docs/deploy/top-api.sh'`（TOP 接口 + 状态码分布 + 最近 5xx） |
 | 防护状态 | fail2ban 四规则（sshd 爆破 / nginx-bad-request / nginx-botsearch / recidive 惯犯加刑）：`fail2ban-client status` 查看；解封误封 `fail2ban-client unban <IP>` |
 
-### 排障速查（三本账）
+### 排障速查（按现象走，别背账本背症状）
 
-| 什么问题 | 查哪本账 | 常用命令 |
-|---|---|---|
-| 登录/安全（谁登过、谁在爆破） | `/var/log/auth.log` | `grep 'Failed password' /var/log/auth.log \| tail -20`；自查成功登录：`grep 'Accepted' /var/log/auth.log \| tail -10` |
-| 代码报错（500/异常堆栈） | pm2 错误日志 | `bash /opt/myblog/docs/deploy/check-errors.sh`（新增，看过即已读）/ `all` 看原文 |
-| 流量/接口（谁高频、状态码、5xx） | Nginx access.log | `bash /opt/myblog/docs/deploy/top-api.sh` |
+```
+出事了 → 先问自己"看到什么现象"，对号入座：
+
+现象① 网站/接口打不开
+  → curl https://域名/api/health 看返回
+     ├─ 502/超时 → pm2 status（进程在吗）+ check-errors.sh（怎么死的）
+     │             └─ 502 但错误日志干净 = 多半重启窗口误伤，过一分钟再试
+     └─ 200 但内容不对 → 走现象②
+
+现象② 某个功能报错/500
+  → bash check-errors.sh        （新增错误，看过即已读）
+    bash check-errors.sh all    （完整堆栈原文）
+
+现象③ 怀疑被攻击/账号安全
+  → grep 'Failed password' /var/log/auth.log | tail -20   （谁在爆破）
+    grep 'Accepted' /var/log/auth.log | tail -10          （谁成功登过，应只有自己）
+    fail2ban-client status sshd                           （封了谁）
+
+现象④ 想知道谁在用/忙不忙/读放大
+  → bash top-api.sh             （接口频率 TOP + 状态码 + 最近 5xx）
+```
+
+三本账备查（上表查不出时的底层日志）：登录→`auth.log`；代码报错→pm2 错误日志；流量→Nginx `access.log`。
 
 补充要点：
 - **502 + 错误日志干净** = 多半是 pm2 重启窗口误伤（部署瞬间的请求），不是代码炸了
