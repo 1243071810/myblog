@@ -78,6 +78,7 @@ API_BASE=https://你的域名/api npm run build:weapp:full
 | 证书续期检查 | `certbot renew --dry-run`（cron 已自动续） |
 | 同步生产 .env | `SERVER=root@IP bash docs/deploy/env-sync.sh pull`（拉回本地备份）/ `push`（推送+重启，带差异确认） |
 | 查服务器报错 | `ssh root@IP 'bash /opt/myblog/docs/deploy/check-errors.sh'`（新增错误，看过即已读）/ 加 `all` 看最近 40 行原文 |
+| **一键全查** | `ssh root@IP 'bash /opt/myblog/docs/deploy/check-all.sh'`（服务状态 + 报错 + 接口报告一次出） |
 | 查接口频率 | `ssh root@IP 'bash /opt/myblog/docs/deploy/top-api.sh'`（TOP 接口 + 状态码分布 + 最近 5xx） |
 | 防护状态 | fail2ban 四规则（sshd 爆破 / nginx-bad-request / nginx-botsearch / recidive 惯犯加刑）：`fail2ban-client status` 查看；解封误封 `fail2ban-client unban <IP>` |
 
