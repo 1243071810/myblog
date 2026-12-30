@@ -78,6 +78,7 @@ API_BASE=https://你的域名/api npm run build:weapp:full
 | 证书续期检查 | `certbot renew --dry-run`（cron 已自动续） |
 | 同步生产 .env | `SERVER=root@IP bash docs/deploy/env-sync.sh pull`（拉回本地备份）/ `push`（推送+重启，带差异确认） |
 | 查服务器报错 | `ssh root@IP 'bash /opt/myblog/docs/deploy/check-errors.sh'`（新增错误，看过即已读）/ 加 `all` 看最近 40 行原文 |
+| 查接口频率 | `ssh root@IP 'bash /opt/myblog/docs/deploy/top-api.sh'`（TOP 接口 + 状态码分布 + 最近 5xx） |
 
 ## 可视化管理正式服数据（本地 GUI 改库）
 
