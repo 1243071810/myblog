@@ -81,6 +81,19 @@ API_BASE=https://你的域名/api npm run build:weapp:full
 | 查接口频率 | `ssh root@IP 'bash /opt/myblog/docs/deploy/top-api.sh'`（TOP 接口 + 状态码分布 + 最近 5xx） |
 | 防护状态 | fail2ban 三规则已装（sshd 爆破 / nginx-bad-request 畸形请求 / nginx-botsearch 扫描探测）：`fail2ban-client status` 查看；解封误封 `fail2ban-client unban <IP>` |
 
+### 排障速查（三本账）
+
+| 什么问题 | 查哪本账 | 常用命令 |
+|---|---|---|
+| 登录/安全（谁登过、谁在爆破） | `/var/log/auth.log` | `grep 'Failed password' /var/log/auth.log \| tail -20`；自查成功登录：`grep 'Accepted' /var/log/auth.log \| tail -10` |
+| 代码报错（500/异常堆栈） | pm2 错误日志 | `bash /opt/myblog/docs/deploy/check-errors.sh`（新增，看过即已读）/ `all` 看原文 |
+| 流量/接口（谁高频、状态码、5xx） | Nginx access.log | `bash /opt/myblog/docs/deploy/top-api.sh` |
+
+补充要点：
+- **502 + 错误日志干净** = 多半是 pm2 重启窗口误伤（部署瞬间的请求），不是代码炸了
+- **fail2ban SSH 阈值**：1 小时内失败 5 次 → 封 24 小时（专治慢速滴灌爆破）；nginx 两规则为 10 分钟 2 次 → 封 6 小时
+- **公网 400/404 噪声是扫描器背景辐射**，Nginx 拦下了就是健康，不用处理
+
 ## 可视化管理正式服数据（本地 GUI 改库）
 
 > 适用：改用户、批量修数据、清脏数据等需要直接动 `blog.db` 的场景。
