@@ -111,7 +111,7 @@ exit                                              # 退回本地
 | 疑似被攻击 | `check.sh bans` + 复制区②的爆破查询 |
 | 看流量 / 读放大 | `check.sh api` |
 
-**三句话备忘**：SSH 爆破 1h 5 次封 24h、三进宫封 1 周（recidive）· 400/404 噪声是扫描器，拦住即健康 · 三本账：登录 `auth.log` / 报错 pm2 日志 / 流量 nginx `access.log`
+**三句话备忘**：SSH 爆破 1h 3 次封 24h、三进宫封 1 周（recidive）· 400/404 噪声是扫描器，拦住即健康 · 三本账：登录 `auth.log` / 报错 pm2 日志 / 流量 nginx `access.log`
 
 ## 可视化管理正式服数据（本地 GUI 改库）
 
