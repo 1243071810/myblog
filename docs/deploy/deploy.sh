@@ -27,8 +27,10 @@ for arg in "$@"; do
   esac
 done
 
-# ── 后端：upload.sh（自带 .env/node_modules/*.db 保护）→ 重启 → 内网健康检查 ──
+# ── 后端：测试门禁 → upload.sh（自带 .env/node_modules/*.db 保护）→ 重启 → 内网健康检查 ──
 if [ "$SKIP_API" = 0 ]; then
+  echo "── 测试门禁（不绿不上线）──"
+  (cd "$ROOT/blog-api" && npm test)
   echo "── 后端：上传 + 重启 ──"
   SERVER="$SERVER" bash "$ROOT/docs/deploy/upload.sh"
   ssh -n "$SERVER" 'pm2 restart blog-api && sleep 2 && curl -sf http://localhost:3000/api/health && echo " <- 内网健康检查 OK"'
