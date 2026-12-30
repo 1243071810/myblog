@@ -41,6 +41,24 @@ function extractTerms(q) {
     return [...new Set(terms.filter((t) => !STOP.has(t)))];
 }
 
+// 在正文里找命中词最密集的 size 字窗口——别再无脑砍开头 1200 字，
+// 答案在文章后半篇时，砍开头等于把答案扔了（答非所问的头号来源）
+function bestWindow(body, terms, size = 1400) {
+    if (!body || body.length <= size) return body || '';
+    let best = body.slice(0, size);
+    let bestScore = -1;
+    for (let i = 0; i + size <= body.length; i += 300) {
+        const win = body.slice(i, i + size).toLowerCase();
+        let s = 0;
+        for (const t of terms) if (win.includes(t)) s += 1;
+        if (s > bestScore) {
+            bestScore = s;
+            best = body.slice(i, i + size);
+        }
+    }
+    return best;
+}
+
 function retrieve(question, postId) {
     const terms = extractTerms(question);
 
@@ -91,7 +109,8 @@ function retrieve(question, postId) {
         kind: s.kind,
         id: s.id,
         title: s.title,
-        body: s.body,
+        // 喂给模型的是"问题相关段落窗口"，不是文章开头——正文长时答案才不会被截掉
+        body: postId && s.id === postId ? (s.body || '').slice(0, 2400) : bestWindow(s.body, terms),
         excerpt: (s.summary || s.body || '').replace(/\s+/g, ' ').slice(0, 160),
     }));
 }
@@ -99,14 +118,15 @@ function retrieve(question, postId) {
 // 资料 + 问题 → 提示词。模型只许按资料回答、标注 [n]，资料不够就说不知道
 function buildMessages(question, sources) {
     const context = sources
-        .map((s, i) => `[${i + 1}] 《${s.title}》\n${s.body.slice(0, 1200)}`)
+        .map((s, i) => `[${i + 1}] 《${s.title}》\n${s.body}`)
         .join('\n\n');
 
     const system = `你是这个技术博客站内的问答助手。回答规则：
-- 只根据下面提供的"资料"回答问题，不要编造资料里没有的内容
-- 引用资料时标注编号，如 [1]、[2]
+- 先通读资料、定位与问题最相关的段落，再据此作答——答非所问比说"不知道"更糟
+- 只根据资料回答，不编造资料里没有的内容；引用资料时标注编号，如 [1]、[2]
 - 资料不足以回答时，直说"站内资料里没有找到相关内容"，可以补充一句通用建议
-- 用中文回答，简洁有条理`;
+- 回答结构：先一句话结论，再分点展开（必要时给代码示例），结尾用"依据：[n]"标出处
+- 用中文回答，面向开发者，技术名词保留英文；简洁但不牺牲关键细节`;
 
     const user = sources.length
         ? `资料：\n${context}\n\n问题：${question}`
