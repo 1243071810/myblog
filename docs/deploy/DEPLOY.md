@@ -67,51 +67,20 @@ API_BASE=https://你的域名/api npm run build:weapp:full
 
 ## 日常运维速查
 
-| 事项 | 命令 |
+**平时巡检（一条命令，免输 IP）**：`bash docs/deploy/check.sh`
+子命令：`errors`（新增报错，看过即已读）· `errors all`（堆栈原文）· `api`（接口频率）· `bans`（封禁名单）
+另两条：`bash docs/deploy/env-sync.sh pull / push`（同步生产 .env）· `bash docs/deploy/deploy.sh`（一键上线）
+
+**出事了（对症状下药）**
+
+| 症状 | 怎么查 |
 |---|---|
-| **一键上线（前后端+验收）** | `bash docs/deploy/deploy.sh`（服务器地址从 params.local 读；`--skip-web` / `--skip-api` 可单上一边） |
-| 重启服务 | `pm2 restart blog-api` |
-| 看日志 | `pm2 logs blog-api` |
-| 更新代码 | 本机重跑 upload.sh（.env / node_modules 自动保留）→ 服务器 `cd /opt/myblog/blog-api && npm ci --omit=dev && pm2 restart blog-api`（package.json 未变可跳过 npm ci） |
-| 手动备份 | `cd /opt/myblog/blog-api && node scripts/backup.mjs /opt/backups` |
-| 恢复备份 | 停服 → 用备份文件覆盖 `blog.db` → `pm2 restart blog-api` |
-| 证书续期检查 | `certbot renew --dry-run`（cron 已自动续） |
-| 同步生产 .env | `SERVER=root@IP bash docs/deploy/env-sync.sh pull`（拉回本地备份）/ `push`（推送+重启，带差异确认） |
-| 查服务器报错 | `bash docs/deploy/check.sh errors`（新增错误，看过即已读）/ `check.sh errors all` 看原文 |
-| **一键全查** | `bash docs/deploy/check.sh`（服务状态 + 报错 + 接口报告一次出；地址自动读 params.local，免输 IP） |
-| 查接口频率 | `bash docs/deploy/check.sh api`（TOP 接口 + 状态码分布 + 最近 5xx） |
-| 防护状态 | `bash docs/deploy/check.sh bans`（fail2ban 四规则封了谁）；解封误封 `fail2ban-client unban <IP>` |
+| 网站/接口打不开 | `curl https://域名/api/health` → 502/超时 跑 `check.sh` 看报错；**日志干净 = 重启窗口误伤**，过一分钟再试 |
+| 功能报错 / 500 | `check.sh errors`（要完整堆栈加 `all`） |
+| 疑似被攻击 | `check.sh bans`；再登服务器（`ssh myblog`）`grep 'Failed password' /var/log/auth.log` |
+| 看流量 / 读放大 | `check.sh api` |
 
-### 排障速查（按现象走，别背账本背症状）
-
-```
-出事了 → 先问自己"看到什么现象"，对号入座：
-
-现象① 网站/接口打不开
-  → curl https://域名/api/health 看返回
-     ├─ 502/超时 → pm2 status（进程在吗）+ check-errors.sh（怎么死的）
-     │             └─ 502 但错误日志干净 = 多半重启窗口误伤，过一分钟再试
-     └─ 200 但内容不对 → 走现象②
-
-现象② 某个功能报错/500
-  → bash check-errors.sh        （新增错误，看过即已读）
-    bash check-errors.sh all    （完整堆栈原文）
-
-现象③ 怀疑被攻击/账号安全
-  → grep 'Failed password' /var/log/auth.log | tail -20   （谁在爆破）
-    grep 'Accepted' /var/log/auth.log | tail -10          （谁成功登过，应只有自己）
-    fail2ban-client status sshd                           （封了谁）
-
-现象④ 想知道谁在用/忙不忙/读放大
-  → bash top-api.sh             （接口频率 TOP + 状态码 + 最近 5xx）
-```
-
-三本账备查（上表查不出时的底层日志）：登录→`auth.log`；代码报错→pm2 错误日志；流量→Nginx `access.log`。
-
-补充要点：
-- **502 + 错误日志干净** = 多半是 pm2 重启窗口误伤（部署瞬间的请求），不是代码炸了
-- **fail2ban SSH 阈值**：1 小时内失败 5 次 → 封 24 小时（专治慢速滴灌爆破）；nginx 两规则为 10 分钟 2 次 → 封 6 小时；**recidive 惯犯加刑**：1 天内被封 3 次 → 直接封 1 周
-- **公网 400/404 噪声是扫描器背景辐射**，Nginx 拦下了就是健康，不用处理
+**三句话备忘**：SSH 爆破 1h 5 次封 24h、三进宫封 1 周（recidive）· 400/404 噪声是扫描器，拦住即健康 · 三本账：登录 `auth.log` / 报错 pm2 日志 / 流量 nginx `access.log`
 
 ## 可视化管理正式服数据（本地 GUI 改库）
 
