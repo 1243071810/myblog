@@ -22,7 +22,7 @@ jobs:
           npm ci
           npm test
 
-  # 前端：能构建就是基本盘（类型检查+打包都过）
+  # 前端：测试（api 封装 + 组件渲染）+ 能构建
   build-web:
     runs-on: ubuntu-latest
     steps:
@@ -30,8 +30,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: 装依赖并构建
+      - name: 装依赖、跑测试、构建
         working-directory: blog-web
         run: |
           npm ci
+          npm test
           npm run build
