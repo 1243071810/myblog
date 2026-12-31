@@ -1,0 +1,37 @@
+# 【CI】push 即自动验证：后端跑测试、前端跑构建——全绿才算过了质量关。
+# 触发：push 到 main 或提 PR 时自动运行。徽章可挂 README（见文末说明）。
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  # 后端：20 个自动化测试（含防复发疫苗），红了 CI 直接红
+  test-api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 装依赖并跑测试
+        working-directory: blog-api
+        run: |
+          npm ci
+          npm test
+
+  # 前端：能构建就是基本盘（类型检查+打包都过）
+  build-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 装依赖并构建
+        working-directory: blog-web
+        run: |
+          npm ci
+          npm run build
