@@ -1,5 +1,7 @@
 # myBlog
 
+[![CI](https://github.com/1243071810/myblog/actions/workflows/ci.yml/badge.svg)](https://github.com/1243071810/myblog/actions/workflows/ci.yml)
+
 > 个人技术博客全栈项目：**三端一体，一条 API 真源**。
 > Web 阅读端 + 微信小程序读者端 + Express 后端，SQLite 单文件跑通，零外部数据库依赖。
 
