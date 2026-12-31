@@ -319,6 +319,19 @@
   line-height: 1.75;
   color: var(--muted);
 }
+/* 追问答：无圆点、缩进、浅底答案气泡（对齐 web 端） */
+.followup-ans {
+  margin-top: 8px;
+  margin-left: 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--bg);
+}
+.followup-ans-text {
+  font-size: 21px;
+  line-height: 1.75;
+  color: var(--muted);
+}
 
 /* ── 回顶部悬浮键 ── */
 .fab {

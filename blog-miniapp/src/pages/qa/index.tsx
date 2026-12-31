@@ -159,7 +159,7 @@ export default function Qa() {
                   <View className="card-body">
                     {it.answer && (
                       <View>
-                        <Text className="tag tag-green">一句话答</Text>
+                        <Text className="tag tag-green">口播答</Text>
                         <Text className="body-text">{it.answer}</Text>
                       </View>
                     )}
@@ -171,13 +171,19 @@ export default function Qa() {
                     )}
                     {it.followups.length > 0 && (
                       <View>
-                        <Text className="tag tag-purple">常见追问</Text>
-                        {it.followups.map((f, j) => (
-                          <View key={j} className="followup">
-                            <Text className="followup-dot">·</Text>
-                            <Text className="followup-text">{f}</Text>
-                          </View>
-                        ))}
+                        <Text className="tag tag-purple">追问与答案</Text>
+                        {it.followups.map((f, j) =>
+                          f.startsWith('答：') ? (
+                            <View key={j} className="followup-ans">
+                              <Text className="followup-ans-text">{f}</Text>
+                            </View>
+                          ) : (
+                            <View key={j} className="followup">
+                              <Text className="followup-dot">·</Text>
+                              <Text className="followup-text">{f}</Text>
+                            </View>
+                          ),
+                        )}
                       </View>
                     )}
                   </View>

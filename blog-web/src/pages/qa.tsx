@@ -237,7 +237,7 @@ export default function Qa() {
                       {it.answer && (
                         <div>
                           <span className="inline-block rounded border border-green/40 bg-green/10 px-1.5 py-0.5 font-mono text-[10px] tracking-wide text-green">
-                            一句话答
+                            口播答
                           </span>
                           <p className="mt-1.5 text-[13.5px] leading-[1.95] text-foreground">{it.answer}</p>
                         </div>
@@ -255,15 +255,24 @@ export default function Qa() {
                       {it.followups.length > 0 && (
                         <div className="mt-3.5">
                           <span className="inline-block rounded border border-purple/40 bg-purple/10 px-1.5 py-0.5 font-mono text-[10px] tracking-wide text-purple">
-                            常见追问
+                            追问与答案
                           </span>
-                          <ul className="mt-1.5 flex flex-col gap-1">
-                            {it.followups.map((f, j) => (
-                              <li key={j} className="flex gap-2 text-[13px] leading-[1.8] text-muted-foreground">
-                                <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-purple/60" />
-                                {f}
-                              </li>
-                            ))}
+                          <ul className="mt-1.5 flex flex-col gap-1.5">
+                            {it.followups.map((f, j) =>
+                              f.startsWith('答：') ? (
+                                <li
+                                  key={j}
+                                  className="ml-3 rounded-md bg-card2 px-3 py-1.5 text-[12.5px] leading-[1.85] text-muted-foreground"
+                                >
+                                  {f}
+                                </li>
+                              ) : (
+                                <li key={j} className="flex gap-2 text-[13px] leading-[1.8] text-foreground">
+                                  <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-purple/60" />
+                                  {f}
+                                </li>
+                              ),
+                            )}
                           </ul>
                         </div>
                       )}
