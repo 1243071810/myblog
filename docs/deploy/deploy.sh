@@ -31,9 +31,10 @@ done
 if [ "$SKIP_API" = 0 ]; then
   echo "── 测试门禁（不绿不上线）──"
   (cd "$ROOT/blog-api" && npm test)
-  echo "── 后端：上传 + 重启 ──"
+  echo "── 后端：上传 + 依赖对齐 + 重启 ──"
   SERVER="$SERVER" bash "$ROOT/docs/deploy/upload.sh"
-  ssh -n "$SERVER" 'pm2 restart blog-api && sleep 2 && curl -sf http://localhost:3000/api/health && echo " <- 内网健康检查 OK"'
+  # npm ci 保证服务器依赖与 package.json 一致——新依赖没装就是启动即崩（502 的经典成因）
+  ssh -n "$SERVER" 'cd /opt/myblog/blog-api && npm ci --omit=dev >/dev/null 2>&1 && pm2 restart blog-api && sleep 2 && curl -sf http://localhost:3000/api/health && echo " <- 内网健康检查 OK"'
 fi
 
 # ── 前端：构建 → 原子替换（先传 .new 再换名，不断服）──
