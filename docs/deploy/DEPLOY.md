@@ -48,7 +48,7 @@ scp blog-api/blog.db blog-api/agent-checkpoints.db root@你的服务器IP:/opt/m
 ssh root@你的服务器IP 'pm2 restart blog-api'
 ```
 
-之后每次只传 `.db` 文件即可；服务器每日备份在 `/opt/backups/`（每库保留 7 份）。
+⚠️ **此步仅限首次上线（空库初始化）。** 上线之后线上库就是数据主本（有真实用户/内容/题库），本地库只是开发沙盒——两边会各自分叉。**再整库 scp 覆盖会丢光线上新增数据**，需要带数据上线上时只推增量 SQL（或先拉线上库合并），反方向（线上拉回本地）才是安全的。服务器每日备份在 `/opt/backups/`（每库保留 7 份）。
 
 ## 第 5 步：验收
 
