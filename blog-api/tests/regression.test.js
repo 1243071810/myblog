@@ -37,3 +37,19 @@ describe('防复发疫苗', () => {
     expect(r.status).toBe(201)
   })
 })
+
+// 防复发疫苗③：登录限流（曾是 API 爆破裸奔面）
+describe('防复发疫苗 · 登录限流', () => {
+  it('短时间大量尝试登录应该 429（15 分钟 10 次上限）', async () => {
+    let got429 = false
+    for (let i = 0; i < 15; i++) {
+      const r = await fetch(`${base}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: '不存在的人', password: '错密码' }),
+      })
+      if (r.status === 429) { got429 = true; break }
+    }
+    expect(got429).toBe(true)
+  })
+})

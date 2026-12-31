@@ -2,10 +2,21 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const rateLimitModule = require('express-rate-limit');
 const { db } = require('../db');
 const { auth, isOwner, JWT_SECRET } = require('../middleware/auth');
 
 const router = express.Router();
+
+// 登录限流：同一 IP 15 分钟最多 10 次尝试——防 API 慢速爆破（fail2ban 管不到这层）
+const rateLimit = rateLimitModule.rateLimit || rateLimitModule;
+const loginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: '尝试太频繁，请 15 分钟后再试' },
+});
 
 // —— 微信登录的用户名：自动生成「轻快的雪松」式中文名，撞名重摇，实在不行加后缀 ——
 const ADJ = ['轻快', '安静', '明亮', '悠然', '清澈', '灵动', '温暖', '飒爽', '和煦', '深邃', '从容', '明朗'];
@@ -39,7 +50,7 @@ router.post('/register', (req, res) => {
 });
 
 // 登录
-router.post('/login', (req, res) => {
+router.post('/login', loginLimiter, (req, res) => {
     const { username, password } = req.body || {};
     if (!username || !password) return res.status(400).json({ message: '用户名和密码不能为空' });
     const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
